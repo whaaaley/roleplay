@@ -99,3 +99,7 @@ build/roleplay test testdata   # runs the tests of the example programs
 - `scripts/repl --test` checks the Go code.
 - `scripts/check` holds each example in `docs/` to the dictionary, and `scripts/tries` breaks the rules on purpose to see whether that notices.
 - `scripts/fuzz` makes up programs, entries and keys, and looks whether one of them crashes it or never ends.
+
+## License
+
+[MIT](LICENSE)
