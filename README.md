@@ -1,6 +1,6 @@
 <h1 align="center">Roleplay</h1>
 
-**When they go low, we go high.**
+**Stay in character.**
 
 Roleplay is a small language for the back end of an application, made to be easy to verify formally.
 It is the entry point of an app: who may sign in, who may do what, and creating, reading, changing and deleting rows.
