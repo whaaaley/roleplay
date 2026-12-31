@@ -1,0 +1,86 @@
+// comments on notes, and the folders the notes lie in
+
+use memory for read
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Folder
+  owner: User
+  name: text(1 to 100)
+
+  can
+    read: owner
+
+table Note
+  title: text(1 to 100)
+  folder: Folder
+
+  can
+    read: anyone
+
+table Comment
+  author: User
+  words: text(1 to 100)
+  note: Note
+  answers: optional Comment
+
+  can
+    read(author, words, note): anyone
+    read(answers): author
+
+procedure oneComment(id: Comment.id)
+  fails: "Failed to read the comment."
+
+  const found = read Comment where { id } pick { words, note { title, folder { name } } }
+  if (found == Nothing) return NotFound
+  return found pick { words, note { title, folder { name } } }
+
+procedure answered(id: Comment.id)
+  fails: "Failed to read the comment."
+
+  const found = read Comment where { id } pick { words, answers { words } }
+  if (found == Nothing) return NotFound
+  return found pick { words, answers { words } }
+
+test "A folder that isn't one's own is left out, and all around it stays"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const folder = new Folder { owner: mia, name: "Private" }
+  save folder
+  const note = new Note { title: "Shopping", folder }
+  save note
+  const comment = new Comment { author: ana, words: "Milk too", note }
+  save comment
+
+  const own = mia asks oneComment(comment.id)
+  expect own == { words: "Milk too", note: { title: "Shopping", folder: { name: "Private" } } }
+
+  const otown = ana asks oneComment(comment.id)
+  expect otown == { words: "Milk too", note: { title: "Shopping", folder: Nothing } }
+
+test "Who may not read a field finds nothing by it, though the row it points to is for everybody"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const folder = new Folder { owner: mia, name: "Private" }
+  save folder
+  const note = new Note { title: "Shopping", folder }
+  save note
+  const first1 = new Comment { author: ana, words: "Milk too", note }
+  save first1
+  const second = new Comment { author: mia, words: "Bought it", note, answers: first1 }
+  save second
+  const unsaved = new Comment { author: mia, words: "Not there", note }
+
+  const own = mia asks answered(second.id)
+  expect own == { words: "Bought it", answers: { words: "Milk too" } }
+
+  const otown = ana asks answered(second.id)
+  expect otown == NotFound
+
+  const missing = ana asks answered(unsaved.id)
+  expect missing == NotFound

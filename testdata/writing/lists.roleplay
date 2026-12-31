@@ -1,0 +1,138 @@
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+caller signedIn { knownUser }
+
+use login for knownUser
+use memory for read, list, count, save, saveOnce, remove, together
+
+table List
+  owner: User
+  title: text(1 to 100)
+
+  can
+    read: owner
+    add: owner
+    edit(title): owner
+    remove: owner
+    attach: owner
+
+table Item
+  list: partOf List
+  title: text(1 to 100)
+  unique(list, title)
+
+  can
+    read: list.owner
+    add: list.owner
+
+table Star
+  list: partOf List
+  user: User
+  unique(list, user)
+
+  can
+    read: user
+    add: user
+    remove: user
+
+procedure addList(title: List.title, items: Item.title[1 to 5])
+  fails: "Failed to add the list."
+  only:
+    adds List where { owner: me }
+    adds Item limit 5
+
+  const made = new List { owner: me, title }
+  together
+    save made
+    for (item of items)
+      save new Item { list: made.id, title: item }
+  return made pick { id }
+
+procedure addStar(id: List.id)
+  fails: "Failed to add the star."
+  atMost: 2 each hour
+  only: adds Star where { list: id, user: me }
+
+  saveOnce new Star { list: id, user: me }
+  return Done
+
+procedure swapLists(old: List.id, title: List.title)
+  fails: "Failed to swap the lists."
+  only:
+    adds List where { owner: me }
+    removes List where { id: old }
+
+  const found = read List where { id: old } pick { id }
+  if (found == Nothing) return NotFound
+  together
+    remove found
+    save new List { owner: me, title }
+  return Done
+
+test "A list comes with its items, and once more with the same number changes nothing"
+  const mia = new User { name: "Mia" }
+  save mia
+
+  const answer = mia asks addList("Food", ["Bread", "Milk"])
+
+  expect answer == Worked
+  const made = read List where { id: answer.id }
+  expect made != Nothing
+  expect made pick { owner, title } == { owner: mia.id, title: "Food" }
+  const bread = read Item where { list: made.id, title: "Bread" }
+  const milk = read Item where { list: made.id, title: "Milk" }
+  expect bread != Nothing
+  expect milk != Nothing
+
+  const second = again
+
+  expect second == AlreadyDone [made, bread, milk]
+  expect count Item == 2
+
+test "Two stars are one, and the third time in an hour is too often"
+  const mia = new User { name: "Mia" }
+  save mia
+  const food = new List { owner: mia.id, title: "Food" }
+  save food
+
+  const one = mia asks addStar(food.id)
+  expect one == Done
+  expect count Star where { list: food.id, user: mia.id } == 1
+
+  const two = mia asks addStar(food.id)
+  expect two == Done
+  expect count Star == 1
+
+  const repeated = again
+  expect repeated == AlreadyDone []
+
+  const three = mia asks addStar(food.id)
+  expect three == Refused "Too often. Try again later."
+
+test "A list takes its items with it"
+  const mia = new User { name: "Mia" }
+  save mia
+  const food = new List { owner: mia.id, title: "Food" }
+  save food
+  save new Item { list: food.id, title: "Bread" }
+
+  const answer = mia asks swapLists(food.id, "Drinks")
+
+  expect answer == Done
+  expect read List where { id: food.id } == Nothing
+  expect count List where { owner: mia.id, title: "Drinks" } == 1
+  expect count Item == 0
+
+test "A list with the same item twice isn't added at all"
+  const mia = new User { name: "Mia" }
+  save mia
+
+  const answer = mia asks addList("Food", ["Bread", "Bread"])
+
+  expect answer != Worked
+  expect count List == 0
+  expect count Item == 0

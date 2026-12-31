@@ -1,0 +1,76 @@
+table Team
+  owner: User
+  can
+    read: owner
+    add: owner
+    remove: owner
+
+table Note
+  team: optional Team
+  title: text(1 to 9)
+  unique(title)
+  can
+    read: team.owner
+    add: signedIn
+
+table Mark
+  note: partOf Note
+  can
+    read: anyone
+
+procedure addNote(team: Team.id, title: Note.title)
+  fails: "Failed to add the note."
+  only: adds Note
+  save new Note { team, title }
+  return Done
+
+procedure addLoose(title: Note.title)
+  fails: "Failed to add the note."
+  only: adds Note
+  save new Note { title }
+  return Done
+
+procedure leave(id: Team.id)
+  fails: "Failed to remove the team."
+  only: removes Team where { id }
+  const found = read Team where { id } pick { id }
+  if (found == Nothing) return NotFound
+  remove found
+  return Done
+
+const ana = new User { name: "Ana" }
+save ana
+const team = new Team { owner: ana }
+save team
+ana asks addNote(team.id, "Milk")
+= Refused
+ana asks addLoose("Milk")
+= Done
+ana asks addLoose("Milk")
+= Failed "Failed to add the note."
+const eggs = new Note { team, title: "Eggs" }
+save eggs
+save new Mark { note: eggs }
+ana asks leave(team.id)
+= Done
+list Note
+= Note 1 { team: Nothing, title: "Milk" }
+= Note 2 { team: Nothing, title: "Eggs" }
+remove eggs
+count Mark
+= 0
+table Child
+  first: Note
+  second: partOf Note
+
+const bread = new Note { title: "Bread" }
+save bread
+save new Child { first: bread, second: bread }
+remove bread
+count Child
+= 0
+table Twice
+  note: optional optional Note
+
+=     note: optional optional Note
+=           ^ this is optional already

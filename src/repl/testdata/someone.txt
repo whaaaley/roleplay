@@ -1,0 +1,71 @@
+table Note
+  owner: User
+  other: User
+  title: text(1 to 9)
+  can
+    read: owner, other
+    edit(title): owner, other
+
+procedure rename(id: Note.id, title: Note.title)
+  fails: "No."
+  only: edits Note where { id }
+  const found = read Note where { id } pick { title }
+  if (found == Nothing) return NotFound
+  save found with { title: title }
+  return Done
+
+procedure half(id: Note.id, title: Note.title)
+  fails: "No."
+  only: edits Note where { id }
+  const found = read Note where { id } pick { title, owner }
+  if (found == Nothing) return NotFound
+  if (found.owner != me) return Done
+  save found with { title: title }
+  return Done
+
+test "Both change the title"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const note = new Note { owner: mia, other: ana, title: "Old" }
+  save note
+  expect someone asks rename(note.id, "New")
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+  expect read Note where { id: note.id } == note with { title: "New" }
+
+= passed: Both change the title
+test "Only one does"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const note = new Note { owner: mia, other: ana, title: "Old" }
+  save note
+  expect someone asks half(note.id, "New")
+    mia: Worked
+    ana: Worked
+  expect read Note where { id: note.id } == note with { title: "New" }
+
+= failed: Only one does
+=   after ana asked, line 11 isn't true: it is Note 1 { owner: User 1, other: User 2, title: "Old" }, and not Note 1 { owner: User 1, other: User 2, title: "New" }
+procedure nothingDone()
+  who: anyone
+  fails: "No."
+  return Done
+
+test "A row that the test saved itself"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect someone asks nothingDone()
+    mia: Worked
+  save new Note { owner: mia, other: mia, title: "A" }
+  expect count Note == 1
+
+=     save new Note { owner: mia, other: mia, title: "A" }
+=     ^ somebody has asked already, so the test saves and removes nothing any more

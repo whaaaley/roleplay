@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Tries scripts/check on copies of docs/ with one change each. A change that breaks a rule has to be found, and one that keeps them has to pass. Ends with 0 when all come out so."""
+import concurrent.futures, pathlib, shutil, subprocess, sys, tempfile
+root = pathlib.Path(__file__).resolve().parent.parent
+TESTS, TEAMS, SHARES, DOMAIN = "tests.md", "teams.md", "shares.md", "domain.md"
+GIVEN = "  given article: Bookmark, asker: User, newTitle: Bookmark.title\n"
+ASKS = "  const answer = asker asks updateBookmark(article.id, newTitle)\n"
+EDITOR = "    expect answer == { id: article.id, title: newTitle, url: article.url }\n    expect read Bookmark where { id: article.id } == article with { title: newTitle }\n"
+OTHERS = "    expect answer != Worked\n    expect read Bookmark where { id: article.id } == article\n"
+IF, FRIENDS = "if (found == Nothing) return NotFound", "(person of friends, read Friend where { owner: me, other: person } pick { id } != Nothing)"
+DESIGN = "  const design = read Team where { id: article.team }\n"
+ALONE, TOP, KNOWN = "doesn't stand alone", "doesn't stand on top", "against something known"
+STREAM = "  return stream Message where { chat } limit 50 pick { id, author { id, name }, body, madeAt }\n"
+ROLE = "  only:\n    adds TeamMember where { team, user }\n    edits TeamMember where { team, user }\n"
+OFTEN, BACKEND = "  atMost: 20 each hour\n", "backend.md"
+POSITIVE = "\nfunction isPositive(amount: number(0 to 9)) gives boolean\n  return amount > 0\n"
+wrong = [
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  expect every (item of numbers, item <= largest(numbers))\n  expect (true)\n", "true or false of its own"),
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  expect every (item of numbers, item <= largest(numbers))\n  expect largest(numbers) == 0||( true )\n", "true or false of its own"),
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  expect every (item of numbers, item <= largest(numbers))\n  expect !(false)\n", "true or false of its own"),
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  if (false)\n    const biggest = largest(numbers)\n  if (true)\n    const biggest = 0\n    expect biggest == 0\n", "true or false of its own"),
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  if (numbers == [])\n    const biggest = largest(numbers)\n  if (numbers != [])\n    const biggest = 0\n    expect biggest == 0\n", "asks nothing"),
+    ("functions.md", "  expect largest([3, 9, 4]) == 9\n  expect largest([]) == 0\n", "  if (3 < 4)\n    expect largest([3, 9, 4]) == 9\n", "is about a function and has"),
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  expect every (item of numbers, item <= largest(numbers))\n  if (false)\n    expect largest(numbers) == 0\n", "true or false of its own"),
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  expect !(largest(numbers) != 0 && false)\n", "true or false of its own"),
+    ("functions.md", "  expect largest([3, 9, 4]) == 9\n  expect largest([]) == 0\n", "  expect largest([3, 9, 4]) == 9 || true\n", "true or false of its own"),
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  if (false)\n    expect every (item of numbers, item <= largest(numbers))\n", "true or false of its own"),
+    ("functions.md", "  expect largest([3, 9, 4]) == 9\n  expect largest([]) == 0\n", "  saveOnce largest([3, 9, 4])\n  expect largest([3, 9, 4]) == 9\n  expect largest([]) == 0\n", "is about a function and has"),
+    (DOMAIN, "from teams take", "from misspelled take", "to take"),
+    (SHARES, "} limit 50\n", "} limit 1\n", "isn't adds, edits or removes"),
+    (TEAMS, "  only: edits Bookmark where { id }\n", "  only: edits Bookmark where { id } limit 2\n", "isn't adds, edits or removes"),
+    ("chat.md", "  given !fullAccount(ana), !fullAccount(dan)\n", "  given fullAccount(ana) fails\n", "written with ! before it"),
+    ("functions.md", "  expect largest([3, 9, 4]) == 9\n  expect largest([]) == 0\n", "  expect 9 == 9\n", "asks nothing"),
+    ("functions.md", "  expect largest([3, 9, 4]) == 9\n  expect largest([]) == 0\n", "  expect largest([3]) == largest([3])\n", "asks nothing"),
+    ("functions.md", "  expect largest([]) == 0\n", "  const row = new Note { title: \"a\" }\n  expect largest([]) == 0\n", "is about a function and has"),
+    ("migrations.md", "loses: title, subtitle, rows", "loses: title, subtitle", "can lose rows"),
+    ("migrations.md", 'subtitle, rows\n\n  if (old.url == "") return Nothing', 'subtitle\n\n  if (old.url == "") return (Nothing)', "can lose rows"),
+    ("migrations.md", "keeps: newest\n", "keeps: false\n", "than the newest"),
+    ("migrations.md", "  loses: rows\n  keeps: newest\n\n  return old\n", "  return old\n  loses: rows\n  keeps: newest\n", "below its first step"),
+    ("migrations.md", "  loses: rows\n  keeps: newest\n", "  keeps: newest\n", "can lose rows"),
+    ("migrations.md", "  loses: rows\n  keeps: newest\n", "  keeps: newest\n  loses: rows\n", "not in this order"),
+    ("migrations.md", "\n  return old\n", "\n", "gives no row"),
+    ("chat.md", STREAM, "  const file = address (chat.files)\n" + STREAM, "with a stream writes"),
+    ("chat.md", STREAM, "  const file = address chat.files\n" + STREAM, "with a stream writes"),
+    ("chat.md", STREAM, STREAM.replace(" limit 50", ""), "has no limit"),
+    ("chat.md", STREAM, STREAM.replace(" pick { id, author { id, name }, body, madeAt }", ""), "names no fields"),
+    ("chat.md", STREAM, STREAM.replace("return", "const found =") + "  return found\n", "only behind return"),
+    ("chat.md", STREAM, "  only: removes Message where { chat }\n" + STREAM, "with a stream writes"),
+    ("chat.md", "  const messages = ana asks followMessages(room.id)\n", "  const messages = ana asks followMessages(room.id)\n  const all = stream Message limit 5\n", "only behind return"),
+    ("chat.md", "given !fullAccount(ana)", "given !fullAcount(ana)", "is no name"),
+    ("chat.md", "given !fullAccount(ana)", "given !fullAccount(eve)", "is no name"),
+    (TEAMS, "table Bookmark\n", "table bookmark\n", "wrong kind of letter"),
+    (TEAMS, "enum TeamRole", "enum teamRole", "wrong kind of letter"),
+    (TEAMS, "procedure listBookmarks", "procedure ListBookmarks", "wrong kind of letter"),
+    (TEAMS, "  owner: User\n  team: optional Team\n", "  owner: User\n  team: optional team\n", "begins with a small letter"),
+    (TEAMS, "read Bookmark where { id } pick { id, title, url }", "read bookmark where { id } pick { id, title, url }", "begins with a small letter"),
+    (TEAMS, "(id: Bookmark.id, newTitle", "(id: bookmark.id, newTitle", "begins with a small letter"),
+    (TEAMS, "role: TeamRole.reader }", "role: teamRole.reader }", "begins with a small letter"),
+    (TEAMS, "  only: edits Bookmark where { id }\n", "  only: changes Bookmark where { id }\n", "isn't adds, edits or removes"),
+    (TEAMS, "  only: edits Bookmark where { id }\n", "  only: adds 1 Bookmark\n", "isn't adds, edits or removes"),
+    (TEAMS, "  only: edits Bookmark where { id }\n", "  only:\n    edits Bookmark where { id }\n", "single promise"),
+    (TEAMS, "  only: edits Bookmark where { id }\n", "  only: edits Bookmark where { id }, removes Team where { id }\n", "several promises on one line"),
+    (TEAMS, ROLE, ROLE.replace("\n    edits", ", edits"), "several promises on one line"),
+    (TEAMS, ROLE, ROLE.replace("only:\n    ", "only: "), "further in than it may be"),
+    ("chat.md", OFTEN, "  atMost: 20 each week\n", "how often in the one form"),
+    ("chat.md", OFTEN, "  atMost: 0 each hour\n", "how often in the one form"),
+    ("chat.md", OFTEN, "  atMost: 1001 each hour\n", "how often in the one form"),
+    ("chat.md", OFTEN + "  only: adds FriendRequest where { sender: me }\n", "  only: adds FriendRequest where { sender: me }\n" + OFTEN, "in this order"),
+    ("chat.md", STREAM, "  atMost: 20 each hour\n" + STREAM, "says how often and writes nothing"),
+    (SHARES, "query myUsage()\n  gives bookmarks: number(0 to 1000000)\n", "query myUsage() gives { bookmarks: number(0 to 1000000) }\n", "below its first line"),
+    (SHARES, "  gives bookmarks: number(0 to 1000000)\n", "  gives bookmarks: number(0 to 1000000)\n" * 2, "the same name twice"),
+    (TEAMS, "    edit(role): team.owner\n", "    edit(role): Team.owner\n", "goes to a table"),
+    (BACKEND, "edit(role to TeamRole.reader)", "edit(role to Team.id)", "is no value"),
+    (BACKEND, "edit(role to TeamRole.reader)", "edit(role to ArchiveStatus.ready)", "is no value"),
+    (SHARES, "  reads: Bookmark, Capture, User", "  reads: bookmark, Capture, User", "is no table"),
+    (DOMAIN, "from teams take { Team, reader, editor }", "from teams take { team, reader, editor }", "to take"),
+    (DOMAIN, "from teams take { Team, reader, editor }", "from teams take { Team, reader, linked }", "to take"),
+    (DOMAIN, "from teams take { Team, reader, editor }", "from teams take { team: Team, reader, editor }", "wrong kind of letter"),
+    (TEAMS, "from TeamMember", "from teamMember", "begins with a small letter"),
+    (SHARES, "  gives bookmarks: number(0 to 1000000)\n", "  gives: bookmarks: number(0 to 1000000)\n", "gives once for each thing"),
+    (SHARES, "  gives bookmarks: number(0 to 1000000)\n", "  gives bookmarks: number(0 to 1000000), more: number(0 to 9)\n", "gives once for each thing"),
+    (BACKEND, "edit(role to TeamRole.reader)", "edit(role to team)", "fields and values"),
+    (BACKEND, "edit(role to TeamRole.reader)", "read(role to TeamRole.reader)", "fields and values"),
+    (BACKEND, "add(role to TeamRole.reader)", "add(role)", "fields and values"),
+    (BACKEND, "add(role to TeamRole.reader)", "remove(role)", "about the whole row"),
+    (TESTS, GIVEN, GIVEN.replace(", newTitle: Bookmark.title", ""), "is no name"),
+    (TESTS, GIVEN, GIVEN.replace("title\n", "title, article\n"), "has no type"),
+    (TESTS, GIVEN, "  save new User\n" + GIVEN, "can't stand in"),
+    (TESTS, GIVEN + "\n" + ASKS, ASKS + GIVEN, "below the first asks"),
+    (TESTS, GIVEN + "\n" + DESIGN, DESIGN + GIVEN, TOP),
+    (TESTS, OTHERS, '    given now = "2030-02-01"\n' + OTHERS, TOP),
+    (TESTS, ASKS, ASKS + "  if (asker.id == article.owner)\n    given other: User\n", TOP),
+    (TESTS, EDITOR, "    expect true\n", KNOWN),
+    (TESTS, EDITOR, "    expect answer == answer\n", KNOWN),
+    (TESTS, EDITOR, "    const same = answer\n    expect same.title == answer.title\n", KNOWN),
+    (TESTS, EDITOR, "    expect true || answer == Worked\n", KNOWN),
+    (TESTS, EDITOR, "    expect (answer == Worked || true) && true\n", KNOWN),
+    (TESTS, ASKS + "\n  if (asker.id == article.owner || asker.id in editor(article.team))\n" + EDITOR, "  const answer = asker.asks\n  expect read Bookmark where { id: article.id } == article\n", KNOWN),
+    (TESTS, EDITOR, "    const second = asker asks updateBookmark(article.id, newTitle)\n    expect answer == article\n", KNOWN),
+    (TESTS, ASKS, "  const answer = again\n", "has no request above it"),
+    (TESTS, ASKS, "  if (false)\n    const first = asker asks updateBookmark(article.id, newTitle)\n  const answer = again\n", "has no request above it"),
+    (TESTS, EDITOR, "    if (false)\n      expect answer == Worked\n", KNOWN),
+    (TESTS, OTHERS, "    expect asker.id != article.owner\n", KNOWN),
+    (TESTS, OTHERS, "    const design = answer\n  expect design == Refused\n", "'design' is no name"),
+    (TESTS, ASKS, "  if (asker.id == article.owner)\n    const person = asker\n  const answer = person asks updateBookmark(article.id, newTitle)\n", "asks and is no user"),
+    (DOMAIN, "asker: User, newRole: TeamRole", "asker: Team, newRole: TeamRole", "asks and is no user"),
+    (DOMAIN, "asker: User, newRole: TeamRole", "asker: User, role: TeamRole", "is a word of the language"),
+    (TEAMS, IF, "const there = found != Nothing\n  if (there) return NotFound", ALONE),
+    (TEAMS, IF, "if (found == Nothing) return { title: found == Nothing }", ALONE),
+    (TEAMS, "read Bookmark where { id } pick { id, title, url }", "read  Bookmark where { id }", "names no fields"),
+    (SHARES, FRIENDS, FRIENDS.replace("Nothing)", "Nothing && true)"), ALONE),
+    (SHARES, FRIENDS, FRIENDS.replace("friends, read", "rest(friends), true || read"), ALONE),
+] + [(TEAMS, IF, f"if {c} return NotFound", ALONE) for c in (
+    "(!(found == Nothing))", "((found == Nothing) || true)", "(Nothing == found || true)", "(found==Nothing || true)", "(found == Nothing||true)",
+    "(Nothing==found&&true)", "(first(found==Nothing))", "(found == (Nothing) || true)", "((found) == Nothing || true)", "((found == Nothing || true))", "(true && ((found == Nothing)))")]
+right = [
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  expect isPositive(1)==true\n" + POSITIVE),
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  expect isPositive(1) ==  true\n" + POSITIVE),
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  expect isPositive(1) == (true)\n" + POSITIVE),
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  expect isPositive(1)==((true))\n" + POSITIVE),
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  expect isPositive(1) != false && true == isPositive(2)\n" + POSITIVE),
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  if (numbers == [])\n    const biggest = largest(numbers)\n    expect biggest == 0\n  if (numbers != [])\n    const biggest = 0\n    expect largest(numbers) >= biggest\n"),
+    ("functions.md", "  expect every (item of numbers, item <= largest(numbers))\n", "  if (length(numbers) > 3)\n    expect every (item of numbers, item <= largest(numbers))\n"),
+    ("functions.md", "  expect largest([]) == 0\n", "  const most = largest([])\n  expect most == 0 && largest([1]) != most\n"),
+    (SHARES, "query myUsage()\n  gives bookmarks: number(0 to 1000000)\n  gives bytes: number(0 to 1000000000000)\n  gives mostBookmarks: number(0 to 1000000)\n  gives mostBytes: number(0 to 1000000000000)\n  reads: Bookmark,", "from teams take { Group: Team }\n\nquery myUsage()\n  gives bookmarks: number(0 to 1000000)\n  gives bytes: number(0 to 1000000000000)\n  gives mostBookmarks: number(0 to 1000000)\n  gives mostBytes: number(0 to 1000000000000)\n  reads: Group,"),
+    (BACKEND, "edit(role to TeamRole.reader)", "edit(user to me, role to TeamRole.reader)"),
+    (BACKEND, "edit(role to TeamRole.reader)", "edit(user, role to TeamRole.reader)"),
+    ("chat.md", OFTEN, "  atMost: 1000 each day\n"),
+    ("chat.md", STREAM, STREAM.replace("body,", "body, address,").replace("pick { id", "pick { address: id")),
+    ("chat.md", STREAM, "  const room = read Chat where { id: chat } pick { id }\n  if (room == Nothing) return NotFound\n" + STREAM),
+    (TESTS, GIVEN, GIVEN.replace("Bookmark.title", "text(1 to 512)")),
+    (TESTS, ASKS, "  const person = asker\n  const answer = person asks updateBookmark(article.id, newTitle)\n"),
+    (TESTS, ASKS, ASKS + "  if (asker.id == article.owner)\n    const person = asker\n    const second = person asks updateBookmark(article.id, newTitle)\n    expect second != NotFound\n"),
+    (TESTS, OTHERS, "    const after = read Bookmark where { id: article.id }\n    expect after == article\n"),
+    (TESTS, EDITOR, "    const second = asker asks updateBookmark(article.id, newTitle)\n    expect second == answer\n"),
+    (TESTS, EDITOR, "    const between = read Bookmark where { id: article.id }\n    const second = again\n    expect read Bookmark where { id: article.id } == between\n"),
+    (TESTS, EDITOR, "    if (asker.id != article.owner)\n      const second = asker asks updateBookmark(article.id, newTitle)\n    expect answer == Worked\n"),
+    (TESTS, EDITOR, "    if (asker.id == article.owner)\n      const second = again\n    const third = again\n    expect third == AlreadyDone []\n"),
+    (TESTS, ASKS + "\n  if (asker.id == article.owner || asker.id in editor(article.team))\n" + EDITOR, "  if (asker.id == article.owner)\n    if (true)\n      const first = asker asks updateBookmark(article.id, newTitle)\n    const second = again\n    expect second == AlreadyDone []\n"),
+    (TESTS, EDITOR, "".join(f"    if (asker.id == article.owner)\n      const same{n} = answer\n" for n in range(40)) + "    expect answer == Worked\n"),
+    (TESTS, ASKS + "\n  if (asker.id == article.owner || asker.id in editor(article.team))\n" + EDITOR, "  if (asker.id == article.owner)\n    const first = asker asks updateBookmark(article.id, newTitle)\n    expect first == Worked\n  if (asker.id == article.owner)\n    const second = again\n    expect second == AlreadyDone []\n"),
+    (TESTS, EDITOR, "    expect asker.id == article.owner || answer == Worked\n"),
+    (TESTS, EDITOR, "    expect (asker.id == article.owner || true) && answer == Worked\n"),
+    (SHARES, FRIENDS, FRIENDS.replace("friends,", "rest(friends),")),
+    (SHARES, FRIENDS, FRIENDS.replace("friends,", "rest(rest(friends) + [me, me]),")),
+] + [(TEAMS, IF, f"if {c} return NotFound") for c in ("(Nothing == found)", "(found==Nothing)", "((found == Nothing))", "(found == (Nothing))", "((found) == Nothing)")]
+def attempt(case):
+    """Nothing when this change comes out as it should, and otherwise what went wrong."""
+    file, old, new, *want = case
+    with tempfile.TemporaryDirectory() as folder:
+        for part in ("docs", "scripts"): shutil.copytree(root / part, f"{folder}/{part}")
+        page = pathlib.Path(folder, "docs", file); text = page.read_text()
+        if old not in text: return f"{file} no longer holds {old!r}"
+        page.write_text(text.replace(old, new, 1))
+        run = subprocess.run([f"{folder}/scripts/check"], capture_output=True, text=True, timeout=60)
+    if (want[0] in run.stdout and run.returncode) if want else run.returncode == 0: return None
+    return f"{'missed' if want else 'refused'} in {file}: {new!r}\n  {(run.stdout + run.stderr).strip()[-300:]}"
+with concurrent.futures.ThreadPoolExecutor(4) as pool: failed = [f for f in pool.map(attempt, wrong + right) if f]
+print(*failed, sep="\n")
+if failed: sys.exit(1)
+print(f"{len(wrong)} mistakes found, {len(right)} right ways accepted")

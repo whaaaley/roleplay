@@ -1,0 +1,346 @@
+function initials(given: text(1 to 100), family: text(1 to 100))
+  return start(given, 1) + start(family, 1)
+
+initials("Ada", "Byron")
+= AB
+initials("Änne", "Öst")
+= ÄÖ
+function greeting(name: text(1 to 200))
+  return "Hello " + name + "!"
+
+greeting("Ana")
+= Hello Ana!
+length(greeting("Ana"))
+= 10
+greeting("")
+=            ^ name takes a text(1 to 200), and this is a text of 0 characters
+greeting(3)
+=            ^ name takes a text(1 to 200), and this is the number 3
+greeting("a", "b")
+=           ^ greeting takes 1, and here stand 2
+nobody("a")
+=   ^ nothing is called nobody
+function countdown(n: number(0 to 20)) gives text(0 to 200)
+  if (n == 0) return "go"
+  return asText(n)
+
+countdown(3)
+= 3
+function sumTo(n: number(0 to 1000)) gives number(0 to 1000000)
+  if (n == 0) return 0
+  const before = n - 1
+  const other = sumTo(before)
+  if (other > 900000) return 1000000
+  return n + other
+
+sumTo(4)
+= 10
+sumTo(1000)
+= 500500
+for (n of 1 to 3)
+  print sumTo(n)
+
+= 1
+= 3
+= 6
+function forever(n: number(0 to 9)) gives number(0 to 9)
+  if (n == 0) return 0
+  return forever(n)
+
+=     return forever(n)
+=                   ^ forever calls itself, so each time a number has to get smaller, such as n - 1, or a list shorter, such as rest(items), or it might never end
+function forever(n: number(0 to 9)) gives number(0 to 9)
+  return forever(n - 1)
+
+=     return forever(n - 1)
+=                      ^ n takes a number(0 to 9), and this is a number(-1 to 8)
+function untold(n: number(0 to 9))
+  if (n == 0) return 0
+  return untold(n - 1)
+
+=     return untold(n - 1)
+=                  ^ a function that calls itself says what comes back, such as gives number(0 to 100), behind its ( )
+function product(n: number(0 to 18)) gives number(1 to 6402373705728000)
+  if (n == 0) return 1
+  return n * product(n - 1)
+
+=     return n * product(n - 1)
+=              ^ this could get larger than a number can hold, which is 9007199254740991
+function tooMuch(n: number(0 to 9000000000000000))
+  return n * 2
+
+=     return n * 2
+=              ^ this could get larger than a number can hold, which is 9007199254740991
+function divide(a: number(0 to 100), b: number(-5 to 5))
+  return a / b
+
+=     return a / b
+=              ^ this could divide by zero
+function divide(a: number(0 to 100), b: number(-5 to 5)) gives number(-100 to 100)
+  if (b == 0) return 0
+  return a / b
+
+divide(7, 2)
+= 3
+divide(7, -2)
+= -3
+divide(7, 0)
+= 0
+function divide(a: number(0 to 100), b: number(-5 to 5)) gives number(-50 to 50)
+  if (b == 0) return 0
+  return a / b
+
+=     return a / b
+=              ^ divide gives a number(-50 to 50), and this is a number(-100 to 100)
+function nick(name: optional text(1 to 9))
+  return "Hi " + name
+
+=     return "Hi " + name
+=                  ^ + doesn't work between a text of 3 characters and a text(1 to 9) or Nothing
+function nick(name: optional text(1 to 9))
+  if (name == Nothing) return "Hi"
+  return "Hi " + name
+
+nick(Nothing)
+= Hi
+nick("Ana")
+= Hi Ana
+function maybe(n: number(0 to 9))
+  if (n > 5) return Nothing
+  return n
+
+maybe(3) == Nothing
+=            ^ a comparison with Nothing stands alone in its if or expect
+expect maybe(9) == Nothing
+expect maybe(3) == 3
+function small(n: number(0 to 9))
+  return n < 5 && !(n == 0)
+
+small(3)
+= true
+small(0)
+= false
+function mixed(n: number(0 to 9))
+  if (n == 0) return "none"
+  return n
+
+=     return n
+=            ^ each return gives the same kind of value. One above gives a text of 4 characters, and this is a number(1 to 9)
+function between(n: number(-100 to 100)) gives number(1 to 9)
+  if (n <= 0 || 10 <= n) return 1
+  return n
+
+between(5)
+= 5
+between(50)
+= 1
+function limits(n: number(-9 to 9), m: number(-9 to 9)) gives number(-9 to 9)
+  if (!(n > m)) return m
+  if (m != 9 && n >= 5) return n - 5
+  return n
+
+limits(7, 1)
+= 2
+limits(-3, -4)
+= -3
+limits(-3, 4)
+= 4
+function nonEmpty(name: text(0 to 9)) gives text(1 to 9)
+  if (name == "") return "nobody"
+  return name
+
+nonEmpty("")
+= nobody
+function twoOfThem(n: number(0 to 9), m: number(0 to 9)) gives number(0 to 9)
+  if (n == 0 || m == 0) return 0
+  return twoOfThem(m, n - 1)
+
+=     return twoOfThem(m, n - 1)
+=                     ^ twoOfThem calls itself, so each time a number has to get smaller, such as n - 1, or a list shorter, such as rest(items), or it might never end
+function ackermann(n: number(0 to 3), m: number(0 to 9)) gives number(0 to 9)
+  if (n == 0 || m == 0) return 0
+  if (m > 5) return ackermann(n - 1, m)
+  return ackermann(n, m - 1)
+
+=     if (m > 5) return ackermann(n - 1, m)
+=                                ^ ackermann calls itself, so each time a number has to get smaller, such as n - 1, or a list shorter, such as rest(items), or it might never end
+function either(n: number(0 to 9), step: number(1 to 3)) gives number(0 to 9)
+  if (n < 3) return n
+  if (n > 5) return either((n - 2) - 1, step)
+  return either(n - step, 3)
+
+either(9, 1)
+= 2
+function alias(n: number(0 to 9)) gives number(0 to 9)
+  const same = n
+  if (same == 0) return 0
+  const less = same - 0
+  return alias(less - 1)
+
+alias(9)
+= 0
+function alias(n: number(0 to 9)) gives number(0 to 9)
+  if (n == 0) return 0
+  const same = n
+  const less = same - 1
+  return alias(less)
+
+alias(9)
+= 0
+function alias(n: number(0 to 9)) gives number(0 to 9)
+  if (n == 0) return 0
+  const same = n - 0
+  return alias(same)
+
+=     return alias(same)
+=                 ^ alias calls itself, so each time a number has to get smaller, such as n - 1, or a list shorter, such as rest(items), or it might never end
+start("Ana", 0 - 1)
+=                  ^ how many letters start takes is a number from 0 on, and this is the number -1
+length(3)
+=          ^ length takes a text or a list, and this is the number 3
+start("Ana")
+=        ^ start takes 2, and here stand 1
+greeting(greeting("Ana"))
+=                    ^ name takes a text(1 to 200), and this is a text(8 to 207)
+function look()
+  return count User
+
+=     return count User
+=            ^ a function works only with what it is given, so count can't stand in it
+function answer()
+  return Done
+
+=     return Done
+=            ^ Done is an answer, and only a procedure gives one
+function who()
+  return me
+
+=     return me
+=            ^ me is who asks a procedure, so it stands only in one
+function noEnd(n: number(0 to 9))
+  if (n == 0) return 1
+
+=     if (n == 0) return 1
+=     ^ a function ends in a return
+function loop(n: number(0 to 9))
+  for (m of 1 to 3)
+    print m
+  return n
+
+=     for (m of 1 to 3)
+=     ^ a function has only const, if and return
+function deep(n: number(0 to 1000000)) gives number(0 to 1)
+  if (n == 0) return 0
+  return deep(n - 1)
+
+deep(9000)
+= 0
+deep(1000000)
+= deep calls itself more than 10000 times, each inside the one before, so it was stopped
+table Note
+  owner: User
+  title: text(1 to 9)
+  can
+    read: owner
+    add: owner
+
+function titled(title: Note.title, owner: User.id)
+  return { title: title, by: owner }
+
+function twice(title: Note.title)
+  return titled(title, title)
+
+=     return titled(title, title)
+=                          ^ owner takes the id of a User, and this is a text(1 to 9)
+procedure addNote(title: Note.title)
+  fails: "Failed to add the note."
+  only: adds Note
+  const full = greeting(title)
+  if (length(full) > 9) return Refused "That is too long."
+  save new Note { owner: me, title: full }
+  return Done
+
+=     save new Note { owner: me, title: full }
+=                                       ^ title takes a text(1 to 9), and this is a text(8 to 207)
+procedure addNote(title: Note.title)
+  fails: "Failed to add the note."
+  only: adds Note
+  const full = greeting(title)
+  if (length(title) > 2) return Refused "That is too long."
+  save new Note { owner: me, title: start(full, 9) }
+  return Done
+
+const ana = new User { name: "Ana" }
+save ana
+ana asks addNote("Milk")
+= Refused "That is too long."
+ana asks addNote("Me")
+= Done
+titled("Milk", ana.id)
+= { title: "Milk", by: User 1 }
+function greeting(name: text(1 to 200))
+  return "Bye " + name
+
+ana asks addNote("Me")
+=            ^ no procedure is called addNote
+titled("Milk", ana.id)
+= { title: "Milk", by: User 1 }
+function addNote(n: number(0 to 9))
+  return n
+
+function sumTo(n: number(0 to 9), n: number(0 to 9))
+  return n
+
+=   function sumTo(n: number(0 to 9), n: number(0 to 9))
+=                                     ^ n stands here twice
+procedure sumTo()
+  who: anyone
+  fails: "No."
+  return Done
+
+=   procedure sumTo()
+=             ^ something is called sumTo already
+function me(n: number(0 to 9))
+  return 1
+
+=   function me(n: number(0 to 9))
+=            ^ me can't be the name of a function
+function valued(true: number(0 to 9))
+  return 1
+
+=   function valued(true: number(0 to 9))
+=                   ^ true is a value of the language, so it can't be a name
+function byHand(n: number(0 to 9)) gives number(0 to 9)
+=   ^ a function has its steps below it. One written by hand doesn't work here yet
+function true(n: number(0 to 9))
+  return n
+
+=   function true(n: number(0 to 9))
+=            ^ true can't be the name of a function
+function never(n: number(-1 to 1))
+  if (n == 0) return 0
+  if (n == 0) return 1 / n
+  if (n >= 0) return 1 / n
+  if (n > 5) return 1 / n
+  return 1 / n
+
+never(1)
+= 1
+never(-1)
+= -1
+function wrapped(name: optional text(1 to 9))
+  if (((name) == (Nothing))) return "Hi"
+  return "Hi " + name
+
+wrapped("Ana")
+= Hi Ana
+function wrapped(name: optional text(1 to 9))
+  if ((Nothing) != (name)) return "Hi " + name
+  return "Hi"
+
+wrapped(Nothing)
+= Hi
+test "Functions work in a test"
+  expect sumTo(3) == 6
+  expect initials("Ada", "Byron") == "AB"
+= passed: Functions work in a test

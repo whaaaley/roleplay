@@ -1,0 +1,121 @@
+// who may set a field to which value
+
+use memory for read, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Rank { reader, editor }
+
+table Team
+  owner: User
+  writer: User
+  cashier: User
+
+  can
+    read: anyone
+    attach: anyone
+
+table Member
+  team: Team
+  user: User
+  rank: Rank
+  paid: boolean
+  left: optional time
+
+  can
+    read: anyone
+    add(rank to Rank.reader, paid to false): team.writer
+    add(rank to Rank.editor, paid to true): team.cashier
+    edit(rank): team.owner
+    edit(rank to Rank.reader): team.writer
+    edit(paid, left to now): team.cashier
+    edit(left to Nothing): user
+
+procedure addMember(team: Team.id, user: User.id, rank: Rank, paid: boolean)
+  fails: "Failed to add the member."
+  only: adds Member
+
+  const made = new Member { team, user, rank, paid }
+  save made
+  return made pick { id }
+
+procedure setRank(id: Member.id, rank: Rank)
+  fails: "Failed to save the member."
+  only: edits Member where { id }
+
+  const found = read Member where { id } pick { id }
+  if (found == Nothing) return NotFound
+  save found with { rank: rank }
+  return Done
+
+procedure leave(id: Member.id, at: Member.left)
+  fails: "Failed to save the member."
+  only: edits Member where { id }
+
+  const found = read Member where { id } pick { id }
+  if (found == Nothing) return NotFound
+  save found with { left: at, paid: true }
+  return Done
+
+procedure leaveNow(id: Member.id)
+  fails: "Failed to save the member."
+  only: edits Member where { id }
+
+  const found = read Member where { id } pick { id }
+  if (found == Nothing) return NotFound
+  save found with { left: now, paid: true }
+  return Done
+
+test "Two lines are never mixed, even for somebody who is in both"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const team = new Team { owner: mia, writer: ana, cashier: ana }
+  save team
+
+  expect (ana asks addMember(team.id, mia.id, Rank.editor, false)) == Refused
+  expect (ana asks addMember(team.id, mia.id, Rank.reader, true)) == Refused
+  expect (ana asks addMember(team.id, mia.id, Rank.reader, false)) == Worked
+  expect count Member where { team: team.id, user: mia.id, rank: Rank.reader, paid: false } == 1
+  expect (ana asks addMember(team.id, mia.id, Rank.editor, true)) == Worked
+  expect count Member where { team: team.id, user: mia.id, rank: Rank.editor, paid: true } == 1
+  expect (mia asks addMember(team.id, mia.id, Rank.reader, false)) == Refused
+
+test "The owner gives out any rank, and the writer only one"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const team = new Team { owner: mia, writer: ana, cashier: dan }
+  save team
+  const member = new Member { team, user: dan, rank: Rank.reader, paid: false }
+  save member
+
+  expect (ana asks setRank(member.id, Rank.editor)) == Refused
+  expect (mia asks setRank(member.id, Rank.editor)) == Done
+  expect read Member where { id: member.id } == member with { rank: Rank.editor }
+  expect (ana asks setRank(member.id, Rank.reader)) == Done
+  expect read Member where { id: member.id } == member
+  expect (dan asks setRank(member.id, Rank.reader)) == Refused
+  expect (visitor asks setRank(member.id, Rank.reader)) == SignedOut
+  expect read Member where { id: member.id } == member
+
+test "A field can be set to the time it is, and to no other"
+  given now = "2030-02-01"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const team = new Team { owner: mia, writer: mia, cashier: dan }
+  save team
+  const member = new Member { team, user: mia, rank: Rank.reader, paid: false }
+  save member
+
+  expect (dan asks leave(member.id, Nothing)) == Refused
+  expect read Member where { id: member.id } == member
+  expect (dan asks leaveNow(member.id)) == Done
+  expect read Member where { id: member.id } == member with { left: member.madeAt, paid: true }

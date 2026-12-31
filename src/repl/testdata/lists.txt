@@ -1,0 +1,845 @@
+[3, 9, 4]
+= [3, 9, 4]
+["a", "b"]
+= ["a", "b"]
+[]
+= []
+[[1, 2], []]
+= [[1, 2], []]
+const none = []
+=                ^ nothing says what would be in this list
+const none = [[]]
+=                ^ nothing says what would be in this list
+const none = { items: [] }
+=                ^ nothing says what would be in this list
+[1, "a"]
+=       ^ all items of a list are of one kind. One before is the number 1, and this is a text of 1 characters
+[1, Nothing, 3]
+= [1, Nothing, 3]
+[1 to 3]
+=      ^ a list such as 1 to 10 can't be put into a list
+[a: 1]
+=    ^ a value has to stand here, and no colon
+[3, 9, 4][0]
+=            ^ an item of a list is reached with first, rest or for, and not by its place
+function largest(numbers: number(0 to 100)[0 to 50]) gives number(0 to 100)
+  if (numbers == []) return 0
+  const other = largest(rest(numbers))
+  if (first(numbers) > other) return first(numbers)
+  return other
+
+largest([3, 9, 4])
+= 9
+largest([])
+= 0
+largest([3, 101])
+=           ^ numbers takes a list of 0 to 50, each a number(0 to 100), and this is a list of 2, each a number(3 to 101)
+largest(3)
+=           ^ numbers takes a list of 0 to 50, each a number(0 to 100), and this is the number 3
+function total(items: { price: number(0 to 1000000), amount: number(1 to 100) }[0 to 100])
+  return sum (item of items, item.price * item.amount)
+
+total([{ price: 250, amount: 2 }, { price: 99, amount: 10 }])
+= 1490
+total([])
+= 0
+total([{ price: 250 }])
+=         ^ items takes a list of 0 to 100, each { price: a number(0 to 1000000), amount: a number(1 to 100) }, and this is a list of 1, each { price: the number 250 }
+total([{ price: 250, amount: 0 }])
+=         ^ items takes a list of 0 to 100, each { price: a number(0 to 1000000), amount: a number(1 to 100) }, and this is a list of 1, each { price: the number 250, amount: the number 0 }
+function bad(numbers: number(0 to 100)[0 to 50])
+  return first(numbers)
+
+=     return first(numbers)
+=                  ^ this list could be empty. if (items == []) rules that out
+function bad(numbers: number(0 to 100)[0 to 50])
+  return rest(numbers)
+
+=     return rest(numbers)
+=                 ^ this list could be empty. if (items == []) rules that out
+function bad(numbers: number(0 to 100)[0 to 50]) gives number(0 to 100)
+  if (numbers == []) return 0
+  return bad(numbers)
+
+=     return bad(numbers)
+=               ^ bad calls itself, so each time a number has to get smaller, such as n - 1, or a list shorter, such as rest(items), or it might never end
+function bad(numbers: number(0 to 100)[0 to 50]) gives number(0 to 100)
+  if (numbers == []) return 0
+  return bad(numbers limit 3)
+
+=     return bad(numbers limit 3)
+=               ^ bad calls itself, so each time a number has to get smaller, such as n - 1, or a list shorter, such as rest(items), or it might never end
+function second(numbers: number(0 to 100)[2 to 50])
+  return first(rest(numbers))
+
+second([7, 8, 9])
+= 8
+second([7])
+=          ^ numbers takes a list of 2 to 50, each a number(0 to 100), and this is a list of 1, each the number 7
+function has(numbers: number(0 to 100)[0 to 50])
+  if (numbers != []) return first(numbers)
+  return 0
+
+has([5])
+= 5
+has([])
+= 0
+function either(numbers: number(0 to 100)[0 to 50], more: number(0 to 9)[0 to 5])
+  if (numbers == [] || more == []) return 0
+  return first(numbers) + first(more)
+
+either([5], [6])
+= 11
+either([5], [])
+= 0
+function either(numbers: number(0 to 100)[0 to 50], more: number(0 to 9)[0 to 5])
+  if (numbers == [] && more == []) return 0
+  return first(numbers)
+
+=     return first(numbers)
+=                  ^ this list could be empty. if (items == []) rules that out
+function same(a: number(0 to 100)[0 to 50], b: number(0 to 100)[0 to 50])
+  if (a == b) return 1
+  return 0
+
+=     if (a == b) return 1
+=           ^ only a test compares whole rows, sets and lists
+function huge(items: number(0 to 9000000000000000)[0 to 2])
+  return sum (item of items, item)
+
+=     return sum (item of items, item)
+=                ^ this could get larger than a number can hold, which is 9007199254740991
+function low(items: number(-9000000000000000 to 0)[0 to 2])
+  return sum (item of items, item)
+
+=     return sum (item of items, item)
+=                ^ this could get larger than a number can hold, which is 9007199254740991
+function loose(items: number(-5 to 9)[2 to 4]) gives number(-20 to 36)
+  return sum (item of items, item)
+
+function loose(items: number(-5 to 9)[2 to 4]) gives number(-19 to 36)
+  return sum (item of items, item)
+
+=     return sum (item of items, item)
+=                ^ loose gives a number(-19 to 36), and this is a number(-20 to 36)
+function least(items: number(3 to 9)[2 to 4]) gives number(6 to 36)
+  return sum (item of items, item)
+
+least([3, 3])
+= 6
+const numbers = [3, 9, 4]
+each (n of numbers, n * 2)
+= [6, 18, 8]
+each (n of numbers, { n: n, twice: n * 2 })
+= { n: 3, twice: 6 }
+= { n: 9, twice: 18 }
+= { n: 4, twice: 8 }
+each (n of numbers, each (m of [1, 2], n * m))
+= [[3, 6], [9, 18], [4, 8]]
+each (n of numbers, "Number " + asText(n))
+= ["Number 3", "Number 9", "Number 4"]
+each (n of [], n)
+=              ^ nothing says what would be in this list
+each (numbers, 3)
+=        ^ each says what it goes over and what it works out, such as each (item of items, item > 0)
+each (n of numbers)
+=        ^ each says what it goes over and what it works out, such as each (item of items, item > 0)
+each (n of 3, n)
+=              ^ each goes with a list, and this is the number 3
+each (n of numbers, each (n of numbers, n))
+=                             ^ n has a value already, and nothing gets a new one
+n
+=   ^ nothing is called n
+every (n of numbers, n > 2)
+= true
+every (n of numbers, n > 3)
+= false
+every (n of numbers, n)
+=                        ^ every takes what is true or false, and this is a number(3 to 9)
+sum (n of numbers, n)
+= 16
+sum (n of numbers, "a")
+=                      ^ sum adds up numbers, and this is a text of 1 characters
+sum (n of 1 to 100, n)
+= 5050
+each (n of 1 to 5, n * n)
+= [1, 4, 9, 16, 25]
+every (n of 1 to 5, n < 5)
+= false
+first(1 to 5)
+=           ^ first goes with a list, and this is a list such as 1 to 10
+length(numbers)
+= 3
+length([])
+= 0
+length(3)
+=          ^ length takes a text or a list, and this is the number 3
+start(numbers, 1)
+=         ^ start takes a text, and this is a list of 3, each a number(3 to 9)
+first(numbers)
+= 3
+rest(numbers)
+= [9, 4]
+rest(rest(rest(numbers)))
+= []
+rest(rest(rest(rest(numbers))))
+=            ^ this list could be empty. if (items == []) rules that out
+first([])
+=         ^ this list could be empty. if (items == []) rules that out
+numbers limit 2
+= [3, 9]
+numbers limit 0
+= []
+numbers limit 9
+= [3, 9, 4]
+numbers limit -1
+=                 ^ behind limit stands a number, a name or ( ), not "-"
+numbers + [1, 2]
+= [3, 9, 4, 1, 2]
+numbers + [] + [100]
+= [3, 9, 4, 100]
+[] + []
+= []
+numbers + ["a"]
+=           ^ all items of a list are of one kind. On the left is a list of 3, each a number(3 to 9), and on the right a list of 1, each a text of 1 characters
+numbers + 3
+=           ^ + doesn't work between a list of 3, each a number(3 to 9) and the number 3
+numbers limit 2 + [1]
+=                   ^ + beside limit needs parentheses
+(numbers limit 2) + [1]
+= [3, 9, 1]
+9 in numbers
+= true
+5 in numbers
+= false
+"a" in numbers
+=       ^ a text of 1 characters can't be in this list, where each is a number(3 to 9)
+3 in []
+= false
+3 in 4
+=        ^ in goes with a list, and this is the number 4
+9 in numbers && 4 in numbers
+= true
+numbers == [3, 9, 4]
+= true
+numbers == [9, 3, 4]
+= false
+numbers != []
+= true
+numbers == ["a"]
+=           ^ a list of 3, each a number(3 to 9) and a list of 1, each a text of 1 characters can't be compared
+numbers < [1]
+=           ^ < compares two numbers or two times
+numbers == Nothing
+=           ^ a comparison with Nothing stands alone in its if or expect
+for (n of numbers)
+  print n
+
+= 3
+= 9
+= 4
+for (n of [])
+  print n
+
+=   for (n of [])
+=             ^ nothing says what would be in this list
+const things = [{ name: "Cup", price: 250, sold: true }, { name: "Pen", price: 99, sold: false }, { name: "Bag", price: 4000, sold: true }]
+things
+= { name: "Cup", price: 250, sold: true }
+= { name: "Pen", price: 99, sold: false }
+= { name: "Bag", price: 4000, sold: true }
+things where { sold: true }
+= { name: "Cup", price: 250, sold: true }
+= { name: "Bag", price: 4000, sold: true }
+things where { sold: true, price: 250 } pick { name }
+= { name: "Cup" }
+things where { price: in numbers }
+= []
+things where { name: in ["Pen", "Bag"] } pick { name, price }
+=                           ^ behind in stands a name, not "["
+things where { name: 3 }
+=                        ^ name is a text of 3 characters, and this is the number 3
+things where { nothing: 3 }
+=                  ^ there is no field nothing here
+things where { name: in numbers }
+=                        ^ name is a text of 3 characters, and in this list each is a number(3 to 9)
+things pick { name } limit 1
+= { name: "Cup" }
+things pick { }
+=               ^ at least one field has to stand here
+things pick { name, name }
+=                       ^ name stands here twice
+things pick { weight }
+=                 ^ there is no field weight here
+things with { price: 3 }
+=          ^ with stands behind a row, and this is a list of 3, each { name: a text of 3 characters, price: a number(99 to 4000), sold: true or false }
+things newest
+=          ^ newest belongs to a list from the database
+numbers where { a: 3 }
+=                   ^ a number(3 to 9) has no fields
+numbers pick { a }
+=                  ^ a number(3 to 9) has no fields
+first(things)
+= { name: "Cup", price: 250, sold: true }
+first(things).price
+= 250
+first(things) pick { name }
+= { name: "Cup" }
+first(things) with { price: 1, name: "Mug" }
+= { name: "Mug", price: 1, sold: true }
+first(things) with { price: "a" }
+=                               ^ price is a number(99 to 4000), and this is a text of 1 characters
+first(things) with { weight: 3 }
+=                        ^ there is no field weight here
+first(things) with { price }
+=                        ^ with says what is set, such as price: newValue
+first(things) with { }
+=                 ^ with { } has to say what changes
+each (thing of things, thing with { price: thing.price / 10 })
+= { name: "Cup", price: 25, sold: true }
+= { name: "Pen", price: 9, sold: false }
+= { name: "Bag", price: 400, sold: true }
+each (thing of things where { sold: true }, thing.name)
+= ["Cup", "Bag"]
+length(things where { sold: true })
+= 2
+first(things where { sold: true })
+=                ^ this list could be empty. if (items == []) rules that out
+sum (thing of things, thing.price)
+= 4349
+{ all: things limit 1 pick { name }, count: length(things) }
+= { all: [{ name: "Cup" }], count: 3 }
+table Note
+  title: text(1 to 20)
+  owner: User
+  stars: number(0 to 5)
+  hidden: optional text(1 to 9)
+  can
+    read: owner
+    add: owner
+    edit: owner
+
+table Bad
+  tags: text(1 to 9)[0 to 3]
+
+=     tags: text(1 to 9)[0 to 3]
+=     ^ a field of a table holds one value, and no list or set
+table Bad
+  size: { wide: number(0 to 9) }
+
+=     size: { wide: number(0 to 9) }
+=     ^ a field of a table holds one value, and no list or set
+const ana = new User { name: "Ana" }
+const ben = new User { name: "Ben" }
+save ana
+save ben
+save new Note { title: "Milk", owner: ana, stars: 5 }
+save new Note { title: "Eggs", owner: ana, stars: 2, hidden: "yes" }
+save new Note { title: "Bread", owner: ben, stars: 4 }
+const notes = list Note
+notes where { owner: ana } pick { title, stars }
+= { title: "Milk", stars: 5 }
+= { title: "Eggs", stars: 2 }
+notes where { hidden: Nothing } pick { title }
+= { title: "Milk" }
+= { title: "Bread" }
+notes limit 1
+= Note 1 { title: "Milk", owner: User 1, stars: 5, hidden: Nothing }
+rest(notes)
+=        ^ this list could be empty. if (items == []) rules that out
+sum (note of notes, note.stars)
+=       ^ this could get larger than a number can hold, which is 9007199254740991
+each (note of notes, note.title)
+= ["Milk", "Eggs", "Bread"]
+each (note of notes, note)
+=                        ^ a row can't be put into a list. pick { } makes a set of fields of it
+each (note of notes, note.owner)
+= [User 1, User 1, User 2]
+[ana, ben]
+=    ^ a row can't be put into a list. pick { } makes a set of fields of it
+notes + notes
+=         ^ rows can't be put together. pick { } behind the list makes sets of fields of them
+notes == []
+= false
+notes == list Note
+= true
+(notes where { stars: 9 }) == []
+= true
+function first3(people: User.id[0 to 3])
+  return length(people)
+
+first3([ana.id, ben.id])
+= 2
+const people = [ana.id]
+list Note where { owner: in people }
+= Note 1 { title: "Milk", owner: User 1, stars: 5, hidden: Nothing }
+= Note 2 { title: "Eggs", owner: User 1, stars: 2, hidden: "yes" }
+count Note where { owner: in people }
+= 2
+read Note where { id: in people }
+=                         ^ id is the id of a Note, and in this list each is the id of a User
+ana in list User
+= true
+function titles(notes: Note[0 to 3])
+  return length(notes)
+
+titles(notes)
+=          ^ notes takes a list of 0 to 3, each the id of a Note, and this is a list of rows of Note
+procedure myNotes(stars: number(0 to 5)[0 to 6])
+  fails: "Failed to list."
+  const found = list Note where { owner: me, stars: in stars } limit 10 pick { title, stars }
+  const mine = found.rows
+  if (mine == []) return NotFound
+  const best = first(mine)
+  return { best: best.title, all: mine pick { title }, high: length(mine where { stars: 5 }) }
+
+ana asks myNotes([2, 5])
+= { best: "Milk", all: [{ title: "Milk" }, { title: "Eggs" }], high: 1 }
+ana asks myNotes([])
+= NotFound
+(ana asks myNotes([2, 5])).all
+= { title: "Milk" }
+= { title: "Eggs" }
+length(ana asks myNotes([2, 5]))
+=              ^ length takes a text or a list, and this is an answer
+procedure whole()
+  fails: "Failed to list."
+  const mine = list Note where { owner: me } limit 10 pick { title, stars }
+  return { all: mine }
+
+=     return { all: mine }
+=                   ^ a list of whole rows never goes out. pick { } behind it says which fields do
+procedure topNotes()
+  fails: "Failed to list."
+  return list Note where { owner: me } newest limit 1 pick { title }
+
+ana asks topNotes()
+= { rows: [{ title: "Eggs" }], next: behind Note 2 }
+length((ana asks topNotes()).rows)
+= 1
+length((visitor asks topNotes()).rows)
+= the answer is SignedOut, so it has no rows
+expect (ana asks topNotes()).rows == [{ title: "Eggs" }]
+expect (ana asks topNotes()).rows == [{ title: "Milk" }]
+= line 1 isn't true: it is { title: "Eggs" }, and not { title: "Milk" }
+first((ana asks topNotes()).rows)
+=                              ^ this list could be empty. if (items == []) rules that out
+procedure toTheOwner()
+  fails: "Failed to list."
+  const mine = (list Note where { owner: me } limit 10 pick { title, stars, owner }).rows
+  const top = mine where { stars: 5 } limit 1
+  if (top == []) return NotFound
+  return first(top) pick { hidden }
+
+=     return first(top) pick { hidden }
+=                              ^ hidden wasn't read. The pick behind the read has to name it
+procedure compares()
+  fails: "Failed to list."
+  const mine = list Note where { owner: me } limit 10 pick { title }
+  const same = each (note of mine.rows, note pick { title }) == mine.rows pick { title }
+  return { same }
+
+=     const same = each (note of mine.rows, note pick { title }) == mine.rows pick { title }
+=                                                                ^ only a test compares whole rows, sets and lists
+test "The largest number is found"
+  function largest(numbers: number(0 to 9)[0 to 9])
+    return 0
+
+=     function largest(numbers: number(0 to 9)[0 to 9])
+=     ^ function doesn't work yet
+function longest(names: text(1 to 9)[0 to 5]) gives text(0 to 9)
+  if (names == []) return ""
+  const other = longest(rest(names))
+  if (length(first(names)) > length(other)) return first(names)
+  return other
+
+test "The longest name is found"
+  expect longest(["Ana", "Clara", "Ben"]) == "Clara"
+  expect longest([]) == ""
+  expect every (name of ["Ana", "Ben"], length(name) <= length(longest(["Ana", "Ben"])))
+
+= passed: The longest name is found
+function doubled(numbers: number(0 to 9)[0 to 5])
+  return each (n of numbers, { n: n, twice: n * 2 })
+
+test "A list is compared as a whole"
+  expect doubled([1, 2]) == [{ twice: 2, n: 1 }, { n: 2, twice: 4 }]
+  expect each (one of doubled([1, 2]), one.twice) != [4, 2]
+  expect doubled([]) == []
+
+= passed: A list is compared as a whole
+test "It says what is different"
+  expect each (one of doubled([1, 2]), one.twice) == [2, 5]
+
+= failed: It says what is different
+=   line 2 isn't true: it is [2, 4], and not [2, 5]
+function none()
+  return []
+
+=   function none()
+=            ^ nothing says what would be in the list that none gives. gives behind its ( ) can say it
+function some(n: number(0 to 9))
+  if (n == 0) return []
+  return [n]
+
+some(0) + some(3)
+= [3]
+function wrapped(items: { of: { names: text(1 to 9)[1 to 2] } }[1 to 2])
+  return first(first(items).of.names)
+
+wrapped([{ of: { names: ["Ana"] } }, { of: { names: ["Ben", "Cleo"] } }])
+= Ana
+function odd(items: number(0 to 9)[3 to 1])
+  return 1
+
+=   function odd(items: number(0 to 9)[3 to 1])
+=                                        ^ the smaller number stands first
+function odd(items: number(0 to 9)[-1 to 1])
+  return 1
+
+=   function odd(items: number(0 to 9)[-1 to 1])
+=                                         ^ a list has 0 items at least
+function odd(items: number(0 to 9)[0 to 1, 2])
+  return 1
+
+=   function odd(items: number(0 to 9)[0 to 1, 2])
+=                                     ^ between [ and ] stands how many there can be, such as 0 to 50
+function odd(items: { a: number(0 to 9), a: boolean })
+  return 1
+
+=   function odd(items: { a: number(0 to 9), a: boolean })
+=                                            ^ a stands here twice
+function odd(items: { })
+  return 1
+
+=   function odd(items: { })
+=                       ^ at least one field has to stand here
+function odd(items: optional number(0 to 9)[1 to 3])
+  if (items == Nothing) return 0
+  return first(items)
+
+odd(Nothing)
+= 0
+odd([4])
+= 4
+function reads(n: number(0 to 9))
+  return list Note limit 3
+
+=     return list Note limit 3
+=            ^ a function works only with what it is given, so list can't stand in it
+function reads(n: number(0 to 9))
+  return (list Note) limit 3
+
+=     return (list Note) limit 3
+=             ^ a function works only with what it is given, so list can't stand in it
+function counts(items: number(0 to 9)[0 to 9])
+  return sum (item of items where { a: 1 }, item)
+
+=     return sum (item of items where { a: 1 }, item)
+=                                       ^ a number(0 to 9) has no fields
+function spans(n: number(0 to 9))
+  return sum (item of 1 to 9, item)
+
+=     return sum (item of 1 to 9, item)
+=                           ^ a function works only with what it is given, so to can't stand in it
+test "That a list differs from another doesn't say that it isn't empty"
+  const things = doubled([1, 2]) where { n: 2 }
+  expect things != [{ n: 1, twice: 2 }]
+  expect first(things) == { n: 2, twice: 4 }
+
+=     expect first(things) == { n: 2, twice: 4 }
+=                  ^ this list could be empty. if (items == []) rules that out
+test "That it isn't empty does"
+  const things = doubled([1, 2]) where { n: 2 }
+  expect things != []
+  expect first(things) == { n: 2, twice: 4 }
+
+= passed: That it isn't empty does
+test "A list of the same length isn't empty either"
+  const things = doubled([1, 2]) where { n: 2 }
+  expect things == [{ n: 2, twice: 4 }]
+  expect first(things) == { n: 2, twice: 4 }
+
+= passed: A list of the same length isn't empty either
+test "Without a function there is nothing to test"
+  expect [1, 2] == [1, 2]
+
+=   test "Without a function there is nothing to test"
+=   ^ a test needs an expect that compares what a function gives with a value known without one, or somebody who asks
+test "A function isn't held against itself"
+  expect longest(["Ana"]) == longest(["Ana"])
+
+=   test "A function isn't held against itself"
+=   ^ a test needs an expect that compares what a function gives with a value known without one, or somebody who asks
+test "Nor through a name"
+  const known = longest(["Ana"])
+  const is = [known]
+  expect longest(["Ana"]) == first(is)
+
+=   test "Nor through a name"
+=   ^ a test needs an expect that compares what a function gives with a value known without one, or somebody who asks
+test "Nor through the items of a list"
+  expect every (one of doubled([1, 2]), one.n in each (other of doubled([1, 2]), other.n))
+
+=   test "Nor through the items of a list"
+=   ^ a test needs an expect that compares what a function gives with a value known without one, or somebody who asks
+test "Each number is among those it was given"
+  const given2 = [1, 2]
+  expect every (one of doubled(given2), one.n in given2)
+
+= passed: Each number is among those it was given
+test "A comparison counts only behind expect"
+  const right = longest(["Ana"]) == "Ana"
+  expect right
+
+=   test "A comparison counts only behind expect"
+=   ^ a test needs an expect that compares what a function gives with a value known without one, or somebody who asks
+test "A condition is never settled before"
+  expect true
+
+=     expect true
+=            ^ in a test no condition is simply true, since that is settled before it runs
+test "Not in a part of one either"
+  expect longest(["Ana"]) == "Ana" || true
+
+=     expect longest(["Ana"]) == "Ana" || true
+=                                         ^ in a test no condition is simply true, since that is settled before it runs
+test "Comparing with one is fine"
+  expect (length(longest(["Ana"])) > 2) == true
+
+= passed: Comparing with one is fine
+test "A test about a function has no rows"
+  const ana = new User { name: "Ana" }
+  save ana
+  expect longest(["Ana"]) == ana.name
+
+=   test "A test about a function has no rows"
+=   ^ nobody asks for anything in this test. One about a function alone has no rows
+const notes = visitor asks topNotes()
+expect notes.rows != []
+first(notes.rows)
+= the answer is SignedOut, so it has no rows
+=              ^ this list could be empty. if (items == []) rules that out
+expect notes.rows == [{ title: "Eggs" }]
+= the answer is SignedOut, so it has no rows
+const notes = ana asks topNotes()
+expect notes.rows == [{ title: "Eggs" }]
+first(notes.rows)
+= { title: "Eggs" }
+expect notes.rows == [{ title: "Eggs" }]
+rest(notes.rows)
+= []
+notes.rows + [{ title: "Eggs" }]
+= { title: "Eggs" }
+= { title: "Eggs" }
+procedure refuses()
+  fails: "Failed to list."
+  const mine = list Note where { owner: me } limit 1 pick { title }
+  if (mine.rows != []) return Refused
+  return mine.rows where { title: "" } pick { title }
+
+=     return mine.rows where { title: "" } pick { title }
+=     ^ fields go out, such as return { count: 3 }, or Done
+procedure refuses()
+  fails: "Failed to list."
+  const mine = list Note where { owner: me } limit 1 pick { title }
+  if (mine.rows != []) return Refused
+  return list Note where { owner: me } limit 1 pick { title }
+
+length((ana asks refuses()).rows)
+= the answer is Refused, so it has no rows
+for (n of (ana asks refuses()).rows)
+  print n
+
+= the answer is Refused, so it has no rows
+(ana asks refuses()).rows limit 1
+= the answer is Refused, so it has no rows
+(ana asks refuses()).rows where { title: "a" }
+= the answer is Refused, so it has no rows
+(ana asks refuses()).rows pick { title }
+= the answer is Refused, so it has no rows
+rest((ana asks refuses()).rows + [])
+=                                  ^ this list could be empty. if (items == []) rules that out
+each (n of (ana asks refuses()).rows, n)
+= the answer is Refused, so it has no rows
+"a" in (ana asks refuses()).rows
+=       ^ a text of 1 characters can't be in this list, where each is { title: a text(1 to 20) }
+each (n of (ben asks topNotes()).rows, n.title)
+= ["Bread"]
+test "A test shows nothing by itself"
+  print "Hello"
+  expect longest(["Ana"]) == "Ana"
+
+=     print "Hello"
+=     ^ a test has no print
+test "It goes over nothing either"
+  for (n of [1, 2])
+    print n
+  expect longest(["Ana"]) == "Ana"
+
+=     for (n of [1, 2])
+=     ^ a test has no for
+test "The comparison has to happen"
+  expect every (n of rest([1]), doubled([n]) == [])
+
+= failed: The comparison has to happen
+=   no expect was decided by comparing what a function gives with something else
+test "Not behind something that is true already"
+  expect 1 == 1 || longest(["Ana"]) == "Ben"
+
+= failed: Not behind something that is true already
+=   no expect was decided by comparing what a function gives with something else
+test "Nor in a list without anything in it"
+  expect !(longest(["Ana"]) in rest(["Ana"]))
+
+= failed: Nor in a list without anything in it
+=   no expect was decided by comparing what a function gives with something else
+test "One that happens is enough"
+  expect every (n of rest([1]), doubled([n]) == [])
+  expect 1 == 2 || longest(["Ana"]) == "Ana"
+
+= passed: One that happens is enough
+test "The name of a field is no value"
+  const result = longest(["Ana"])
+  const sample = { result: 1 }
+  expect sample.result == 1
+
+=   test "The name of a field is no value"
+=   ^ a test needs an expect that compares what a function gives with a value known without one, or somebody who asks
+test "Neither is one in a pick"
+  const result = longest(["Ana"])
+  const sample = { result: 1 }
+  expect sample pick { result } == { result: 1 }
+
+=   test "Neither is one in a pick"
+=   ^ a test needs an expect that compares what a function gives with a value known without one, or somebody who asks
+test "What decides it has to be the comparison"
+  expect longest(["Ana"]) == "Ben" || 1 == 1
+
+= failed: What decides it has to be the comparison
+=   no expect was decided by comparing what a function gives with something else
+test "Also when it is turned around"
+  expect !(longest(["Ana"]) == "Ana" && 1 == 2)
+
+= failed: Also when it is turned around
+=   no expect was decided by comparing what a function gives with something else
+test "And in each item"
+  expect every (n of [1, 2], doubled([n]) == [] || n > 0)
+
+= failed: And in each item
+=   no expect was decided by comparing what a function gives with something else
+test "And beside true"
+  expect (longest(["Ana"]) == "Ben" || 1 == 1) == true
+
+= failed: And beside true
+=   no expect was decided by comparing what a function gives with something else
+test "And through a name"
+  const fine = longest(["Ana"]) == "Ben" || 1 == 1
+  expect fine == true
+
+=   test "And through a name"
+=   ^ a test needs an expect that compares what a function gives with a value known without one, or somebody who asks
+test "Both sides of && decide"
+  expect longest(["Ana"]) == "Ana" && 1 == 1
+
+= passed: Both sides of && decide
+test "So do both of || when it is turned around"
+  expect !(longest(["Ana"]) == "Ben" || 1 == 2)
+
+= passed: So do both of || when it is turned around
+test "The right side decides when the left one failed"
+  expect longest([]) == "Ben" || longest(["Ana"]) == "Ana"
+
+= passed: The right side decides when the left one failed
+test "A single item that decides is enough"
+  expect every (n of [1, 2], n == 1 || doubled([n]) == [{ n: 2, twice: 4 }])
+
+= passed: A single item that decides is enough
+test "It says what the condition is"
+  expect (longest(["Ana"]) == "Ben") == true
+
+= failed: It says what the condition is
+=   line 2 isn't true: it is false, and not true
+test "Also with !="
+  expect (longest(["Ana"]) == "Ana") != true
+
+= failed: Also with !=
+=   line 2 isn't true: it is true
+test "And without anything beside it"
+  expect longest(["Ana"]) == "Ben" || 1 == 2
+
+= failed: And without anything beside it
+=   line 2 isn't true
+function short(name: text(0 to 9))
+  return length(name) < 5
+
+test "Nothing is held against itself inside a condition"
+  expect short("Ana") == (short("Ana") == true)
+
+= failed: Nothing is held against itself inside a condition
+=   no expect was decided by comparing what a function gives with something else
+test "Not turned around either"
+  expect (short("Ana") == true) == short("Ana")
+
+= failed: Not turned around either
+=   no expect was decided by comparing what a function gives with something else
+test "Nor inside a list"
+  expect [longest(["Ana"]) == "Ben" || 1 == 1] == [true]
+
+= failed: Nor inside a list
+=   no expect was decided by comparing what a function gives with something else
+test "A condition can be held against a name"
+  const yes = 1 == 1
+  expect (longest(["Ana"]) == "Ana") == yes
+
+= passed: A condition can be held against a name
+test "Or one that is worked out"
+  expect (1 == 2) != (longest(["Ana"]) == "Ana")
+
+= passed: Or one that is worked out
+test "A function that gives true or false can be used as it is"
+  expect short("Ana") == true
+  expect short("Clara") != (1 == 1)
+
+= passed: A function that gives true or false can be used as it is
+test "It says what both sides are"
+  expect (longest(["Ana"]) == "Ben") == (1 == 1)
+
+= failed: It says what both sides are
+=   line 2 isn't true: it is false, and not true
+test "A condition can be looked for in a list"
+  expect (longest(["Ana"]) == "Ana") in [true]
+
+= passed: A condition can be looked for in a list
+test "In a list with both it decides nothing"
+  expect (longest(["Ana"]) == "Ben") in [true, false]
+
+= failed: In a list with both it decides nothing
+=   no expect was decided by comparing what a function gives with something else
+test "Nor in one without anything in it"
+  expect !((longest(["Ana"]) == "Ana") in rest([true]))
+
+= failed: Nor in one without anything in it
+=   no expect was decided by comparing what a function gives with something else
+test "Nor one that is settled another way"
+  expect (longest(["Ana"]) == "Ben" || 1 == 1) in [true]
+
+= failed: Nor one that is settled another way
+=   no expect was decided by comparing what a function gives with something else
+test "A comparison inside of a list doesn't count"
+  expect true in [longest(["Ana"]) == "Ana"]
+
+= failed: A comparison inside of a list doesn't count
+=   no expect was decided by comparing what a function gives with something else
+test "What every asks isn't settled before either"
+  expect every (n of [1], true)
+  expect longest(["Ana"]) == "Ana"
+
+=     expect every (n of [1], true)
+=                             ^ in a test no condition is simply true, since that is settled before it runs
+test "Also not as false"
+  expect !every (n of [1], (false))
+  expect longest(["Ana"]) == "Ana"
+
+=     expect !every (n of [1], (false))
+=                               ^ in a test no condition is simply false, since that is settled before it runs

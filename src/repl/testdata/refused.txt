@@ -1,0 +1,60 @@
+table Note
+  owner: User
+  title: text(1 to 9)
+  can
+    read, add: nobody
+=       read, add: nobody
+=           ^ "," can't stand here
+    read: nobody
+    add: owner
+    edit: owner
+
+=       read: nobody
+=             ^ a field that holds a user has to stand here, or anyone or signedIn
+table Note
+  owner: User
+  title: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    edit: owner
+
+const ana = new User { name: "Ana" }
+new Note { owner: ana, title: "" }
+=                                 ^ title takes a text(1 to 9), and this is a text of 0 characters
+new Note { owner: ana }
+=            ^ title is missing here
+save new Note { owner: ana, title: "Milk" }
+= owner points to User 1, which isn't saved
+procedure a(id: Note.id)
+  fails: "No."
+  return read Note where { id } pick { title }
+
+=     return read Note where { id } pick { title }
+=     ^ this could be Nothing. if ( … == Nothing) rules that out
+procedure a(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { title }
+  if (found == Nothing) return NotFound
+  return found
+
+=     return found
+=     ^ a whole row never goes out. pick { } behind it says which fields do
+procedure a(id: Note.id, title: Note.title)
+  fails: "No."
+  const found = read Note where { id } pick { title }
+  if (found == Nothing) return NotFound
+  save found with { title: title }
+  return Done
+
+=     save found with { title: title }
+=     ^ only: has no edits Note
+procedure a()
+  fails: "No."
+  only: adds Note where { owner: me }
+  for (n of 1 to 3)
+    save new Note { owner: me, title: "Milk" }
+  return Done
+
+=     for (n of 1 to 3)
+=     ^ writes in a for stand in a together, so that all of them happen or none

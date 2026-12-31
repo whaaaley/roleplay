@@ -1,0 +1,98 @@
+# The proof
+
+The design is being proven in Lean before any of it is built. `proofs/` holds a small part of the language: one table with its permissions, and procedures with `read`, `if`, `with`, `save` and `return`. That is enough for `updateBookmark`. `scripts/proofs` checks all of it, and that nothing is left open.
+
+## What is proven
+
+For every program in this small part, whatever it says:
+
+| What it says | Theorem |
+| --- | --- |
+| Two stores that look the same to a caller give this caller the same answer. So nothing hidden gets out, not even through the way an `if` goes. The one exception: `Refused` tells a caller that they lack a right | `answer_same` |
+| A field that is different after a request is one the caller may edit, on the row as it was and as it is now | `writes_need_right` |
+| Afterwards the whole write is stored, or everything is as it was | `all_or_nothing` |
+| A row that `only` doesn't name is as it was | `only_holds` |
+| A program that compiles always gives an answer. It uses no field that its `read` didn't name | `never_stuck` |
+| Without `new` and `remove`, no row appears or is gone | `no_row_comes_or_goes` |
+
+Lean can also run the small part. All six people from the first test in [tests.md](tests.md) get the answer that stands there, except that a visitor gets `NotFound`, since `SignedOut` isn't in it yet.
+
+**Not in it yet:** more than one table, `new`, `remove`, `together`, `list`, `for`, functions, `private`, two requests at once, and the types with their limits. Roles are only what they find, not how they look it up. Nothing here says that Cloudflare or the later engine do their part.
+
+## When the program itself is proven
+
+The theorems above hold for every program, so they can't know what one is for. This one has a mistake: it writes the new title into the address.
+
+```
+const updated = found with { url: newTitle }
+```
+
+It compiles, it keeps to `only`, and an editor has the right to change both. So what is missing is a way to say what a procedure is for. Nearly all words for it are there already. A test says it for one example. To say it for all of them, nothing is made in it: `given` with a type stands for anyone and anything of that type.
+
+```lang
+test "Whoever may edit a bookmark changes its title, and nothing else"
+  given article: Bookmark, asker: User, newTitle: Bookmark.title
+
+  const answer = asker asks updateBookmark(article.id, newTitle)
+
+  if (asker.id == article.owner || asker.id in editor(article.team))
+    expect answer == { id: article.id, title: newTitle, url: article.url }
+    expect read Bookmark where { id: article.id } == article with { title: newTitle }
+
+test "Nobody else changes a bookmark"
+  given article: Bookmark, asker: User, newTitle: Bookmark.title
+
+  const answer = asker asks updateBookmark(article.id, newTitle)
+
+  if (asker.id != article.owner && !(asker.id in editor(article.team)))
+    expect answer != Worked
+    expect read Bookmark where { id: article.id } == article
+```
+
+[tests.md](tests.md#about-every-case) has a third one, about who is refused and who doesn't find it.
+
+So no second word is needed. A test with a typed `given`, such as `given asker: User`, is about every case, and one that makes its rows is about these rows. `proofs/Roleplay/Given.lean` does that with all three:
+
+- **Tried:** Lean makes 500 bookmarks, people and titles. In 237 of them the person may edit, and the first test looks. In the other 263 the second and the third do, and 70 of these people are refused while 193 don't find it. Each of its four `expect` lines is reached: by 59, 167, 11 and 26 of them. The right program passes all three. Both lines with `expect` in the first two tests stand under one `if`, so each case that reaches one reaches the other.
+- **Mistakes are found.** Three wrong programs fail in each of the 237: the one above, one that says `Done` and does nothing, and one that finds nothing for anybody. One that refuses the team's editors and works for the owner fails too, wherever an editor asks. One that says `Refused` to strangers fails the third.
+- **Proven:** for the right program none of them fails, whatever bookmark is stored, whoever is signed in, whatever the title and whatever the roles find.
+
+Counting what is reached is worth it. The first made-up cases held nobody who could only read, and the next ones nobody who owned the team and nothing else. Both were mistakes in how the cases were made, and the counts showed them.
+
+The first form of this test looked only when the answer was `Worked`. The review showed that a program which refuses every editor passed it. That is why a test now says who has to succeed.
+
+**What this model leaves out:** it has one table, so a user is only a number and a role a list of numbers. That each of them is a row, and each title fits its length, isn't in it. `compiles` in Lean looks at names inside the procedure, and a second check, `namesFields`, whether the table has the fields.
+
+A test about every case is useful before anything can find proofs. The compiler has to say which of the two it did, and in how many cases the test looked at something. A statement about nothing is true, and can be proven. So a proof isn't enough: a test passes only when some made-up case also reaches each of its `expect` lines.
+
+Rattle, which came out in December 2026, does the same with `requires` and `ensures` at each function, and doesn't build until they are proven. Its statements are written in a language of their own, called AnTT. Ours would be written in the language itself.
+
+What it takes, in this order:
+
+1. **`given` with a type in a test.** Decided on December 31, and in [tests.md](tests.md#about-every-case).
+2. **The meaning of every word in Lean.** The small part has a handful of them.
+3. **Something that finds the proofs.** A procedure has only a few ways through and no endless loop, so most should be found without help. For `updateBookmark` it took about twenty lines, by hand. Whether a solver finds them alone hasn't been tried.
+4. **An engine that is proven,** once for every program. Otherwise the program on paper is proven, and not what runs. [structure.md](structure.md#the-engine) has it, decided on December 31.
+5. **The ground.** That D1 stores what it is told stays trusted, and is tested.
+6. **A look at the statements.** A proof can't know whether they say what somebody wants, or whether one is empty. A person reads them, and the compiler can break a program on purpose and see whether a proof notices.
+
+## Hurdles, and what was made simpler
+
+The first two were decided on December 31, as described here.
+
+**1. What a `read` asks for depended on everything below it.** Each field used later needed its right at the `read`. So the proof had to follow each name through the whole procedure, through every `with` and both ways of each `if`. In the first version that made `never_stuck` the longest proof. It was also hard for a person: one more line at the end could make the `read` at the top say `NotFound` to somebody. Now `read` names its fields as `list` does, and the two are one rule. The language and this proof together went from 448 lines to 292, and the following of names is gone:
+
+```lang
+const found = read Bookmark where { id } pick { id, title, url }
+if (found == Nothing) return NotFound
+
+const updated = found with { title: newTitle }
+save updated
+return updated pick { id, title, url }
+```
+
+**2. `if (saved == Nothing || saved.owner != me)` needed a rule of its own.** The right side was only allowed because the left one had ruled something out, so the compiler would have had to follow what is known through each `&&`, `||` and `!`. Now `== Nothing` always stands alone in its `if`, and nothing has to be followed. It cost one line more in eleven places of [shares.md](shares.md).
+
+**3. `save` and `return` belong together.** After the write nothing may stand that can fail. In Lean both became one step, so no proof has to deal with something that comes after a write. The language can stay as it is, as long as this rule stays strict.
+
+**4. `Refused` tells something.** Whoever is refused learns that they lack a right, and with it perhaps who has a role. This can't be avoided without giving wrong answers. It is a named exception in the theorem.

@@ -1,0 +1,79 @@
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+caller signedIn { knownUser }
+
+use login for knownUser
+use memory for read, save
+
+table Booking
+  owner: User
+  guest: User
+  seats: number(1 to 20)
+  taken: number(0 to 20)
+
+  always
+    guest != owner
+    taken <= seats
+
+  can
+    read: owner, guest
+    add: owner
+    edit(taken): owner
+
+procedure takeSeats(id: Booking.id, taken: Booking.taken)
+  fails: "Failed to take the seats."
+  only: edits Booking where { id }
+
+  const found = read Booking where { id } pick { seats }
+  if (found == Nothing) return NotFound
+  if (taken > found.seats) return Refused "There aren't that many seats."
+
+  save found with { taken: taken }
+  return Done
+
+test "As many seats as there are can be taken"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const booking = new Booking { owner: mia.id, guest: ana.id, seats: 4, taken: 0 }
+  save booking
+
+  const answer = mia asks takeSeats(booking.id, 4)
+
+  expect answer == Done
+  expect read Booking where { id: booking.id } == booking with { taken: 4 }
+
+test "One seat too many is refused"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const booking = new Booking { owner: mia.id, guest: ana.id, seats: 4, taken: 0 }
+  save booking
+
+  const answer = mia asks takeSeats(booking.id, 5)
+
+  expect answer == Refused "There aren't that many seats."
+
+test "Only the owner takes seats"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const booking = new Booking { owner: mia.id, guest: ana.id, seats: 4, taken: 0 }
+  save booking
+
+  expect someone asks takeSeats(booking.id, 4)
+    mia: Worked
+    ana: Refused
+    dan: NotFound
+    visitor: SignedOut
+
+  expect read Booking where { id: booking.id } == booking with { taken: 4 }

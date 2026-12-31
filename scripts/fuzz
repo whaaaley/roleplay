@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Runs each fuzzer of the Go code for a while, 30 seconds when nothing else is said: scripts/fuzz 5m
+# One that finds something keeps it in testdata/fuzz, and from then on every test run tries it again.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+grep -rHo --include='*_test.go' '^func Fuzz[A-Za-z]*' src | while IFS=: read -r file found; do
+  echo "${found#func } in $(dirname "$file")"
+  nice -n 19 go test "./$(dirname "$file")" -run '^$' -fuzz "^${found#func }\$" \
+    -fuzztime "${1:-30s}" -fuzzminimizetime 1x -parallel 6 | tail -n 8
+done

@@ -1,0 +1,5601 @@
+# A program that passes
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   passed: It is empty
+= 1 passed, 0 failed
+# A check without a tool
+use memory for read, list, count, save
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 3
+=   caller signedIn { knownUser }
+=                     ^ no tool does the work of the check knownUser. A line such as use login for knownUser says which one does
+= 0 passed, 1 failed
+# A check that no caller asks for has no tool either
+use memory for read, list, count, save
+use login for knownUser, goodStanding
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 2
+=   use login for knownUser, goodStanding
+=                            ^ no caller is made of the check goodStanding, so it needs no tool
+= 0 passed, 1 failed
+# A word with two tools
+use memory for read, list, count, save
+use login for knownUser, read
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 2
+=   use login for knownUser, read
+=                            ^ memory does the work of read already
+= 0 passed, 1 failed
+# A word nobody has
+use memory for read, list, count, save
+use login for knownUser, magic
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 2
+=   use login for knownUser, magic
+=                            ^ no caller is made of the check magic, so it needs no tool
+= 0 passed, 1 failed
+# Reading without a tool
+use memory for read, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 17
+=     return list Note newest limit 2 pick { title }
+=            ^ no tool does the work of list. A line such as use memory for list says which one does
+= 0 passed, 1 failed
+# use after the tables
+use memory for read, list, count, save
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+use login for knownUser
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   passed: It is empty
+= 1 passed, 0 failed
+# A list without limit
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 17
+=     return list Note newest pick { title }
+=                             ^ a list needs a limit, such as limit 100
+= 0 passed, 1 failed
+# A list without pick
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 17
+=     return list Note newest limit 2
+=                             ^ pick { } has to say which fields are read
+= 0 passed, 1 failed
+# A test without a request
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect mia.name == "Mia"
+=   line 19
+=   test "It holds"
+=   ^ nobody asks for anything in this test. One about a function alone has no rows
+= 0 passed, 1 failed
+# A test without an expect
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It holds"
+  const seen = visitor asks latest()
+=   line 20
+=     const seen = visitor asks latest()
+=                          ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# A request that no expect looks at
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It holds"
+  const seen = visitor asks latest()
+  const other = visitor asks latest()
+  expect seen.rows == []
+=   line 21
+=     const other = visitor asks latest()
+=                           ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# An answer held against itself
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It holds"
+  const seen = visitor asks latest()
+  expect seen.rows == seen.rows
+=   line 20
+=     const seen = visitor asks latest()
+=                          ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# A program without tests is fine
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+= 0 passed, 0 failed
+= there is no test in these files
+# Procedures and tables in any order
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+use memory for read, list, count, save
+use login for knownUser
+=   passed: It is empty
+= 1 passed, 0 failed
+# Functions that call each other in a circle
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+function odd(n: number(0 to 9)) gives boolean
+  if (n == 0) return false
+  return even(n - 1)
+
+function even(n: number(0 to 9)) gives boolean
+  if (n == 0) return true
+  return odd(n - 1)
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 21
+=     return odd(n - 1)
+=            ^ functions can't use each other in a circle, and odd is in one
+= 0 passed, 1 failed
+# A function before the one it calls
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+function twice(n: number(0 to 9))
+  return double(n)
+
+function double(n: number(0 to 9))
+  return n * 2
+
+test "Twice"
+  expect twice(4) == 8
+=   passed: Twice
+= 1 passed, 0 failed
+# Tables that point to each other
+use memory for read, list, count, save
+
+table A
+  other: optional B
+  can
+    read: anyone
+
+table B
+  other: optional A
+  can
+    read: anyone
+
+procedure all()
+  fails: "Failed."
+  return { count: count A }
+
+test "None"
+  expect (visitor asks all()) == { count: 0 }
+=   passed: None
+= 1 passed, 0 failed
+# A table twice
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+=   line 22
+=   table Note
+=         ^ something is called Note already
+= 0 passed, 1 failed
+# A procedure twice
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+=   line 23
+=   procedure latest()
+=             ^ something is called latest already
+= 0 passed, 1 failed
+# A name nobody gave
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Folder
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 9
+=     parent: optional Folder
+=                      ^ no table or enum is called Folder
+= 0 passed, 1 failed
+# A field through one that points nowhere
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure seen(id: Note.id)
+  fails: "Failed to read."
+  const note = read Note where { id } pick { title { name } }
+  if (note == Nothing) return NotFound
+  return note pick { title }
+=   line 17
+=     const note = read Note where { id } pick { title { name } }
+=                                                ^ title points to no row, so there is nothing to open
+= 0 passed, 1 failed
+# A field that was not opened
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure seen(id: Note.id)
+  fails: "Failed to read."
+  const note = read Note where { id } pick { title, owner }
+  if (note == Nothing) return NotFound
+  return note pick { title, owner { name } }
+=   line 19
+=     return note pick { title, owner { name } }
+=                               ^ owner wasn't opened where it was read, so nothing of it can be picked
+= 0 passed, 1 failed
+# Going through a field that was not opened
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure seen(id: Note.id)
+  fails: "Failed to read."
+  const note = read Note where { id } pick { title, owner }
+  if (note == Nothing) return NotFound
+  return { name: note.owner.name }
+=   line 19
+=     return { name: note.owner.name }
+=                              ^ the id of a User has no fields
+= 0 passed, 1 failed
+# An opened field could be Nothing
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure seen(id: Note.id)
+  fails: "Failed to read."
+  const note = read Note where { id } pick { title, owner { name } }
+  if (note == Nothing) return NotFound
+  return { name: note.owner.name }
+=   line 19
+=     return { name: note.owner.name }
+=                              ^ this could be Nothing. if ( … == Nothing) rules that out
+= 0 passed, 1 failed
+# Not behind an if
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure seen(id: Note.id)
+  fails: "Failed to read."
+  const note = read Note where { id } pick { title, owner { name } }
+  if (note == Nothing) return NotFound
+  if (note.owner == Nothing) return NotFound
+  return { name: note.owner.name }
+= 0 passed, 0 failed
+= there is no test in these files
+# who in a procedure with a table
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure seen(id: Note.id)
+  who: anyone
+  fails: "Failed to read."
+  return { all: count Note }
+=   line 15
+=   procedure seen(id: Note.id)
+=   ^ seen touches a table, and there the rights say who may. So it has no who:
+= 0 passed, 1 failed
+# No who in one without
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure hello()
+  fails: "Failed."
+  return { text: "Hello" }
+=   line 15
+=   procedure hello()
+=   ^ hello touches no table, so it says who may ask, such as who: signedIn
+= 0 passed, 1 failed
+# who is a caller
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure hello()
+  who: somebody
+  fails: "Failed."
+  return { text: "Hello" }
+=   line 16
+=     who: somebody
+=          ^ no caller is called somebody
+= 0 passed, 1 failed
+# who is asked
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure hello()
+  who: signedIn
+  fails: "Failed."
+  return { text: "Hello" }
+
+test "Only who is signed in"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect (mia asks hello()) == { text: "Hello" }
+  expect (visitor asks hello()) == SignedOut
+=   passed: Only who is signed in
+= 1 passed, 0 failed
+# A caller in a circle
+use memory for read, list, count, save
+use login for knownUser
+
+caller a { b }
+caller b { a }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+=   line 4
+=   caller a { b }
+=              ^ no tool does the work of the check b. A line such as use login for b says which one does
+= 0 passed, 1 failed
+# A caller twice
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+=   line 5
+=   caller signedIn { knownUser }
+=          ^ something is called signedIn already
+= 0 passed, 1 failed
+# A caller of nothing
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+=   line 4
+=   caller signedIn { }
+=                   ^ behind caller stand its name and what is in it, such as caller { … }
+= 0 passed, 1 failed
+# A caller named like a word
+use memory for read, list, count, save
+use login for knownUser
+
+caller anyone { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+=   line 4
+=   caller anyone { knownUser }
+=          ^ anyone can't be the name of a caller
+= 0 passed, 1 failed
+# A value the enum has not
+use memory for read, list, count, save
+use login for knownUser
+
+enum Shelf { open, archive }
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  shelf: Shelf
+  parent: optional Note
+  can
+    read(title, shelf, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note where { shelf: Shelf.lost } newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 20
+=     return list Note where { shelf: Shelf.lost } newest limit 2 pick { title }
+=                                           ^ Shelf has no lost
+= 0 passed, 1 failed
+# A value without its enum
+use memory for read, list, count, save
+use login for knownUser
+
+enum Shelf { open, archive }
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  shelf: Shelf
+  parent: optional Note
+  can
+    read(title, shelf, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note where { shelf: archive } newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 20
+=     return list Note where { shelf: archive } newest limit 2 pick { title }
+=                                     ^ nothing is called archive
+= 0 passed, 1 failed
+# Of another enum
+use memory for read, list, count, save
+use login for knownUser
+
+enum Color { open, red }
+enum Shelf { open, archive }
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  shelf: Shelf
+  parent: optional Note
+  can
+    read(title, shelf, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note where { shelf: Color.open } newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 21
+=     return list Note where { shelf: Color.open } newest limit 2 pick { title }
+=                                          ^ shelf is a Shelf, and this is a Color
+= 0 passed, 1 failed
+# A text is no value of it
+use memory for read, list, count, save
+use login for knownUser
+
+enum Shelf { open, archive }
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  shelf: Shelf
+  parent: optional Note
+  can
+    read(title, shelf, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note where { shelf: "open" } newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 20
+=     return list Note where { shelf: "open" } newest limit 2 pick { title }
+=                                     ^ shelf is a Shelf, and this is a text of 4 characters
+= 0 passed, 1 failed
+# Values are not larger or smaller
+use memory for read, list, count, save
+use login for knownUser
+
+enum Shelf { open, archive }
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  shelf: Shelf
+  parent: optional Note
+  can
+    read(title, shelf, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure seen(id: Note.id)
+  fails: "Failed to read."
+  const note = read Note where { id } pick { shelf }
+  if (note == Nothing) return NotFound
+  if (note.shelf > Shelf.open) return NotFound
+  return note pick { shelf }
+=   line 22
+=     if (note.shelf > Shelf.open) return NotFound
+=                    ^ > compares two numbers or two times
+= 0 passed, 1 failed
+# An enum with a value twice
+use memory for read, list, count, save
+use login for knownUser
+
+enum Shelf { open, open }
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  shelf: Shelf
+  parent: optional Note
+  can
+    read(title, shelf, owner): anyone
+    read(parent): owner
+    add: owner
+=   line 4
+=   enum Shelf { open, open }
+=                      ^ open stands here twice
+= 0 passed, 1 failed
+# An enum with one value twice named
+use memory for read, list, count, save
+use login for knownUser
+
+enum Shelf { open, archive }
+
+enum Shelf { a, b }
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  shelf: Shelf
+  parent: optional Note
+  can
+    read(title, shelf, owner): anyone
+    read(parent): owner
+    add: owner
+=   line 6
+=   enum Shelf { a, b }
+=        ^ something is called Shelf already
+= 0 passed, 1 failed
+# An enum with a small letter
+use memory for read, list, count, save
+use login for knownUser
+
+enum shelf { open, archive }
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  shelf: shelf
+  parent: optional Note
+  can
+    read(title, shelf, owner): anyone
+    read(parent): owner
+    add: owner
+=   line 4
+=   enum shelf { open, archive }
+=        ^ the name of an enum begins with a capital
+= 0 passed, 1 failed
+# Times are compared
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure seen(id: Note.id)
+  fails: "Failed to read."
+  const note = read Note where { id } pick { title, madeAt }
+  if (note == Nothing) return NotFound
+  if (note.madeAt > 3) return NotFound
+  return note pick { title }
+=   line 19
+=     if (note.madeAt > 3) return NotFound
+=                     ^ a time and the number 3 can't be compared
+= 0 passed, 1 failed
+# A place in one list is none in another
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+procedure people()
+  fails: "Failed."
+  return list Note where { title: "a" } limit 2 pick { title }
+
+test "Two lists"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "a" }
+  save new Note { owner: mia, title: "a" }
+  save new Note { owner: mia, title: "a" }
+  const first1 = visitor asks latest()
+  expect first1.next != Nothing
+  const other = visitor asks people(after: first1.next)
+  expect other.next == Nothing
+=   passed: Two lists
+= 1 passed, 0 failed
+# after where nothing is listed
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure seen(id: Note.id)
+  fails: "Failed to read."
+  return { all: count Note }
+
+test "It holds"
+  expect (visitor asks seen(1, after: Nothing)) == { all: 0 }
+=   line 20
+=     expect (visitor asks seen(1, after: Nothing)) == { all: 0 }
+=                              ^ seen takes 1, and here stand 2
+= 0 passed, 1 failed
+# after with a number
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It holds"
+  expect (visitor asks latest(after: 3)).rows == []
+=   line 20
+=     expect (visitor asks latest(after: 3)).rows == []
+=                                        ^ after takes where a list of Note goes on or Nothing, and this is the number 3
+= 0 passed, 1 failed
+# given a check that is not one
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  given !newest(mia)
+  expect (mia asks latest()).rows == []
+=   line 22
+=     given !newest(mia)
+=            ^ newest is no check with a tool behind it
+= 0 passed, 1 failed
+# given somebody passes, which they do anyway
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  given knownUser(mia)
+  expect (mia asks latest()).rows == []
+=   line 22
+=     given knownUser(mia)
+=                    ^ only a check that doesn't pass works here so far, such as !fullAccount(dan)
+= 0 passed, 1 failed
+# Two mistakes, the first is shown
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(9 to 1)
+  parent: optional Folder
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+=   line 8
+=     title: text(9 to 1)
+=                   ^ the smaller number stands first
+= 0 passed, 1 failed
+# A line outside of everything
+const a = 3
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 1
+=   const a = 3
+=   ^ a file has only use, enum, caller, table, function, procedure and test so far, and this is none of them
+= 0 passed, 1 failed
+# A loop outside of everything
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+
+for (n of 1 to 3)
+  print n
+=   line 24
+=     print n
+=           ^ "n" can't stand here
+= 0 passed, 1 failed
+# A tab
+table Note
+	title: text(1 to 9)
+=   line 2
+=    title: text(1 to 9)
+=   ^ a tab can't stand here, only spaces
+= 0 passed, 1 failed
+# Nothing at all
+
+= 0 passed, 0 failed
+= there is no test in these files
+# Only a comment
+// later
+= 0 passed, 0 failed
+= there is no test in these files
+# A test that fails and one that passes
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+
+test "It is not"
+  const seen = visitor asks latest()
+  expect seen == { rows: [{ title: "a" }], next: Nothing }
+=   passed: It is empty
+=   failed: It is not
+=     line 25 isn't true: it is { rows: [], next: Nothing }, and not { rows: [{ title: "a" }], next: Nothing }
+= 1 passed, 1 failed
+# No caller says who is signed in
+use memory for read, list, count, save
+
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+
+procedure mine()
+  fails: "Failed."
+  return { all: count Note where { owner: me } }
+=   line 21
+=   procedure mine()
+=   ^ mine has to know who is signed in, and nothing says so yet. caller signedIn { knownUser } does
+= 0 passed, 1 failed
+# Saving without a tool
+use memory for read, list, count
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure add(title: Note.title)
+  fails: "Failed."
+  only: adds Note
+  save new Note { owner: me, title }
+  return Done
+=   line 18
+=     save new Note { owner: me, title }
+=     ^ no tool does the work of save. A line such as use memory for save says which one does
+= 0 passed, 1 failed
+# A field that an if ruled out as Nothing
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure above(id: Note.id)
+  fails: "Failed."
+  const note = read Note where { id } pick { title, parent { title } }
+  if (note == Nothing) return NotFound
+  if (note.parent == Nothing) return { above: "" }
+  return { above: note.parent.title }
+
+test "The one above"
+  const mia = new User { name: "Mia" }
+  save mia
+  const top = new Note { owner: mia, title: "Top" }
+  save top
+  const low = new Note { owner: mia, title: "Low", parent: top }
+  save low
+  expect (mia asks above(low.id)) == { above: "Top" }
+  expect (visitor asks above(low.id)) == SignedOut
+  expect (mia asks above(top.id)) == { above: "" }
+=   passed: The one above
+= 1 passed, 0 failed
+# A caller made of a signedIn that nothing explains
+caller member { signedIn }
+
+procedure hello()
+  who: member
+  fails: "Failed."
+  return { text: "Hello" }
+
+test "It says hello"
+  expect (visitor asks hello()) == SignedOut
+=   line 1
+=   caller member { signedIn }
+=                   ^ nothing says yet what signedIn is. A line such as caller signedIn { knownUser } above this one does
+= 0 passed, 1 failed
+# Nor of one with a tool
+use login for knownUser
+
+caller member { signedIn }
+
+procedure hello()
+  who: member
+  fails: "Failed."
+  return { text: "Hello" }
+
+test "It says hello"
+  expect (visitor asks hello()) == SignedOut
+=   line 3
+=   caller member { signedIn }
+=                   ^ nothing says yet what signedIn is. A line such as caller signedIn { knownUser } above this one does
+= 0 passed, 1 failed
+# A caller made of another
+use login for knownUser
+
+caller signedIn { knownUser }
+caller member { signedIn }
+
+procedure hello()
+  who: member
+  fails: "Failed."
+  return { text: "Hello" }
+
+test "It says hello"
+  expect (visitor asks hello()) == SignedOut
+=   passed: It says hello
+= 1 passed, 0 failed
+# who: signedIn when nothing explains it
+use memory for read
+
+procedure hello()
+  who: signedIn
+  fails: "Failed."
+  return { text: "Hello" }
+
+test "It says hello"
+  expect (visitor asks hello()) == SignedOut
+=   line 4
+=     who: signedIn
+=          ^ no caller is called signedIn
+= 0 passed, 1 failed
+# who below fails
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure hello()
+  fails: "Failed."
+  who: anyone
+  return { text: "Hello" }
+=   line 17
+=     who: anyone
+=     ^ who: stands once, above fails:, with one caller
+= 0 passed, 1 failed
+# In a list, pick before limit
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest pick { title } limit 2
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 17
+=     return list Note newest pick { title } limit 2
+=                                            ^ behind list stand where, newest, limit and pick, in this order
+= 0 passed, 1 failed
+# In a list, limit before where
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 where { title: "a" } pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 17
+=     return list Note newest limit 2 where { title: "a" } pick { title }
+=                                                          ^ behind list stand where, newest, limit and pick, in this order
+= 0 passed, 1 failed
+# In a list, limit before newest
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note limit 2 newest pick { title }
+
+test "It is empty"
+  const seen = visitor asks latest()
+  expect seen == { rows: [], next: Nothing }
+=   line 17
+=     return list Note limit 2 newest pick { title }
+=                                     ^ behind list stand where, newest, limit and pick, in this order
+= 0 passed, 1 failed
+# Fields first and then a list
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure either(empty: boolean)
+  fails: "Failed to list."
+  if (empty) return { rows: [], next: Nothing }
+  return list Note limit 2 pick { title }
+=   line 18
+=     return list Note limit 2 pick { title }
+=     ^ each return of a procedure gives a list, or none does
+= 0 passed, 1 failed
+# A list first and then fields
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure either(empty: boolean)
+  fails: "Failed to list."
+  if (empty) return list Note limit 2 pick { title }
+  return { rows: [], next: Nothing }
+=   line 18
+=     return { rows: [], next: Nothing }
+=     ^ each return of a procedure gives a list, or none does
+= 0 passed, 1 failed
+# Lists of two tables
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+table Task
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure either(empty: boolean)
+  fails: "Failed to list."
+  if (empty) return list Task limit 2 pick { title }
+  return list Note limit 2 pick { title }
+=   line 26
+=     return list Note limit 2 pick { title }
+=     ^ each return of a procedure gives the same fields, and one above gives others
+= 0 passed, 1 failed
+# A list or Refused
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure either(empty: boolean)
+  fails: "Failed to list."
+  if (empty) return Refused
+  return list Note limit 2 pick { title }
+
+test "Refused or a list"
+  expect (visitor asks either(true)) == Refused
+  expect (visitor asks either(false)) == { rows: [], next: Nothing }
+=   passed: Refused or a list
+= 1 passed, 0 failed
+# Each who asks gets the page behind after
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The next page"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  expect page.next != Nothing
+  expect someone asks latest(after: page.next)
+    visitor: Worked
+    mia: Worked
+=   passed: The next page
+= 1 passed, 0 failed
+# An answer handed to a request is not compared with it
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure all()
+  fails: "Failed."
+  return { count: count Note }
+
+procedure fixed(ignored: number(0 to 9007199254740991))
+  who: anyone
+  fails: "Failed."
+  return { is: 1 }
+
+test "Two requests"
+  const seen = visitor asks all()
+  expect (visitor asks fixed(seen.count)) == { is: 1 }
+=   line 25
+=     const seen = visitor asks all()
+=                          ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Compared by itself it is
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure all()
+  fails: "Failed."
+  return { count: count Note }
+
+procedure fixed(ignored: number(0 to 9007199254740991))
+  who: anyone
+  fails: "Failed."
+  return { is: 1 }
+
+test "Two requests"
+  const seen = visitor asks all()
+  expect seen.count == 0
+  expect (visitor asks fixed(seen.count)) == { is: 1 }
+=   passed: Two requests
+= 1 passed, 0 failed
+# One field of a set says nothing about the others
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure all()
+  fails: "Failed."
+  return { count: count Note }
+
+function five(ignored: number(0 to 9007199254740991))
+  return 5
+
+test "Two requests"
+  const first1 = visitor asks all()
+  const second = visitor asks all()
+  const counts = { earlier: first1.count, later: second.count }
+  expect counts.later == 0
+=   line 23
+=     const first1 = visitor asks all()
+=                            ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Nor does a pick
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure all()
+  fails: "Failed."
+  return { count: count Note }
+
+function five(ignored: number(0 to 9007199254740991))
+  return 5
+
+test "Two requests"
+  const first1 = visitor asks all()
+  const second = visitor asks all()
+  const counts = { earlier: first1.count, later: second.count }
+  expect counts pick { later } == { later: 0 }
+=   line 23
+=     const first1 = visitor asks all()
+=                            ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Nor one item of a list
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure all()
+  fails: "Failed."
+  return { count: count Note }
+
+function five(ignored: number(0 to 9007199254740991))
+  return 5
+
+test "Two requests"
+  const first1 = visitor asks all()
+  const second = visitor asks all()
+  expect first([second.count, first1.count]) == 0
+=   line 23
+=     const first1 = visitor asks all()
+=                            ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Nor what a function makes of it
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure all()
+  fails: "Failed."
+  return { count: count Note }
+
+function five(ignored: number(0 to 9007199254740991))
+  return 5
+
+test "Two requests"
+  const first1 = visitor asks all()
+  const second = visitor asks all()
+  expect second.count == 0
+  expect five(first1.count) == 5
+=   line 23
+=     const first1 = visitor asks all()
+=                            ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Nor what stands beside it in a set
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure all()
+  fails: "Failed."
+  return { count: count Note }
+
+function five(ignored: number(0 to 9007199254740991))
+  return 5
+
+test "Two requests"
+  const first1 = visitor asks all()
+  const second = visitor asks all()
+  expect second.count == 0
+  const both = { is: first1.count, other: 3 }
+  expect both.other == 3
+=   line 23
+=     const first1 = visitor asks all()
+=                            ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Or in a list
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure all()
+  fails: "Failed."
+  return { count: count Note }
+
+function five(ignored: number(0 to 9007199254740991))
+  return 5
+
+test "Two requests"
+  const first1 = visitor asks all()
+  const second = visitor asks all()
+  expect second.count == 0
+  expect first([3, first1.count]) == 3
+=   line 23
+=     const first1 = visitor asks all()
+=                            ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Each in an expect of its own
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure all()
+  fails: "Failed."
+  return { count: count Note }
+
+function five(ignored: number(0 to 9007199254740991))
+  return 5
+
+test "Two requests"
+  const first1 = visitor asks all()
+  const second = visitor asks all()
+  const counts = { earlier: first1.count, later: second.count }
+  expect first1.count == 0
+  expect second.count == 0
+  expect counts.later == 0
+=   passed: Two requests
+= 1 passed, 0 failed
+# One held against the other tests the later one
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure all()
+  fails: "Failed."
+  return { count: count Note }
+
+function five(ignored: number(0 to 9007199254740991))
+  return 5
+
+test "Two requests"
+  const first1 = visitor asks all()
+  const second = visitor asks all()
+  expect first1.count == 0
+  expect second.count == first1.count
+=   passed: Two requests
+= 1 passed, 0 failed
+# Rows picked by a value are still part of the answer
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "Those with this title"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  expect (page.rows where { title: "Two" }) == [{ title: "Two" }]
+=   passed: Those with this title
+= 1 passed, 0 failed
+# What was looked up with an answer says nothing about it
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  const titles = each (one of page.rows, one.title)
+  expect (count Note where { title: in titles }) == 2
+=   line 25
+=     const page = visitor asks latest()
+=                          ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Nor a list put together with it
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  const all = [{ title: "fixed" }] + page.rows
+  expect first(all).title == "fixed"
+=   line 25
+=     const page = visitor asks latest()
+=                          ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Nor what each makes a set of
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  expect each (one of page.rows, { is: 1, title: one.title }) == [{ is: 1, title: "Three" }, { is: 1, title: "Two" }]
+=   line 25
+=     const page = visitor asks latest()
+=                          ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Nor a text beside it
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  expect "a" + asText(length(page.rows)) == "a2"
+=   line 25
+=     const page = visitor asks latest()
+=                          ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Nor a list that it only filters
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  const all = [{ title: "Two" }]
+  const titles = each (one of page.rows, one.title)
+  expect (all where { title: in titles }) == all
+=   line 25
+=     const page = visitor asks latest()
+=                          ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Its length does
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  expect length(page.rows) == 2
+=   passed: The titles
+= 1 passed, 0 failed
+# Each title does
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  expect each (one of page.rows, one.title) == ["Three", "Two"]
+=   passed: The titles
+= 1 passed, 0 failed
+# Every one does
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  expect every (one of page.rows, one.title in ["Three", "Two"])
+=   passed: The titles
+= 1 passed, 0 failed
+# One more than its length does
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  expect length(page.rows) + 1 == 3
+=   passed: The titles
+= 1 passed, 0 failed
+# The first of it does
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  expect (page.rows limit 1) == [{ title: "Three" }]
+=   passed: The titles
+= 1 passed, 0 failed
+# And as text
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  expect asText(length(page.rows)) == "2"
+=   passed: The titles
+= 1 passed, 0 failed
+# Nor when another answer says which rows
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  const other = visitor asks latest()
+  expect length(other.rows) == 2
+  const titles = each (one of other.rows, one.title)
+  expect length(page.rows where { title: in titles }) == 2
+=   line 25
+=     const page = visitor asks latest()
+=                          ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Nor when another answer says how many
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  const other = visitor asks latest()
+  expect length(other.rows) == 2
+  expect length(page.rows limit (length(other.rows) + 1)) == 2
+=   line 25
+=     const page = visitor asks latest()
+=                          ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Nor when it stands only in what sum works out
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  const none = [1] limit 0
+  expect sum (n of none, length(page.rows)) == 0
+=   line 25
+=     const page = visitor asks latest()
+=                          ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# Nor when every never gets to it
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  const none = [1] limit 0
+  expect every (n of none, length(page.rows) == 9)
+=   failed: The titles
+=     no expect was decided by comparing the answer to request 1 with something else
+= 0 passed, 1 failed
+# What sum makes of its rows does
+use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  parent: optional Note
+  can
+    read(title, owner): anyone
+    read(parent): owner
+    add: owner
+
+procedure latest()
+  fails: "Failed to list."
+  return list Note newest limit 2 pick { title }
+
+test "The titles"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One" }
+  save new Note { owner: mia, title: "Two" }
+  save new Note { owner: mia, title: "Three" }
+  const page = visitor asks latest()
+  expect sum (one of page.rows, length(one.title)) == 8
+=   passed: The titles
+= 1 passed, 0 failed
+# always with a wrong name
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    size <= 3
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 28
+=       size <= 3
+=            ^ a line under always compares a field with another one or with a fixed value, such as taken <= seats
+= 0 passed, 1 failed
+# always with a name of the program
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    row <= me
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 28
+=       row <= me
+=              ^ a field of Seat or a fixed value has to stand here
+= 0 passed, 1 failed
+# always with math
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    row + 1 <= 3
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 28
+=       row + 1 <= 3
+=               ^ a line under always compares a field with another one or with a fixed value, such as taken <= seats
+= 0 passed, 1 failed
+# always with two that differ
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    row == name
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 28
+=       row == name
+=           ^ a number(1 to 20) can't be compared with a text(1 to 9)
+= 0 passed, 1 failed
+# always with a field and itself
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    row == row
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 28
+=       row == row
+=           ^ row is compared with itself
+= 0 passed, 1 failed
+# always with < on what has no order
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    kind < Kind.best
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 28
+=       kind < Kind.best
+=            ^ a Kind has no order, so < doesn't work with it
+= 0 passed, 1 failed
+# always with < on what could be Nothing
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    paid <= row
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 28
+=       paid <= row
+=            ^ paid could be Nothing. paid == Nothing || in front of it rules that out
+= 0 passed, 1 failed
+# always with == Nothing about another field
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    paid == Nothing || row <= 3
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 28
+=       paid == Nothing || row <= 3
+=                       ^ each field with == Nothing stands once in front, and again in the comparison
+= 0 passed, 1 failed
+# always with == Nothing on what is always there
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    row == Nothing || row <= 3
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 28
+=       row == Nothing || row <= 3
+=                      ^ row is never Nothing
+= 0 passed, 1 failed
+# always with something else in front
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    row == 3 || row <= 3
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 28
+=       row == 3 || row <= 3
+=           ^ in front of the comparison stands only a field with == Nothing, such as taken == Nothing || taken <= seats
+= 0 passed, 1 failed
+# always that a removal could break
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    room != Nothing
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 28
+=       room != Nothing
+=            ^ room becomes Nothing when the row it points to goes, and then this could be false. room == Nothing || in front of it rules that out
+= 0 passed, 1 failed
+# always twice
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    row <= 3
+
+  always
+    row <= 4
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 30
+=     always
+=     ^ always stands once in a table
+= 0 passed, 1 failed
+# always that a removal keeps
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    room == Nothing || room != Nothing
+    guest != owner
+    kind != Kind.best
+    paid == Nothing || paid <= row
+    row >= -1
+    name != "B"
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks go("A")
+  expect answer == Done
+  expect count Seat where { owner: mia, name: "A" } == 1
+=   passed: It holds
+=     request 1 adds Seat 1, and no expect looks at guest, kind, row, paid
+= 1 passed, 0 failed
+# always isn't true for a row of the test
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    paid == Nothing || paid <= row
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1, paid: 2 }
+  expect mia asks go("B") == Done
+  expect count Seat == 2
+=   failed: It holds
+=     paid <= row isn't true for Seat 1, and its table says always
+= 0 passed, 1 failed
+# always isn't true for a row of the procedure
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+
+  always
+    name != "B"
+
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect mia asks go("B") == Done
+  expect count Seat == 1
+=   failed: It holds
+=     go saves Seat 1, and there name != "B" isn't true
+= 0 passed, 1 failed
+# atMost below only
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  atMost: 2 each hour
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 35
+=     atMost: 2 each hour
+=     ^ atMost: stands once, between fails: and only:
+= 0 passed, 1 failed
+# atMost without only
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  atMost: 2 each hour
+  
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 32
+=   procedure go(name: Seat.name)
+=   ^ atMost: counts what is written, and without only: go writes nothing
+= 0 passed, 1 failed
+# atMost with zero
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  atMost: 0 each hour
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 34
+=     atMost: 0 each hour
+=     ^ behind atMost: stands a number from 1 to 1000, each, and minute, hour or day, such as 20 each hour
+= 0 passed, 1 failed
+# atMost with too many
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  atMost: 1001 each hour
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 34
+=     atMost: 1001 each hour
+=     ^ behind atMost: stands a number from 1 to 1000, each, and minute, hour or day, such as 20 each hour
+= 0 passed, 1 failed
+# atMost each week
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  atMost: 2 each week
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 34
+=     atMost: 2 each week
+=     ^ behind atMost: stands a number from 1 to 1000, each, and minute, hour or day, such as 20 each hour
+= 0 passed, 1 failed
+# atMost without each
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  atMost: 2
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 34
+=     atMost: 2
+=     ^ behind atMost: stands a number from 1 to 1000, each, and minute, hour or day, such as 20 each hour
+= 0 passed, 1 failed
+# Two writes without together
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  save new Seat { owner: me, name: "B", kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 37
+=     save new Seat { owner: me, name: "B", kind: Kind.plain, row: 1 }
+=     ^ a procedure writes once on each way through it. Several writes stand in a together
+= 0 passed, 1 failed
+# A write in a for without together
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat limit 3
+  
+  for (n of [1, 2, 3])
+    save new Seat { owner: me, name: asText(n), kind: Kind.plain, row: n }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 36
+=     for (n of [1, 2, 3])
+=     ^ writes in a for stand in a together, so that all of them happen or none
+= 0 passed, 1 failed
+# Two together
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  together
+    save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  together
+    save new Seat { owner: me, name: "B", kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 38
+=     together
+=     ^ a procedure writes once on each way through it. All its writes stand in one together
+= 0 passed, 1 failed
+# A name in a together
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  together
+    const seat = new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+    save seat
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 37
+=       const seat = new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+=       ^ a together holds only save, saveOnce, remove and a for over them. All else stands above it
+= 0 passed, 1 failed
+# A return in a for in a together
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  together
+    for (n of [1, 2, 3])
+      return Done
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 38
+=         return Done
+=         ^ a together holds only save, saveOnce, remove and a for over them. All else stands above it
+= 0 passed, 1 failed
+# A together in a test
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  together
+    save new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  expect mia asks go("B") == Done
+=   line 42
+=     together
+=     ^ together stands only in a procedure
+= 0 passed, 1 failed
+# saveOnce with a name
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  const seat = new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  saveOnce seat
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 37
+=     saveOnce seat
+=              ^ behind saveOnce stands new with its fields, and no name, since the row may not be the one that is stored
+= 0 passed, 1 failed
+# saveOnce without a unique
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Room
+  
+  saveOnce new Room { owner: me, name }
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 36
+=     saveOnce new Room { owner: me, name }
+=     ^ saveOnce needs a table with exactly one unique, and Room has 0
+= 0 passed, 1 failed
+# A row from a list
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: removes Seat where { owner: me, name }
+  
+  const all = list Seat limit 3 pick { id }
+  together
+    for (seat of all.rows)
+      remove seat
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 39
+=         remove seat
+=                ^ this row comes from a list, which may be old. read it again by its id
+= 0 passed, 1 failed
+# edits without where
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat
+  
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 34
+=     only: edits Seat
+=           ^ edits is about one row, so its where has the id or all fields of a unique
+= 0 passed, 1 failed
+# removes with a where for several
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: removes Seat where { owner: me }
+  
+  return Done
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 34
+=     only: removes Seat where { owner: me }
+=           ^ removes is about one row, so its where has the id or all fields of a unique
+= 0 passed, 1 failed
+# A for that makes more than only: says
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat limit 2
+  
+  together
+    for (n of [1, 2, 3])
+      save new Seat { owner: me, name: asText(n), kind: Kind.plain, row: n }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect mia asks go("A") == Done
+  expect count Seat == 3
+=   failed: It holds
+=     go adds more of Seat than its only: promises
+= 0 passed, 1 failed
+# Two promises share the rows
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only:
+    adds Seat where { owner: me, name }
+    adds Seat limit 2
+  
+  together
+    for (n of [1, 2, 3])
+      save new Seat { owner: me, name: asText(n), kind: Kind.plain, row: n }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect mia asks go("1") == Done
+  expect count Seat == 3
+=   passed: It holds
+=     request 1 adds Seat 1, and no expect looks at owner, guest, name, kind, row, paid
+=     request 1 adds Seat 2, and no expect looks at owner, guest, name, kind, row, paid
+=     request 1 adds Seat 3, and no expect looks at owner, guest, name, kind, row, paid
+= 1 passed, 0 failed
+# The same row twice in a together
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id }
+  if (seat == Nothing) return NotFound
+  together
+    save seat with { row: 2 }
+    save seat with { row: 3 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  save seat
+  expect mia asks go("A") == Done
+=   failed: It holds
+=     line 48 isn't true: it is Failed "Failed to go.", and not Done
+= 0 passed, 1 failed
+# A saved row that goes with a removal
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only:
+    edits Seat where { owner: me, name }
+    removes Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id }
+  if (seat == Nothing) return NotFound
+  together
+    remove seat
+    save seat with { row: 3 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  save seat
+  expect mia asks go("A") == Done
+=   failed: It holds
+=     line 50 isn't true: it is Failed "Failed to go.", and not Done
+= 0 passed, 1 failed
+# A row points to one made after it
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only:
+    adds Seat
+    adds Room
+  
+  const room = new Room { owner: me, name }
+  together
+    save new Seat { owner: me, name, kind: Kind.plain, row: 1, room: room.id }
+    save room
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect mia asks go("A") == Done
+  expect count Seat == 1
+  expect count Room == 1
+=   passed: It holds
+=     request 1 adds Room 1, and no expect looks at owner, name
+=     request 1 adds Seat 1, and no expect looks at owner, guest, name, kind, row, paid, room
+= 1 passed, 0 failed
+# again before a request
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect again == AlreadyDone
+  expect mia asks go("A") == Done
+=   line 42
+=     expect again == AlreadyDone
+=            ^ again sends the last request once more, and nobody has asked for anything yet
+= 0 passed, 1 failed
+# again after a refusal
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  if (name == "B") return Refused "No B."
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect mia asks go("B") == Refused
+  const second = again
+  expect second == Refused "No B."
+=   passed: It holds
+= 1 passed, 0 failed
+# again says that it is done
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect mia asks go("A") == Done
+  expect count Seat == 1
+  expect again == AlreadyDone
+=   passed: It holds
+=     request 1 adds Seat 1, and no expect looks at owner, guest, name, kind, row, paid
+= 1 passed, 0 failed
+# again needs an expect
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect mia asks go("A") == Done
+  expect count Seat == 1
+  const second = again
+  expect second == second
+=   line 44
+=     const second = again
+=                    ^ an expect has to compare the answer to this request with something known before it
+= 0 passed, 1 failed
+# AlreadyDone with something else
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect mia asks go("A") == Done
+  expect again == AlreadyDone [3]
+=   line 43
+=     expect again == AlreadyDone [3]
+=                                  ^ behind AlreadyDone stand the rows that were added, and this is the number 3
+= 0 passed, 1 failed
+# AlreadyDone in a procedure
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return AlreadyDone
+
+test "It holds"
+  expect visitor asks go("A") == SignedOut
+=   line 37
+=     return AlreadyDone
+=            ^ the answer itself has to stand here: Done, NotFound or Refused
+= 0 passed, 1 failed
+# A change that no expect notices
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id }
+  if (seat == Nothing) return NotFound
+  save seat with { row: 2, kind: Kind.best }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  save seat
+  expect mia asks go("A") == Done
+  const current = read Seat where { id: seat.id }
+  expect current != Nothing
+  expect current.row == 2
+=   failed: It holds
+=     request 1 changes kind of Seat 1, and no expect notices that
+= 0 passed, 1 failed
+# Only the answer is looked at
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id }
+  if (seat == Nothing) return NotFound
+  const made = seat with { row: 2 }
+  save made
+  return made pick { row }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  save seat
+  const answer = mia asks go("A")
+  expect answer == { row: 2 }
+=   failed: It holds
+=     request 1 changes row of Seat 1, and no expect notices that
+= 0 passed, 1 failed
+# The row is only held against the answer
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id }
+  if (seat == Nothing) return NotFound
+  const made = seat with { row: 2 }
+  save made
+  return made pick { row }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  save seat
+  const answer = mia asks go("A")
+  expect answer == Worked
+  const current = read Seat where { id: seat.id }
+  expect current != Nothing
+  expect current.row == answer.row
+=   failed: It holds
+=     request 1 changes row of Seat 1, and no expect notices that
+= 0 passed, 1 failed
+# The row is held against an answer that is known
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id }
+  if (seat == Nothing) return NotFound
+  const made = seat with { row: 2 }
+  save made
+  return made pick { row }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  save seat
+  const answer = mia asks go("A")
+  expect answer == { row: 2 }
+  const current = read Seat where { id: seat.id }
+  expect current != Nothing
+  expect current.row == answer.row
+=   passed: It holds
+= 1 passed, 0 failed
+# The row is held against itself
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id }
+  if (seat == Nothing) return NotFound
+  const made = seat with { row: 2 }
+  save made
+  return made pick { row }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  save seat
+  const answer = mia asks go("A")
+  expect answer == { row: 2 }
+  const current = read Seat where { id: seat.id }
+  expect current != Nothing
+  expect current.row == current.row
+=   failed: It holds
+=     request 1 changes row of Seat 1, and no expect notices that
+= 0 passed, 1 failed
+# The row is only another one than before
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id }
+  if (seat == Nothing) return NotFound
+  const made = seat with { row: 2 }
+  save made
+  return made pick { row }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  save seat
+  const answer = mia asks go("A")
+  expect answer == { row: 2 }
+  const current = read Seat where { id: seat.id }
+  expect current != Nothing
+  expect current.row != 1
+=   failed: It holds
+=     request 1 changes row of Seat 1, and no expect notices that
+= 0 passed, 1 failed
+# What the next request changes
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id }
+  if (seat == Nothing) return NotFound
+  const made = seat with { row: 2 }
+  save made
+  return made pick { row }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  save seat
+  const answer = mia asks go("A")
+  expect answer == { row: 2 }
+  const more = mia asks go("A")
+  expect more == { row: 2 }
+  expect read Seat where { id: seat.id } == seat with { row: 2 }
+=   failed: It holds
+=     request 1 changes row of Seat 1, and no expect notices that
+= 0 passed, 1 failed
+# A removed row that no expect notices
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: removes Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id }
+  if (seat == Nothing) return NotFound
+  remove seat
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  save seat
+  expect mia asks go("A") == Done
+=   failed: It holds
+=     request 1 removes Seat 1, and no expect notices that
+= 0 passed, 1 failed
+# A new row that no expect notices
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect mia asks go("A") == Done
+=   failed: It holds
+=     request 1 adds Seat 1, and no expect notices that
+= 0 passed, 1 failed
+# An edit that leads out of the where
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name: "A" } pick { id }
+  if (seat == Nothing) return NotFound
+  save seat with { name: "B" }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  save seat
+  expect mia asks go("A") == Done
+  expect read Seat where { id: seat.id } == seat with { name: "B" }
+=   passed: It holds
+= 1 passed, 0 failed
+# An edit that leads into the where
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name: "A" } pick { id }
+  if (seat == Nothing) return NotFound
+  save seat with { name: "B" }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  save seat
+  expect mia asks go("B") == Done
+  expect read Seat where { id: seat.id } == seat with { name: "B" }
+=   failed: It holds
+=     go writes to Seat 1, and its only: doesn't promise that
+= 0 passed, 1 failed
+# An expect that only knows the limits of the field
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id }
+  if (seat == Nothing) return NotFound
+  save seat with { row: 20 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
+  save seat
+  expect mia asks go("A") == Done
+  const current = read Seat where { id: seat.id }
+  expect current != Nothing
+  expect current.row <= 20
+=   failed: It holds
+=     request 1 changes row of Seat 1, and no expect notices that
+= 0 passed, 1 failed
+# An expect that held before the change too
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id, paid }
+  if (seat == Nothing) return NotFound
+  const made = seat with { row: 2 }
+  save made
+  return made pick { row, paid }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1, paid: 2 }
+  save seat
+  const answer = mia asks go("A")
+  expect answer == { row: 2, paid: 2 }
+  const current = read Seat where { id: seat.id }
+  expect current != Nothing
+  expect current.row < 3
+=   failed: It holds
+=     request 1 changes row of Seat 1, and no expect notices that
+= 0 passed, 1 failed
+# Another field of the answer has the same value
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id, paid }
+  if (seat == Nothing) return NotFound
+  const made = seat with { row: 2 }
+  save made
+  return made pick { row, paid }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1, paid: 2 }
+  save seat
+  const answer = mia asks go("A")
+  expect answer == Worked
+  expect answer.paid == 2
+  const current = read Seat where { id: seat.id }
+  expect current != Nothing
+  expect current.row == answer.row
+=   failed: It holds
+=     request 1 changes row of Seat 1, and no expect notices that
+= 0 passed, 1 failed
+# The right field of the answer is known
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id, paid }
+  if (seat == Nothing) return NotFound
+  const made = seat with { row: 2 }
+  save made
+  return made pick { row, paid }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1, paid: 2 }
+  save seat
+  const answer = mia asks go("A")
+  expect answer == Worked
+  expect answer.row == 2
+  const current = read Seat where { id: seat.id }
+  expect current != Nothing
+  expect current.row == answer.row
+=   passed: It holds
+= 1 passed, 0 failed
+# Two fields of the answer are held against each other
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id, paid }
+  if (seat == Nothing) return NotFound
+  const made = seat with { row: 2 }
+  save made
+  return made pick { row, paid }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1, paid: 2 }
+  save seat
+  const answer = mia asks go("A")
+  expect answer == Worked
+  expect answer.row == answer.paid
+  const current = read Seat where { id: seat.id }
+  expect current != Nothing
+  expect current.row == answer.row
+=   failed: It holds
+=     request 1 changes row of Seat 1, and no expect notices that
+= 0 passed, 1 failed
+# A field below what rules out Nothing
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: adds Seat
+  
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  return Done
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  expect mia asks go("A") == Done
+  const made = read Seat where { owner: mia.id, name: "A" }
+  expect made != Nothing
+  expect made.row == 1
+  expect made pick { kind } == { kind: Kind.plain }
+=   passed: It holds
+=     request 1 adds Seat 1, and no expect looks at guest, paid
+= 1 passed, 0 failed
+# The answer is only not one wrong value
+use memory for read, list, count, save, saveOnce, remove, together
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, best }
+
+table Room
+  owner: User
+  name: text(1 to 9)
+  can
+    read: owner
+    add: owner
+    attach: owner
+    remove: owner
+
+table Seat
+  owner: User
+  guest: optional User
+  name: text(1 to 9)
+  kind: Kind
+  row: number(1 to 20)
+  paid: optional number(0 to 20)
+  room: optional Room
+  unique(owner, name)
+  can
+    read: owner
+    add: owner
+    edit: owner
+    remove: owner
+
+procedure go(name: Seat.name)
+  fails: "Failed to go."
+  only: edits Seat where { owner: me, name }
+  
+  const seat = read Seat where { owner: me, name } pick { id, paid }
+  if (seat == Nothing) return NotFound
+  const made = seat with { row: 2 }
+  save made
+  return made pick { row, paid }
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const seat = new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1, paid: 2 }
+  save seat
+  const answer = mia asks go("A")
+  expect answer == Worked
+  expect answer.row != 3
+  const current = read Seat where { id: seat.id }
+  expect current != Nothing
+  expect current.row == answer.row
+=   failed: It holds
+=     request 1 changes row of Seat 1, and no expect notices that
+= 0 passed, 1 failed

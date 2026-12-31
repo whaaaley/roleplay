@@ -1,0 +1,161 @@
+// notes
+
+enum Shelf { open, archive }
+
+use memory for read, list, count, save
+use login for knownUser, currentTerms, fullAccount
+
+caller signedIn { knownUser, currentTerms }
+caller member { signedIn, fullAccount }
+
+table Note
+  owner: User
+  title: text(1 to 100)
+  body: text(0 to 1000)
+  shelf: Shelf
+
+  can
+    read(title, owner, shelf): anyone
+    read(body): owner
+    add: owner
+
+procedure latestTitles()
+  fails: "Failed to list the notes."
+
+  return list Note newest limit 2 pick { id, title }
+
+procedure addNote(title: Note.title)
+  fails: "Failed to save the note."
+  only: adds Note
+
+  save new Note { owner: me, title, body: "", shelf: Shelf.open }
+  return Done
+
+procedure latestBodies()
+  fails: "Failed to list the notes."
+
+  return list Note newest limit 2 pick { title, body }
+
+procedure oneNote(id: Note.id)
+  fails: "Failed to read the note."
+
+  const found = read Note where { id } pick { title, madeAt, shelf, owner { name } }
+  if (found == Nothing) return NotFound
+  return found pick { title, madeAt, shelf, owner { name } }
+
+procedure myNotes(shelf: Shelf)
+  fails: "Failed to count your notes."
+
+  return { count: count Note where { owner: me, shelf } }
+
+procedure withBody(body: Note.body)
+  fails: "Failed to count the notes."
+
+  return { count: count Note where { body } }
+
+test "A visitor reads the titles, and only the owner a body"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  save new Note { owner: mia, title: "One", body: "1", shelf: Shelf.open }
+  save new Note { owner: ana, title: "Two", body: "2", shelf: Shelf.open }
+  save new Note { owner: mia, title: "Three", body: "3", shelf: Shelf.archive }
+
+  const titles = visitor asks latestTitles()
+  expect (titles.rows pick { title }) == [{ title: "Three" }, { title: "Two" }]
+  expect titles.next != Nothing
+
+  const bodies = mia asks latestBodies()
+  expect bodies == { rows: [{ title: "Three", body: "3" }, { title: "One", body: "1" }], next: Nothing }
+
+  const none = visitor asks latestBodies()
+  expect none == SignedOut
+
+test "The next page goes on where the last one ended"
+  const mia = new User { name: "Mia" }
+  save mia
+  save new Note { owner: mia, title: "One", body: "", shelf: Shelf.open }
+  save new Note { owner: mia, title: "Two", body: "", shelf: Shelf.open }
+  save new Note { owner: mia, title: "Three", body: "", shelf: Shelf.open }
+  save new Note { owner: mia, title: "Four", body: "", shelf: Shelf.open }
+
+  const newest2 = visitor asks latestTitles()
+  expect (newest2.rows pick { title }) == [{ title: "Four" }, { title: "Three" }]
+  expect newest2.next != Nothing
+
+  const added = mia asks addNote("Five")
+  expect added == Done
+  expect count Note where { title: "Five" } == 1
+
+  const second = visitor asks latestTitles(after: newest2.next)
+  expect (second.rows pick { title }) == [{ title: "Two" }, { title: "One" }]
+  expect second.next == Nothing
+
+test "Each page leaves out the notes whose body is somebody else's"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  save new Note { owner: ana, title: "A", body: "a", shelf: Shelf.open }
+  save new Note { owner: mia, title: "One", body: "1", shelf: Shelf.open }
+  save new Note { owner: ana, title: "B", body: "b", shelf: Shelf.open }
+  save new Note { owner: mia, title: "Two", body: "2", shelf: Shelf.open }
+  save new Note { owner: mia, title: "Three", body: "3", shelf: Shelf.open }
+  save new Note { owner: ana, title: "C", body: "c", shelf: Shelf.open }
+  save new Note { owner: mia, title: "Four", body: "4", shelf: Shelf.open }
+
+  const newest2 = mia asks latestBodies()
+  expect newest2.rows == [{ title: "Four", body: "4" }, { title: "Three", body: "3" }]
+  expect newest2.next != Nothing
+
+  const added = mia asks addNote("Five")
+  expect added == Done
+  expect count Note where { title: "Five" } == 1
+
+  const second = mia asks latestBodies(after: newest2.next)
+  expect second == { rows: [{ title: "Two", body: "2" }, { title: "One", body: "1" }], next: Nothing }
+
+test "Only notes whose body one may read are counted by it"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  save new Note { owner: mia, title: "One", body: "Milk", shelf: Shelf.open }
+  save new Note { owner: ana, title: "Two", body: "Milk", shelf: Shelf.open }
+  save new Note { owner: ana, title: "Three", body: "Milk", shelf: Shelf.open }
+
+  expect (mia asks withBody("Milk")) == { count: 1 }
+  expect (ana asks withBody("Milk")) == { count: 2 }
+  expect (visitor asks withBody("Milk")) == SignedOut
+
+test "The name of the owner is only for who is signed in"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const note = new Note { owner: mia, title: "One", body: "", shelf: Shelf.open }
+  save note
+  given !currentTerms(dan)
+
+  const seen = mia asks oneNote(note.id)
+  expect seen == { title: "One", madeAt: note.madeAt, shelf: Shelf.open, owner: { name: "Mia" } }
+
+  const unseen = visitor asks oneNote(note.id)
+  expect unseen == { title: "One", madeAt: note.madeAt, shelf: Shelf.open, owner: Nothing }
+
+  const halfway = dan asks oneNote(note.id)
+  expect halfway.owner == Nothing
+
+test "One counts one's own"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  save new Note { owner: mia, title: "One", body: "", shelf: Shelf.open }
+  save new Note { owner: mia, title: "Two", body: "", shelf: Shelf.archive }
+  given !knownUser(dan)
+
+  expect (mia asks myNotes(Shelf.open)) == { count: 1 }
+  expect (dan asks myNotes(Shelf.open)) == SignedOut
+  expect (visitor asks myNotes(Shelf.open)) == SignedOut

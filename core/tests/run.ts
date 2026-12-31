@@ -1,0 +1,219 @@
+// Runs the trial in Cloudflare's own runtime on this computer, with its local D1, and holds the hooks to their promises.
+// Miniflare comes from the project that MINIFLARE_FROM names. Ends with 0 when all hold.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createRequire, stripTypeScriptTypes } from 'node:module'
+import { after, before, beforeEach, test } from 'node:test'
+
+const here = (path: string) => new URL(path, import.meta.url)
+const from = process.env.MINIFLARE_FROM
+assert(from, 'MINIFLARE_FROM names no project')
+const { Miniflare, convertV4MiniflareOptions } = createRequire(`${from}/`)('miniflare')
+
+const script = (path: string) => ({ type: 'ESModule', path, contents: stripTypeScriptTypes(readFileSync(here(`../${path}`), 'utf8')) })
+const mf = new Miniflare(convertV4MiniflareOptions({
+  modules: [
+    script('tests/worker.ts'),
+    script('hooks/drive.ts'),
+    script('hooks/database.ts'),
+    { type: 'CompiledWasm', path: 'tests/updateBookmark.wasm', contents: readFileSync(here('../build/updateBookmark.wasm')) },
+  ],
+  compatibilityDate: '2026-12-01',
+  d1Databases: ['DB'],
+}))
+
+const [mia, ana, ben, cleo, dan, nobody] = [1, 2, 3, 4, 5, 0]
+const design = 10
+const article = 20
+let db: D1Database
+let number = 0
+
+const lines = (sql: string) => sql.split(';').map((line) => line.trim()).filter((line) => line !== '')
+const run = async (sql: string) => { for (const line of lines(sql)) await db.prepare(line).run() }
+const stored = async () => JSON.stringify(await Promise.all(['team', 'teamMember', 'bookmark'].map(async (table) => (await db.prepare(`SELECT * FROM ${table} ORDER BY id`).all()).results)))
+const title = async () => (await db.prepare('SELECT title FROM bookmark WHERE id = ?').bind(article).first<{ title: string }>())?.title
+const requests = async () => (await db.prepare('SELECT number FROM request ORDER BY number').all<{ number: string }>()).results.map((row) => row.number)
+type Came = { answer: { kind: string }; reads: number; saves: number[] }
+const trace = async (me: number, more: Record<string, unknown> = {}): Promise<Came> => {
+  const body = JSON.stringify({ me, id: article, title: 'New', request: `r${++number}`, ...more })
+  const response = await mf.dispatchFetch('http://localhost', { method: 'POST', body })
+  assert.equal(response.status, 200, await response.clone().text())
+  return response.json()
+}
+const ask = async (me: number, more: Record<string, unknown> = {}) => (await trace(me, more)).answer
+const [saved, changed, unknown] = [0, 1, 2]
+
+before(async () => {
+  db = await mf.getD1Database('DB')
+  await run(readFileSync(here('./schema.sql'), 'utf8'))
+})
+after(() => mf.dispose())
+const start = () => run(`
+  DELETE FROM bookmark; DELETE FROM teamMember; DELETE FROM team; DELETE FROM request;
+  INSERT INTO team (id, owner) VALUES (${design}, ${cleo});
+  INSERT INTO teamMember (id, team, user, role) VALUES (1, ${design}, ${ana}, 'editor'), (2, ${design}, ${ben}, 'reader');
+  INSERT INTO bookmark (id, owner, team, url, title) VALUES (${article}, ${mia}, ${design}, 'https://a.example', 'Old')`)
+beforeEach(start)
+
+const worked = { kind: 'Worked', id: article, title: 'New', url: 'https://a.example' }
+
+test('each person gets the answer that docs/tests.md gives them', async () => {
+  for (const [me, answer] of [[mia, worked], [ana, worked], [ben, { kind: 'Refused' }], [cleo, { kind: 'Refused' }], [dan, { kind: 'NotFound' }], [nobody, { kind: 'NotFound' }]] as const) {
+    await run(`UPDATE bookmark SET title = 'Old'`)
+    assert.deepEqual(await ask(me), answer, `person ${me}`)
+    assert.equal(await title(), answer === worked ? 'New' : 'Old', `person ${me}`)
+  }
+})
+
+test('a bookmark that is not there is not found', async () => {
+  assert.deepEqual(await ask(mia, { id: 21 }), { kind: 'NotFound' })
+})
+
+test('only the title changes', async () => {
+  const before = JSON.parse(await stored())
+  await ask(mia)
+  before[2][0].title = 'New'
+  assert.deepEqual(JSON.parse(await stored()), before)
+})
+
+test('an editor who loses the role between reading and saving changes nothing', async () => {
+  for (const meanwhile of [`DELETE FROM teamMember WHERE id = 1`, `UPDATE bookmark SET team = NULL`, `DELETE FROM bookmark`]) {
+    await run(`DELETE FROM bookmark; INSERT INTO bookmark (id, owner, team, url, title) VALUES (${article}, ${mia}, ${design}, 'https://a.example', 'Old')`)
+    await run(`DELETE FROM teamMember WHERE id = 1; INSERT INTO teamMember (id, team, user, role) VALUES (1, ${design}, ${ana}, 'editor')`)
+    assert.deepEqual(await ask(ana, { meanwhile }), { kind: 'NotFound' }, meanwhile)
+    assert.notEqual(await title(), 'New', meanwhile)
+  }
+})
+
+test('an editor who becomes a reader meanwhile is refused', async () => {
+  assert.deepEqual(await ask(ana, { meanwhile: `UPDATE teamMember SET role = 'reader' WHERE id = 1` }), { kind: 'Refused' })
+  assert.equal(await title(), 'Old')
+})
+
+test('a row replaced by another with the same id counts as changed', async () => {
+  assert.deepEqual(await ask(ana, { meanwhile: `INSERT OR REPLACE INTO teamMember (id, team, user, role) VALUES (1, ${design}, ${ana}, 'reader')` }), { kind: 'Refused' })
+  assert.deepEqual(await ask(mia, { meanwhile: `INSERT OR REPLACE INTO bookmark (id, owner, team, url, title) VALUES (${article}, ${dan}, ${design}, 'https://a.example', 'Old')` }), { kind: 'NotFound' })
+  assert.equal(await title(), 'Old')
+  assert.deepEqual(await requests(), [])
+})
+
+test('an editor whose bookmark is replaced gets the address of the new one', async () => {
+  const meanwhile = `INSERT OR REPLACE INTO bookmark (id, owner, team, url, title) VALUES (${article}, ${dan}, ${design}, 'https://b.example', 'Old')`
+  await run(`UPDATE teamMember SET role = 'editor'`)
+  assert.deepEqual(await trace(ana, { meanwhile }), { answer: { ...worked, url: 'https://b.example' }, reads: 2, saves: [changed, saved] })
+})
+
+test('a team that is gone gives no right, before the read or after it', async () => {
+  const meanwhile = `DELETE FROM team`
+  assert.deepEqual(await trace(ana, { meanwhile }), { answer: { kind: 'NotFound' }, reads: 2, saves: [changed] })
+  assert.deepEqual(await ask(ana), { kind: 'NotFound' })
+  assert.equal(await title(), 'Old')
+})
+
+test('a change that takes no right away is waited out', async () => {
+  assert.deepEqual(await trace(mia, { meanwhile: `UPDATE bookmark SET url = 'https://b.example'` }), { answer: { ...worked, url: 'https://b.example' }, reads: 2, saves: [changed, saved] })
+  assert.equal(await title(), 'New')
+})
+
+test('what only gives a right may change while the right still holds', async () => {
+  await run(`INSERT INTO team (id, owner) VALUES (11, ${cleo}); INSERT INTO teamMember (id, team, user, role) VALUES (3, 11, ${ana}, 'editor')`)
+  for (const meanwhile of [`UPDATE team SET owner = owner + 1`, `INSERT OR REPLACE INTO teamMember (id, team, user, role) VALUES (9, ${design}, ${ana}, 'editor')`, `UPDATE bookmark SET team = 11`, `UPDATE bookmark SET owner = ${ana}, team = NULL`]) {
+    assert.deepEqual(await trace(ana, { meanwhile, times: 3 }), { answer: worked, reads: 1, saves: [saved] }, meanwhile)
+    await run(`UPDATE bookmark SET title = 'Old'`)
+  }
+})
+
+test('a new title in between is seen before it is replaced', async () => {
+  assert.deepEqual(await trace(ana, { meanwhile: `UPDATE bookmark SET title = 'Theirs'` }), { answer: worked, reads: 2, saves: [changed, saved] })
+})
+
+test('after three tries it fails, and only a save that worked leaves its number', async () => {
+  const meanwhile = `UPDATE bookmark SET url = url || '!'`
+  assert.deepEqual(await trace(mia, { meanwhile, times: 2, request: 'works' }), { answer: { ...worked, url: 'https://a.example!!' }, reads: 3, saves: [changed, changed, saved] })
+  assert.deepEqual(await requests(), ['works'])
+  await run(`UPDATE bookmark SET title = 'Old'`)
+  assert.deepEqual(await trace(mia, { meanwhile, times: 3, request: 'fails' }), { answer: { kind: 'Failed' }, reads: 3, saves: [changed, changed, changed] })
+  assert.equal(await title(), 'Old')
+  assert.deepEqual(await requests(), ['works'])
+})
+
+test('when the reply to a save gets lost, nobody says that it failed', async () => {
+  assert.deepEqual(await trace(mia, { breaks: 'reply' }), { answer: { kind: 'NotKnown' }, reads: 1, saves: [unknown] })
+  assert.equal(await title(), 'New')
+})
+
+test('when the database is away before a save is sent, it failed and nothing is written', async () => {
+  const before = await stored()
+  for (const breaks of ['read', 'save']) assert.deepEqual(await ask(mia, { breaks }), { kind: 'Failed' }, breaks)
+  assert.equal(await stored(), before)
+  assert.deepEqual(await requests(), [])
+})
+
+test('an id that JavaScript could take for its neighbor is turned away', async () => {
+  const large = '9007199254740992'
+  await run(`INSERT INTO bookmark (id, owner, url, title) VALUES (${large}, ${mia}, 'https://c.example', 'Old')`)
+  for (const more of [{ id: 9007199254740992 }, { me: 9007199254740992 }, { id: -1 }, { id: 1.5 }]) assert.deepEqual(await ask(mia, more), { kind: 'Failed' }, JSON.stringify(more))
+  assert.deepEqual((await db.prepare(`SELECT title FROM bookmark`).all<{ title: string }>()).results.map((row) => row.title), ['Old', 'Old'])
+
+  // Stored ones that large never reach JavaScript as an id. They give nobody else a right, and take none from an editor.
+  await run(`UPDATE bookmark SET owner = 9007199254740993 WHERE id = ${article}`)
+  assert.deepEqual(await ask(dan), { kind: 'NotFound' })
+  assert.deepEqual(await ask(ana), worked)
+})
+
+test('a stored text of another type fails for who may save it, and nobody else learns of it', async () => {
+  for (const change of [`UPDATE bookmark SET url = x'00'`, `UPDATE bookmark SET title = x'00'`]) {
+    await start()
+    await run(change)
+    const before = await stored()
+    for (const me of [mia, ana]) assert.deepEqual(await trace(me), { answer: { kind: 'Failed' }, reads: 1, saves: [] }, change)
+    assert.deepEqual(await ask(ben), { kind: 'Refused' })
+    for (const me of [dan, nobody]) assert.deepEqual(await trace(me), await trace(me, { id: 21 }), `${change} for ${me}`)
+    assert.equal(await stored(), before, change)
+    assert.deepEqual(await requests(), [], change)
+  }
+})
+
+test('a stored id or role of another type gives nobody a right', async () => {
+  for (const [change, me] of [
+    [`UPDATE bookmark SET owner = '0x1', team = NULL`, mia], [`UPDATE bookmark SET team = '0xa'`, ana], [`UPDATE team SET owner = '0x4'`, cleo], [`UPDATE teamMember SET role = x'00'`, ana],
+  ] as const) {
+    await start()
+    await run(change)
+    const before = await stored()
+    assert.deepEqual(await trace(me), { answer: { kind: 'NotFound' }, reads: 1, saves: [] }, change)
+    assert.equal(await stored(), before, change)
+  }
+})
+
+test('an input of another type is turned away before anything is read', async () => {
+  for (const request of [null, 7]) assert.deepEqual(await trace(mia, { request }), { answer: { kind: 'Failed' }, reads: 0, saves: [] }, String(request))
+  for (const title of [123, null, ['New']]) assert.deepEqual(await trace(mia, { title }), { answer: { kind: 'Failed' }, reads: 0, saves: [] }, String(title))
+  assert.equal(await title(), 'Old')
+})
+
+test('a request number writes once, and coming back it is only not known', async () => {
+  await ask(mia, { request: 'same' })
+  for (const more of [{ title: 'New' }, { title: 'Newer' }]) assert.deepEqual(await ask(mia, { request: 'same', ...more }), { kind: 'NotKnown' })
+  assert.equal(await title(), 'New')
+  assert.deepEqual(await requests(), ['same'])
+})
+
+test('a request number that comes back is looked at only when it gets as far as saving', async () => {
+  await ask(ana, { request: 'same' })
+  await run(`UPDATE teamMember SET role = 'reader'`)
+  assert.deepEqual(await trace(ana, { request: 'same' }), { answer: { kind: 'Refused' }, reads: 1, saves: [] })
+  await run(`DELETE FROM bookmark`)
+  assert.deepEqual(await trace(ana, { request: 'same' }), { answer: { kind: 'NotFound' }, reads: 1, saves: [] })
+})
+
+test('fifty requests at once each get their own answer', async () => {
+  const all = Array.from({ length: 50 }, (_, n) => ({ me: [mia, ben, dan][n % 3], id: 100 + n, title: `New ${n}`, url: `https://${n}.example` }))
+  for (const { id, url } of all) await run(`INSERT INTO bookmark (id, owner, team, url, title) VALUES (${id}, ${mia}, ${design}, '${url}', 'Old')`)
+  const answers = await Promise.all(all.map(({ me, id, title }) => ask(me, { id, title })))
+  const rows = (await db.prepare('SELECT id, owner, team, url, title FROM bookmark WHERE id >= 100 ORDER BY id').all()).results
+  all.forEach(({ me, id, title, url }, n) => {
+    assert.deepEqual(answers[n], me === mia ? { kind: 'Worked', id, title, url } : { kind: me === ben ? 'Refused' : 'NotFound' }, `request ${n}`)
+    assert.deepEqual(rows[n], { id, owner: mia, team: design, url, title: me === mia ? title : 'Old' }, `row ${n}`)
+  })
+})

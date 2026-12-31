@@ -1,0 +1,111 @@
+table Note
+  owner: User
+  title: text(1 to 256)
+  body: text(0 to 10000)
+  can
+    read(title): anyone
+    read: owner
+    add: owner
+    edit(title): owner
+    remove: owner
+
+const ana = new User { name: "Ana" }
+save ana
+const ben = new User { name: "Ben" }
+save ben
+list User
+= User 1 { name: "Ana" }
+= User 2 { name: "Ben" }
+const note = new Note { owner: ana, title: "Milk", body: "Two bottles" }
+save note
+save new Note { owner: ben, title: "Eggs", body: "" }
+count Note where { owner: ana }
+= 1
+procedure renameNote(id: Note.id, title: Note.title)
+  fails: "Failed to rename the note."
+  only: edits Note where { id }
+  const found = read Note where { id } pick { title }
+  if (found == Nothing) return NotFound
+  save found with { title: title }
+  return Done
+
+procedure readNote(id: Note.id)
+  fails: "Failed to read the note."
+  const found = read Note where { id } pick { title, body }
+  if (found == Nothing) return NotFound
+  return found pick { title, body }
+
+procedure titles()
+  fails: "Failed to list the notes."
+  return list Note limit 10 pick { title }
+
+procedure addNote(owner: User.id, title: Note.title)
+  fails: "Failed to add the note."
+  only: adds Note where { owner }
+  save new Note { owner, title, body: "" }
+  return Done
+
+procedure removeNote(id: Note.id)
+  fails: "Failed to remove the note."
+  only: removes Note where { id }
+  const found = read Note where { id } pick { title }
+  if (found == Nothing) return NotFound
+  remove found
+  return Done
+
+ana asks renameNote(note.id, "Oat milk")
+= Done
+ben asks renameNote(note.id, "Mine now")
+= Refused
+visitor asks renameNote(note.id, "Hello")
+= SignedOut
+read Note where { id: note.id }
+= Note 1 { owner: User 1, title: "Oat milk", body: "Two bottles" }
+ana asks readNote(note.id)
+= { title: "Oat milk", body: "Two bottles" }
+ben asks readNote(note.id)
+= NotFound
+visitor asks titles()
+= { rows: [{ title: "Oat milk" }, { title: "Eggs" }], next: Nothing }
+ben asks addNote(ana, "In Ana's name")
+= Refused
+ben asks addNote(ben, "Bread")
+= Done
+ben asks removeNote(note.id)
+= Refused
+count Note
+= 3
+ana asks removeNote(note.id)
+= Done
+ana asks removeNote(note.id)
+= NotFound
+test "Only the owner renames a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const milk = new Note { owner: mia, title: "Milk", body: "" }
+  save milk
+  expect someone asks renameNote(milk.id, "Bread")
+    mia: Worked
+    dan: Refused
+    visitor: SignedOut
+  expect read Note where { id: milk.id } == milk with { title: "Bread" }
+
+= passed: Only the owner renames a note
+test "A stranger may rename a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const milk = new Note { owner: mia, title: "Milk", body: "" }
+  save milk
+  expect dan asks renameNote(milk.id, "Bread") == Done
+
+= failed: A stranger may rename a note
+=   line 8 isn't true: it is Refused, and not Done
+remove ben
+= Note 2 still points to User 2
+save ben with { name: "Benny" }
+read User where { id: ben.id }
+= User 2 { name: "Benny" }

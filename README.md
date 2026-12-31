@@ -1,0 +1,101 @@
+<h1 align="center">Roleplay</h1>
+
+**When they go low, we go high.**
+
+Roleplay is a small language for the back end of an application, made to be easy to verify formally.
+It is the entry point of an app: who may sign in, who may do what, and creating, reading, changing and deleting rows.
+It isn't for games, art applications, complex data analysis or programming of every kind.
+
+```lang
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+caller signedIn { knownUser }
+
+use login for knownUser
+use memory for read, save
+
+table Note
+  owner: User
+  title: text(1 to 256)
+
+  can
+    read: owner
+    add: owner
+    edit(title): owner
+
+procedure renameNote(id: Note.id, newTitle: Note.title)
+  fails: "Failed to rename the note."
+  only: edits Note where { id }
+
+  const found = read Note where { id } pick { title }
+  if (found == Nothing) return NotFound
+
+  save found with { title: newTitle }
+  return Done
+
+test "Only the owner renames a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const note = new Note { owner: mia.id, title: "Old" }
+  save note
+
+  expect someone asks renameNote(note.id, "New")
+    mia: Worked
+    dan: NotFound
+    visitor: SignedOut
+
+  expect read Note where { id: note.id } == note with { title: "New" }
+```
+
+Rights stand once, on the table, and hold for every procedure.
+`only:` says what a procedure may write, and it can't write anything else.
+A test fails when a request changed something that no `expect` notices.
+
+## Where it stands
+
+It is early, and nothing here is ready for a real app.
+
+- **Works:** a REPL, functions, lists, tables with rights, programs in files, their tests, and writes that go through as one or not at all. Rows are kept in memory.
+- **Not built yet:** roles across several files, tests about every case, the engine in WebAssembly, and everything that connects it to a real database or puts it online.
+- **Proven in Lean:** the rules for one table, and two procedures written as WebAssembly by hand. The runner here is tested, not proven.
+
+[docs/pieces.md](docs/pieces.md) has the order in which the rest gets built.
+
+## Try it
+
+It needs Go 1.27 or newer.
+
+```sh
+go build -o build/roleplay .
+build/roleplay                 # opens the REPL
+build/roleplay test testdata   # runs the tests of the example programs
+```
+
+## The docs
+
+- [The language](docs/backend.md): what its words mean and what gets proven
+- [Dictionary](docs/dictionary.md): every word, with its contract
+- [Functions](docs/functions.md): numbers, texts, lists and functions that call themselves
+- [Tests](docs/tests.md): how tests are written
+- [Teams](docs/teams.md): rights that depend on the row
+- [A whole domain in one file](docs/domain.md)
+- [Migrations](docs/migrations.md): what happens to old rows when tables change
+- [Structure](docs/structure.md): the few constructs all of it is written with, and the modules
+- [Pieces](docs/pieces.md): the order in which it gets built
+- [Proof](docs/proof.md): what is proven in Lean and what isn't
+- [First trial](docs/trial.md) and [second trial](docs/trial-share.md): two procedures as WebAssembly, run on D1 and proven
+- [Languages like it](docs/others.md)
+- [Screens](docs/frontend.md): why they aren't part of it for now
+- Drafts of apps: [to-do app](docs/todo.md), [chat room](docs/chat.md), [sharing bookmarks](docs/shares.md)
+
+## Work on it
+
+- `scripts/repl --test` checks the Go code.
+- `scripts/check` holds each example in `docs/` to the dictionary, and `scripts/tries` breaks the rules on purpose to see whether that notices.
+- `scripts/fuzz` makes up programs, entries and keys, and looks whether one of them crashes it or never ends.

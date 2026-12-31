@@ -1,0 +1,86 @@
+table Team
+  name: text(0 to 9)
+  can
+    read: anyone
+    attach: anyone
+
+table Note
+  title: text(0 to 9)
+  body: text(0 to 9)
+  team: optional Team
+  can
+    read, add: anyone
+=       read, add: anyone
+=           ^ "," can't stand here
+    read: anyone
+    add: anyone
+
+procedure addNote()
+  fails: "No."
+  only: adds Note
+  save new Note { title: "New", body: "" }
+  return Done
+
+procedure attach(team: Team.id)
+  fails: "No."
+  only: adds Note
+  save new Note { title: "New", body: "", team }
+  return Done
+
+procedure touch(id: Note.id)
+  fails: "No."
+  only: edits Note where { id }
+  const found = read Note where { id } pick { title }
+  if (found == Nothing) return NotFound
+  save found with { title: "Mine" }
+  return Done
+
+expect visitor asks addNote() == Refused
+= line 1 isn't true: it is Done, and not Refused
+count Note
+= 1
+const n = new Note { title: "Old", body: "Old" }
+save n
+const ana = new User { name: "Ana" }
+save ana
+ana asks touch(n.id)
+= Refused
+save n with { title: "New" }
+save n with { body: "New" }
+= Note 2 has changed since it was read, so it has to be read again before it is saved
+read Note where { id: n.id }
+= Note 2 { title: "New", body: "Old", team: Nothing }
+const fresh = read Note where { id: n.id }
+expect fresh != Nothing
+save fresh with { body: "New" }
+read Note where { id: n.id }
+= Note 2 { title: "New", body: "New", team: Nothing }
+save n with {}
+=          ^ with { } has to say what changes
+save n with { title }
+=                 ^ with says what is set, such as title: newValue
+const team = new Team { name: "A" }
+visitor asks attach(team.id)
+= Refused
+save team
+visitor asks attach(team.id)
+= Done
+count Note where { team: Nothing }
+= 2
+count Note where { team }
+= 1
+count Note where { title: Nothing }
+=                             ^ title is a text(0 to 9), and this is Nothing
+list Note pick {}
+=                  ^ at least one field has to stand here
+table Leaf
+  parent: optional Leaf
+  unique(parent)
+
+=     unique(parent)
+=            ^ parent is optional, so it can't be in a unique
+table Task
+  done: boolean
+  can
+    add(done to false): anyone
+

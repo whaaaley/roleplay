@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Checks the two trials in core/. `scripts/core run` builds the WebAssembly and runs it in Cloudflare's runtime with a local D1. `scripts/core prove` has Lean check the proofs about it. Without a word it does both.
+# Lean, Talos and the WebAssembly tools come from the watertight project next door, and Miniflare from the folder MINIFLARE_FROM.
+set -euo pipefail
+cd "$(dirname "$0")/../core"
+watertight=$(realpath ../../watertight)
+
+run() {
+  mkdir -p build
+  local name
+  for name in updateBookmark sendShare; do
+    "$watertight/.tools/bin/wasm-tools" parse "$name.wat" -o "build/$name.wasm"
+    "$watertight/.tools/bin/wasm-tools" validate "build/$name.wasm"
+    [[ $("$watertight/scripts/seal" "$PWD/build/$name.wasm") = sealed ]]
+  done
+  export MINIFLARE_FROM=${MINIFLARE_FROM:?names a project that has Miniflare installed}
+  nice -n 19 node --test --no-warnings --test-reporter=dot tests/run.ts tests/share.ts
+  echo "the hooks keep their promises"
+}
+
+prove() {
+  export ELAN_HOME=${ELAN_HOME:-$watertight/.tools/elan}
+  cd proofs
+  nice -n 19 "$ELAN_HOME/bin/lake" build --quiet
+  local said wanted proven
+  said=$(nice -n 19 "$ELAN_HOME/bin/lake" env lean Axioms.lean)
+  wanted=$(grep -c '^#print axioms' Axioms.lean)
+  proven=$(grep -cE "(depends on axioms: \[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]|does not depend on any axioms)$" <<< "$said" || true)
+  [[ $wanted = "$proven" ]] || { echo "$said"; echo "a proof rests on something else"; exit 1; }
+  echo "$proven theorems about the WebAssembly proven"
+  cd ..
+}
+
+if [[ $# = 0 ]]; then run; prove; else "$1"; fi

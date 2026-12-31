@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Holds every ```lang example in docs/ to the word lists in docs/: each word is in one or is a name the example, or its file, makes. Prints how often each word is used."""
+import collections, pathlib, re, sys
+root = pathlib.Path(__file__).resolve().parent.parent
+text = "\n".join(p.read_text() for p in sorted((root / "docs").glob("*.md")))
+words = re.findall(r"^\| `([^`]+)` \| (?!\w+ \|)", text, re.M)
+bad = [f"docs/: {w!r} isn't one word" for w in words if not re.fullmatch(r"[A-Za-z]+", w)]
+bad += [f"docs/: {w!r} stands there twice" for w, n in collections.Counter(words).items() if n > 1]
+known, used = set(words), collections.Counter()
+plain = lambda code: re.sub(r'//[^\n]*|"[^"\n]*"', " ", code)
+def pieces(text):
+    """What stands between the commas that aren't inside brackets."""
+    parts, depth = [""], 0
+    for sign in text:
+        depth += (sign in "([{") - (sign in ")]}")
+        if sign == "," and depth == 0: parts.append("")
+        else: parts[-1] += sign
+    return [p.strip() for p in parts]
+def typed(test):
+    """The names a test about every case is about, each with its type."""
+    return dict(re.split(r": *", p, maxsplit=1) for line in re.findall(r"^ +given (\w+:.*)$", logical(test), re.M) for p in pieces(line) if re.match(r"\w+:", p))
+def untyped(test):
+    """The entries of a typed given line that have no type."""
+    lines = [pieces(line) for line in re.findall(r"^ +given (.*)$", logical(test), re.M)]
+    return [p for line in lines if any(re.match(r"\w+:", p) for p in line) for p in line if not re.match(r"\w+: *\w", p)]
+def walk(test):
+    """Each line of a test with the names it can use, and which of them are people. A name made in a block is gone below it."""
+    blocks = [(0, set(), set())]
+    for line in logical(test).splitlines():
+        at = len(line) - len(line.lstrip(" "))
+        while at < blocks[-1][0]: blocks.pop()
+        if at > blocks[-1][0]: blocks.append((at, set(), set()))
+        seen, people = set().union(*[b[1] for b in blocks]), set().union(*[b[2] for b in blocks])
+        yield line, seen | set(re.findall(r"\((\w+) of ", line)), people
+        new = typed(f"{line}\n")
+        blocks[-1][1].update(new); blocks[-1][2].update(n for n, kind in new.items() if kind == "User")
+        if const := re.match(r" +const (\w+) = (.*)$", line):
+            blocks[-1][1].add(const[1])
+            if const[2].startswith("new User {") or const[2] in people: blocks[-1][2].add(const[1])
+def tests(code): return [t for t in re.split(r"^(?=\S)", plain(code), flags=re.M) if t.startswith("test")]
+def scope(test): return set(typed(test)) | set(re.findall(r"\bconst (\w+)", test)) | set(re.findall(r"\((\w+) of ", test))
+def bare(test):
+    """The words of a test that name something by themselves: no field, no label, no title."""
+    test = re.sub(r"pick \{[^{}]*\}", " ", re.sub(r"\.\w+", " ", test))
+    return set(re.findall(r"[A-Za-z_]\w*", re.sub(r"\w+:", " ", test)))
+REQUEST = r"(?<![.\w])\w+ asks \w+\(|= again$"
+HOLDS = {"read", "list", "count", "sends", "asks"}
+def settled(text):
+    """A condition in which each part that has `true` as one of its ways is only `true`."""
+    whole = lambda part: "true" if "true" in [way.strip() for way in part.split("||")] else None
+    while (short := re.sub(r"(?<!\w)\(([^()]*)\)", lambda m: whole(m[1]) or m[0], text)) != text: text = short
+    return whole(text) or text
+def looks(test):
+    """Whether an expect of this test holds what came of the request above it against something known without it, and whether each again can have a request to repeat. Whether it has one each time depends on the conditions, and is for the compiler.
+    Each way through the ifs has a set of its own: the names that hold what came of its last request. It is empty before the first."""
+    ways, outside, names, found, repeats = {frozenset()}, [], set(), False, True
+    for line in logical(test).splitlines():
+        at, first = len(line) - len(line.lstrip(" ")), line.split()[0]
+        while outside and at <= outside[-1][0]:
+            _, skipped, names = outside.pop()
+            ways = skipped | {way & (names | HOLDS) for way in ways}
+        if first == "if":
+            holds = settled(line.strip()[2:].strip()).strip("() ")
+            outside.append((at, set() if holds == "true" else ways, names))
+            if holds == "false": ways = set()
+        names = names | set(re.findall(r"^ +const (\w+) =", line))
+        if re.search(r"= again$", line) and ways == {frozenset()}: repeats = False
+        ways = {after(line, way) for way in ways}
+        found = found or first == "expect" and any(way and tells(line, way) for way in ways)
+    return found, repeats
+def works(test, functions):
+    """What is wrong with a test that asks nothing. It has to hold what a function gives against something that came from none. No condition in it has a true or false of its own, so none is settled before it runs."""
+    called = lambda text: bool(re.search(rf"(?<![.\w])(?:{'|'.join(functions)})\(", text))
+    wrong, blocks, found = [], [(0, set())], False
+    for line in logical(test).splitlines()[1:]:
+        at, first = len(line) - len(line.lstrip(" ")), line.split()[0]
+        while at < blocks[-1][0]: blocks.pop()
+        if at > blocks[-1][0]: blocks.append((at, set(blocks[-1][1])))
+        given = blocks[-1][1]
+        if first not in ("const", "expect", "if") and not re.match(r" +given \w+: *\w", line) or first == "if" and not typed(test): wrong.append(f"is about a function and has {line.strip()!r} in it")
+        wrong += [f"is about a function and has {w!r} in it" for w in re.findall(r"(?<![.\w])(?:new|save|saveOnce|read|list|stream|count|again|sends|someone|visitor|now|me|copyFiles|address)\b(?! *:)", line)]
+        even = re.sub(r"\s+", " ", line)
+        while (short := re.sub(r"(?<![\w)])( ?)\( ?(true|false) ?\)", r"\1\2", even)) != even: even = short
+        even = re.sub(r" ?([!=]=) ?", r" \1 ", even)
+        if first in ("expect", "if") and re.search(r"(?<![!=]= )\b(?:true|false)\b(?! [!=]=)", even): wrong.append(f"has a true or false of its own in {line.strip()!r}")
+        if const := re.match(r" +const (\w+) = (.*)$", line): (given.add if called(const[2]) or bare(const[2]) & given else given.discard)(const[1])
+        if first != "expect": continue
+        for part in re.split(r"&&|\|\|", line.strip().removeprefix("expect")):
+            sides = [called(side) or bool(bare(side) & given) for side in re.split(r"[!=<>]=|(?<!=)[<>]", part)]
+            found = found or len(sides) == 2 and sides[0] != sides[1]
+    return wrong + ([] if found else ["asks nothing, and holds nothing a function gives against something else"])
+def after(line, seen):
+    """The names that hold what came of the last request, once this line has run."""
+    made = frozenset(re.findall(r"^ +const (\w+) =", line))
+    if re.search(REQUEST, line): return made | HOLDS
+    return seen | made if made and bare(line.split("=", 1)[1]) & seen else seen - made
+def tells(line, seen):
+    """Whether this expect holds one of these names against something else."""
+    if re.match(r" +expect !?sends\b", line): return True
+    seen = seen | {name for name, items in re.findall(r"\((\w+) of ([^,]*),", line) if bare(items) & seen}
+    for part in re.split(r"&&|\|\|", re.sub(r"every *\((\w+) of [^,]*,", " ", settled(line.strip().removeprefix("expect")))):
+        sides = re.split(r"[!=<>]=|(?<!=)[<>]", part)
+        if len(sides) == 2 and bool(bare(sides[0]) & seen) != bool(bare(sides[1]) & seen): return True
+    return False
+def nothing(line):
+    """Whether a comparison with Nothing in this line does not stand alone."""
+    line = re.sub(r"\b(if|every|expect|sum|each) *\( *", r"\1 (", re.sub(r" *([!=]=) *", r" \1 ", line))
+    line, compares = re.sub(r" +\)", ")", re.sub(r"\( +", "(", line)), r"[!=]= Nothing\b|\bNothing [!=]="
+    def shorter(group):
+        """A group in parentheses without them, where they change nothing."""
+        inside = group[2]
+        if inside == "Nothing": return group[1] + inside
+        return group[0] if re.search(compares, inside) else group[1] + ("" if re.search(r"\w$", group[1]) else "x")
+    while True:
+        short = re.sub(r"(?<!\bif )(?<!\bevery )(?<!\bsum )(?<!\beach )(\w?)\(([^()]*)\)", shorter, line)
+        short = re.sub(r"\(\(([^()]*)\)\)", r"(\1)", short)
+        short = re.sub(r"^expect \(([^()]*)\)$", r"expect \1", short)
+        if short == line: break
+        line = short
+    value = r"[^&|!=<>()]*(?:\{[^{}]*\}[^&|!=<>()]*)*"
+    alone = rf"(?:{value}[!=]= Nothing|Nothing [!=]= {value})"
+    for start in reversed([m.end() for m in re.finditer(r"every \(", line)]):
+        end, depth = start, 1
+        while end < len(line) and depth: depth += (line[end] == "(") - (line[end] == ")"); end += 1
+        items, *holds = pieces(line[start:end - 1])
+        if len(holds) == 1 and re.fullmatch(rf"{alone}|\({alone}\)", holds[0]): line = f"{line[:start]}{items}{line[end - 1:]}"
+    line = re.sub(rf"^(?:if \({alone}\)(?= return\b|$)|expect {alone}$)", "", line)
+    return bool(re.search(compares, line))
+def names(code):
+    """What an example makes: headers, parameters, fields, constants, loop items and relations."""
+    code, made = plain(code), set()
+    for head in re.finditer(r"\b(?:table|procedure|function|query|screen|part|role|caller|enum|change) (\w+)(?:\(([^)]*)\))?", code):
+        made.add(head[1]); made |= {re.match(r"\s*(\w+)", p)[1] for p in (head[2] or "").split(",") if p.strip()}
+    for body in re.findall(r"^table \w+\n((?:(?: .*)?(?:\n|$))*)", code, re.M):
+        made |= set(re.findall(r"^  (\w+):", body, re.M)) | set(re.findall(r"\bgroup (\w+)", body))
+    made |= set(re.findall(r"^  gives (\w+):", code, re.M))
+    for body in re.findall(r"\b(?:caller|enum) \w+\s*\{([^}]*)\}", code): made |= set(re.findall(r"\w+", body))
+    made |= set(re.findall(r"\buse (\w+)", code)) | set(re.findall(r"^from (\w+) take ", code, re.M))
+    for line in re.findall(r"^  loses:([^\n]*)", code, re.M): made |= set(re.findall(r"\w+", line))
+    for test in tests(code): made |= scope(test)
+    made |= {"id", "madeAt"} | set(re.findall(r"[{,]\s*(\w+):", code))
+    return made | set(re.findall(r"\bconst (\w+)", code)) | set(re.findall(r"\((\w+) of", code))
+def promises(top):
+    """What is wrong with the lines atMost and only on top of a procedure. One promise stands behind only, and several stand below it."""
+    wrong, promise = [], r"(?:adds [A-Z]\w*(?: where \{[^{}]*\})?(?: limit (?:[2-9]|[1-9]\d+))?|(?:edits|removes) [A-Z]\w*(?: where \{[^{}]*\})?)"
+    often, only = [next((n for n, l in enumerate(top) if l.startswith(f"  {word}:")), None) for word in ("atMost", "only")]
+    if often is not None and only is None: wrong.append("says how often and writes nothing")
+    if often is not None and not re.fullmatch(r"  atMost: (?:[1-9]\d{0,2}|1000) each (?:minute|hour|day)", top[often]): wrong.append("doesn't say how often in the one form there is")
+    if any(l.startswith("    ") for l in top[:only]): wrong.append("has a block on top that isn't under only")
+    if only is None: return wrong
+    behind, below = top[only][7:].strip(), [l.strip() for l in top[only + 1:]]
+    if behind and below or len(pieces(behind)) > 1 or any(len(pieces(l)) > 1 for l in below): wrong.append("has several promises on one line")
+    elif len(below) == 1: wrong.append("has a single promise that doesn't stand behind only")
+    elif not all(re.fullmatch(promise, " ".join(l.split())) for l in below or [behind]): wrong.append("has a promise that isn't adds, edits or removes and a table, with a limit from 2 on behind adds alone")
+    return wrong
+def rights(line):
+    """What is wrong with the fields a right names. add and edit can say to which value, and add says it for each."""
+    if not (m := re.match(r"    (\w+)(?:\(([^()]*)\))?: ", line)): return []
+    right, fields, value = m[1], pieces(m[2] or ""), r"(?:[A-Z]\w*\.\w+|true|false|Nothing|me|now)"
+    if m[2] is None: return []
+    if right not in ("read", "edit", "add"): return [f"{line.strip()!r} names fields, and {right} is about the whole row"]
+    form = {"read": r"\w+", "edit": rf"\w+(?: to {value})?", "add": rf"\w+ to {value}"}[right]
+    return [] if all(re.fullmatch(form, f) for f in fields) else [f"{line.strip()!r} doesn't name its fields and values in the form there is"]
+OPENS = r"(only:$|table|change|can|always|procedure|function|query|if|for|together|test|expect someone|screen|offers)(?:\b|$)"
+def logical(code):
+    """The code with each broken line put together, and without empty lines."""
+    lines, open_ = [], 0
+    for line in plain(code).splitlines():
+        if not line.strip(): continue
+        if open_ > 0: lines[-1] += " " + line.strip()
+        else: lines.append(line.rstrip())
+        open_ += len(re.findall(r"[\[({]", line)) - len(re.findall(r"[\])}]", line))
+    return "\n".join(lines) + "\n"
+def layout(code):
+    """The rules on blocks: two spaces further in, only after a line that opens one, and brackets that close in order."""
+    may, wrong, stack, blocks, opens, whole = False, [f"{l.strip()!r} has a tab" for l in code.splitlines() if "\t" in l], [], [0], False, ""
+    for line in code.splitlines():
+        if line.strip() and not stack:
+            at = len(line) - len(line.lstrip(" "))
+            if at > blocks[-1]:
+                if not opens or at != blocks[-1] + 2: wrong.append(f"{line.strip()!r} is further in than it may be")
+                blocks.append(at)
+            elif opens and not may: wrong.append(f"{line.strip()!r} stands where a block should begin")
+            while at < blocks[-1]: blocks.pop()
+            if at != blocks[-1]: wrong.append(f"{line.strip()!r} stands at no open block")
+            opens, whole = False, ""
+        for sign in re.findall(r"[][(){}]", line):
+            if sign in "([{": stack.append(sign)
+            elif not stack or "([{".index(stack.pop()) != ")]}".index(sign): wrong.append(f"{line.strip()!r} closes what isn't open"); stack = []
+        whole += " " + line.strip()
+        if line.strip() and not stack: opens = bool(re.match(OPENS, whole.strip())) and not re.search(r"^if \(.*\) return\b", whole.strip()); may = bool(re.match(r"function .*\) gives\b", whole.strip()))
+    return wrong + (["a bracket stays open"] if stack else []) + (["a block is missing at the end"] if opens and not may else [])
+files = {p: re.findall(r"^```lang\n(.*?)^```", p.read_text(), re.S | re.M) for p in sorted((root / "docs").glob("*.md"))}
+enums = set(re.findall(r"\w+", " ".join(re.findall(r"\| An enum: ([^|]*)\|", text)))) - {"or"}
+shared = enums.union(*[{n for n in names(c)} for cs in files.values() for c in cs]) if files else set()
+made = set(re.findall(r"^(?:table|procedure|function|query|role|caller|enum) (\w+)", "\n".join(plain(x) for cs in files.values() for x in cs), re.M)) | {"true", "false"}
+functions = set(re.findall(r"^function (\w+)", "\n".join(plain(x) for cs in files.values() for x in cs), re.M))
+# A check has a name too: whatever stands in the braces of a caller.
+made |= {n for cs in files.values() for x in cs for inside in re.findall(r"^caller \w+ *\{([^}]*)\}", plain(x), re.M) for n in re.findall(r"\w+", inside)}
+for path, codes in files.items():
+    for code in codes:
+        if re.search(r"^\s*(?:table|can|procedure|function|if|for|together|always|test|expect|query|offers|screen)\b.*\{$", logical(code), re.M): bad.append(f"{path.name}: a brace opens a block in {code.splitlines()[0]!r}")
+        bad += [f"{path.name}: {e}" for e in layout(plain(code))]
+        for test in tests(code):
+            title = re.sub(" +", " ", test.splitlines()[0].strip())
+            bad += [f"{path.name}: {n!r} is no name in {title!r}" for line, seen, _ in walk(test) for n in sorted(bare(re.sub(r"^( +const) \w+", r"\1", line)) - known - made - seen)]
+            bad += [f"{path.name}: {n!r} has no type in {title!r}" for n in untyped(test)]
+            bad += [f"{path.name}: {n!r} asks and is no user in {title!r}" for line, _, people in walk(test) for n in re.findall(r"(\w+) asks\b", line) if n not in people | {"visitor", "someone"}]
+            bad += [f"{path.name}: {n!r} is a word of the language in {title!r}" for n in sorted(set(typed(test)) & known)]
+            asked = re.search(REQUEST, test, re.M)
+            if asked and re.search(r"^ +given ", test[asked.end():], re.M): bad.append(f"{path.name}: a given stands below the first asks in {title!r}")
+            top = [bool(re.match(r"  given ", l)) for l in logical(test).splitlines()[1:]]
+            if typed(test) and (top != sorted(top, reverse=True) or sum(top) != len(re.findall(r"^ +given ", test, re.M))): bad.append(f"{path.name}: a given doesn't stand on top in {title!r}")
+            if not looks(test)[1]: bad.append(f"{path.name}: an again has no request above it in {title!r}")
+            bad += [f"{path.name}: a tool that fails is written with ! before it, not {l.strip()!r}" for l in re.findall(r"^ +given .*\bfails$", test, re.M)]
+            if not re.search(r"\basks\b", test): bad += [f"{path.name}: {title!r} {w}" for w in works(test, functions)]
+            elif typed(test) and not looks(test)[0]: bad.append(f"{path.name}: {title!r} asks nothing, or holds nothing that came of it against something known")
+            if typed(test): bad += [f"{path.name}: {w!r} can't stand in {title!r}, which is about every case" for w in re.findall(r"\bnew \w|\bsave\b|expect someone asks", test)]
+        for word in re.findall(r"[A-Za-z_]\w*", plain(code)):
+            if word in known: used[word] += 1
+            elif word not in shared: bad.append(f"{path.name}: {word!r} is in no dictionary and no name, in {code.splitlines()[0]!r}")
+        for part in re.split(r"^(?=\S)", logical(code), flags=re.M):
+            for line in (" ".join(l.split()) for l in part.splitlines()):
+                own = lambda word: (len(re.findall(rf"(?<![.\w]){word} [A-Z]\w*", line)), len(re.findall(rf"(?<![.\w]){word} [A-Z]\w*(?: where \{{[^{{}}]*\}})?(?: newest)?(?: limit \w+)? pick \{{", line)))
+                if re.search(r"(?<![.\w])stream [A-Za-z]", line):
+                    if not part.startswith("procedure") or not re.match(r"(?:if \(.*\) )?return stream ", line): bad.append(f"{path.name}: a stream stands only behind return in a procedure, not in {line.strip()!r}")
+                    if not re.search(r"\blimit \w+", line): bad.append(f"{path.name}: a stream has no limit in {line.strip()!r}")
+                    if re.search(r"^ +only:|(?<![.\w])(?:call|cache|address)(?: +[a-z]| *\()", part, re.M): bad.append(f"{path.name}: a procedure with a stream writes, or uses call, cache or address, in {part.splitlines()[0]!r}")
+                for word in ("read", "list", "stream"):
+                    if part.startswith("procedure") and own(word)[0] != own(word)[1]: bad.append(f"{path.name}: a {word} names no fields in {line.strip()!r}")
+                if part.startswith(("procedure", "function", "test")) and nothing(line): bad.append(f"{path.name}: a comparison with Nothing doesn't stand alone in {line.strip()!r}")
+        for head in re.findall(r"^procedure (\w+)[^\n]*\n((?:(?: .*)?(?:\n|$))*)", logical(code), re.M):
+            lines, top = head[1].splitlines(), 0
+            while top < len(lines) and re.match(r"  \w+:|    ", lines[top]): top += 1
+            labels = [m[1] for l in lines if (m := re.match(r"  (\w+):", l))]
+            if labels != [w for w in ("who", "fails", "atMost", "only") if w in labels] or "fails" not in labels or any(re.match(r"  \w+:", l) for l in lines[top:]): bad.append(f"{path.name}: {head[0]} needs who, fails, atMost and only on top, in this order")
+            bad += [f"{path.name}: {head[0]} {e}" for e in promises(lines[:top])]
+            touches = re.search(r"(?<![.\w])(?:read|list|stream|count|save|saveOnce|remove) +[A-Za-z]", plain(head[1])); who = re.search(r"^\s+who:", head[1], re.M)
+            if re.search(r"^\s+gives\b", head[1], re.M): bad.append(f"{path.name}: {head[0]} has a gives, and its return names the fields")
+            if touches and who: bad.append(f"{path.name}: {head[0]} has a who, and its permissions belong on the table")
+            if not touches and not who: bad.append(f"{path.name}: {head[0]} touches no table and has no who")
+choices = set(re.findall(r"^enum (\w+)", "\n".join(plain(x) for cs in files.values() for x in cs), re.M))
+kinds = set(re.findall(r"^(?:table|enum) (\w+)", "\n".join(plain(x) for cs in files.values() for x in cs), re.M)) | {"User"}
+values = {f"{e}.{v}" for cs in files.values() for x in cs for e, inside in re.findall(r"^enum (\w+) *\{([^}]*)\}", plain(x), re.M) for v in re.findall(r"\w+", inside)}
+DECLARED = r"^(?:table|enum|role|caller|function) (\w+)"
+exports = {}
+for cs in files.values():
+    for x in cs:
+        # A comment on the first line names the file an example stands for.
+        if name := re.match(r"// (\w+)\n", x): exports.setdefault(name[1], set()).update(re.findall(DECLARED, plain(x), re.M))
+small = "|".join(sorted(re.escape(k[0].lower() + k[1:]) for k in kinds))
+TABLE = r"(?<![.\w])(?:read|list|stream|count|new|partOf|adds|edits|removes) +(?!of\b)[a-z]\w*(?![\w:])"
+for path, codes in files.items():
+    for code in codes:
+        local = {new: old for inside in re.findall(r"^from \w+ take \{([^{}]*)\}", plain(code), re.M) for new, old in re.findall(r"(\w+) *: *(\w+)", inside)}
+        for kind, name in re.findall(r"^(table|enum|change|role|caller|procedure|function|query) (\w+)", plain(code), re.M):
+            if name[0].isupper() != (kind in ("table", "enum", "change")): bad.append(f"{path.name}: {kind} {name} begins with the wrong kind of letter")
+        for part in re.split(r"^(?=\S)", logical(code), flags=re.M):
+            for line in part.splitlines():
+                types = line if re.match(r"(?:procedure|function|role|change)\b| +given \w+:", line) or part.startswith("table") and re.match(r"  \w+:", line) else ""
+                if re.search(TABLE, line) or re.search(rf": *(?:(?:optional|private) +)?(?:{small})(?![\w(:])", types) or re.search(rf"(?<![.\w])(?:{'|'.join(k[0].lower() + k[1:] for k in choices)})\.\w", line): bad.append(f"{path.name}: a table or enum begins with a small letter in {line.strip()!r}")
+                if part.startswith("table"): bad += [f"{path.name}: {e}" for e in rights(line)]
+                if part.startswith("table") and re.match(r"    (?:read|add|edit|remove|attach)(?:\([^()]*\))?: .*\b[A-Z]", line): bad.append(f"{path.name}: a right goes to a table and not to a field, a role or a caller in {line.strip()!r}")
+                if part.startswith("table") and (m := re.match(r"    \w+\(([^()]*)\): ", line)):
+                    for field, enum, value in re.findall(r"(\w+) to ([A-Z]\w*)\.(\w+)", m[1]):
+                        kind = re.search(rf"^  {field}: (?:(?:optional|private) )?(\w+)", part, re.M)
+                        if f"{local.get(enum, enum)}.{value}" not in values or not kind or kind[1] != enum: bad.append(f"{path.name}: {enum}.{value} is no value {field!r} can have in {line.strip()!r}")
+                if part.startswith("query") and line.startswith("  reads:"): bad += [f"{path.name}: {t!r} is no table in {line.strip()!r}" for t in (x.strip() for x in pieces(line[8:])) if t in local.values() or local.get(t, t) not in kinds - choices]
+                if m := re.match(r"from (\w+) take \{([^{}]*)\}", line):
+                    for new, old in ((x.split(":")[0].strip(), x.split(":")[-1].strip()) for x in m[2].split(",")):
+                        if old not in exports.get(m[1], set()): bad.append(f"{path.name}: {m[1]} has no {old!r} to take in {line.strip()!r}")
+                        elif new[0].isupper() != old[0].isupper(): bad.append(f"{path.name}: {new!r} begins with the wrong kind of letter in {line.strip()!r}")
+                if part.startswith("role") and re.search(r"\bfrom +[a-z]", line): bad.append(f"{path.name}: a table or enum begins with a small letter in {line.strip()!r}")
+                if re.match(r"query \w+\([^()]*(?:\([^()]*\)[^()]*)*\) *\S", line): bad.append(f"{path.name}: a query says gives once for each thing, below its first line, not {line.strip()!r}")
+                if re.match(r"  gives:", line) or part.startswith("query") and line.startswith("  gives") and (not re.match(r"  gives \w+: ", line) or len(pieces(line)) > 1): bad.append(f"{path.name}: a query says gives once for each thing, without a colon behind it, not {line.strip()!r}")
+        for name, body in re.findall(r"^query (\w+)[^\n]*\n((?:(?: .*)?(?:\n|$))*)", logical(code), re.M):
+            given = re.findall(r"^  gives (\w+):", body, re.M)
+            if len(given) != len(set(given)): bad.append(f"{path.name}: the query {name} gives the same name twice")
+        for name, takes, body in re.findall(r"^change (\w+)\(([^)]*)\)[^\n]*\n((?:(?: .*)?(?:\n|$))*)", logical(code), re.M):
+            lines, top = body.splitlines(), 0
+            while top < len(lines) and re.match(r"  \w+:", lines[top]): top += 1
+            labels, lost = [l.split(":")[0].strip() for l in lines if re.match(r"  \w+:", l)], re.search(r"^  loses:(.*)$", body, re.M)
+            if len(labels) != top: bad.append(f"{path.name}: the change of {name} has a line with a colon below its first step")
+            if "keeps" in labels and not re.search(r"^  keeps: newest$", body, re.M): bad.append(f"{path.name}: the change of {name} keeps something else than the newest")
+            if labels != [w for w in ("loses", "keeps") if w in labels]: bad.append(f"{path.name}: the change of {name} has other lines on top than loses and keeps, or not in this order")
+            if not re.fullmatch(r"\w+: \w+", takes): bad.append(f"{path.name}: the change of {name} takes one old row with its table")
+            if not re.search(r"\breturn\b", body): bad.append(f"{path.name}: the change of {name} gives no row")
+            if ("keeps" in labels or re.search(r"\breturn *\(*Nothing\b", body)) and not (lost and "rows" in [w.strip() for w in lost[1].split(",")]): bad.append(f"{path.name}: the change of {name} can lose rows, and loses doesn't say so")
+if "words" in sys.argv: print("\n".join(f"{used[w]:4} {w}" for w in words))
+print(*dict.fromkeys(bad), sep="\n")
+if bad: sys.exit(1)
+print(f"{len(words)} words, {sum(map(len, files.values()))} examples, {sum(1 for w in words if not used[w])} words in no example")

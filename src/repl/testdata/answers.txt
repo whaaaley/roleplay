@@ -1,0 +1,72 @@
+procedure early(way: number(0 to 9))
+  who: anyone
+  fails: "No."
+  if (way == 0) return { count: 1 }
+  if (way == 1) return { count: 200 }
+  return NotFound
+
+const user = new User { name: "Ana" }
+save user
+const answer = user asks early(1)
+print answer.count + 1
+= 201
+print (user asks early(2)).count
+= the answer is NotFound, so it has no count
+procedure mixed(way: number(0 to 9))
+  who: anyone
+  fails: "No."
+  if (way == 0) return { title: "hello" }
+  return { count: 42 }
+
+=     return { count: 42 }
+=     ^ each return of a procedure gives the same fields, and one above gives others
+procedure mixed(way: number(0 to 9))
+  who: anyone
+  fails: "No."
+  if (way == 0) return { count: "hello" }
+  return { count: 42 }
+
+=     return { count: 42 }
+=     ^ each return of a procedure gives the same fields, and one above gives others
+procedure named()
+  who: anyone
+  fails: "No."
+  const result = Done
+  return result
+
+=     return result
+=            ^ the answer itself has to stand here: Done, NotFound or Refused
+7
+= 7
+procedure inLoop()
+  who: anyone
+  fails: "No."
+  for (n of 1 to 3)
+    print n
+    return Done
+  return NotFound
+
+user asks inLoop()
+= 1
+= Done
+procedure long()
+  who: anyone
+  fails: "No."
+  for (n of 1 to 9000000000000)
+    return Done
+  return NotFound
+
+user asks long()
+= Done
+for (n of 1 to 9000000000000)
+  const m = n
+
+= line 1 goes on for too long, so it was stopped
+const x = { bit: 1, bit: "a" }
+=                       ^ bit stands here twice
+{ inner: { x: 1 } } == { inner: { x: 1 } }
+= true
+{ inner: { x: 1 } } == { inner: { x: 2 } }
+= false
+{ inner: Nothing } == { inner: Nothing }
+= true

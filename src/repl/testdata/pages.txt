@@ -1,0 +1,130 @@
+enum Shelf { open, archive }
+table Note
+  title: text(1 to 20)
+  owner: User
+  shelf: Shelf
+  above: optional Note
+  can
+    read(title, owner, shelf): anyone
+    read(above): owner
+    add: owner
+
+procedure latest(shelf: Shelf)
+  fails: "Failed to list."
+  return list Note where { shelf } newest limit 2 pick { title }
+
+procedure mine()
+  fails: "Failed to list."
+  const found = list Note where { owner: me } limit 10 pick { title, above { title } }
+  if (found.rows == []) return NotFound
+  const one = first(found.rows)
+  if (one.above == Nothing) return { title: one.title, above: "" }
+  return { title: one.title, above: one.above.title }
+
+const ana = new User { name: "Ana" }
+save ana
+const top = new Note { title: "One", owner: ana, shelf: Shelf.open }
+save top
+save new Note { title: "Two", owner: ana, shelf: Shelf.archive }
+save new Note { title: "Three", owner: ana, shelf: Shelf.open, above: top }
+save new Note { title: "Four", owner: ana, shelf: Shelf.open }
+Shelf.open
+= Shelf.open
+Shelf.lost
+=         ^ Shelf has no lost
+Shelf
+=   ^ nothing is called Shelf
+[Shelf.open, Shelf.archive]
+= [Shelf.open, Shelf.archive]
+Shelf.open in [Shelf.archive]
+= false
+top.shelf == Shelf.open
+= true
+top.shelf == "open"
+=             ^ a Shelf and a text of 4 characters can't be compared
+top.madeAt
+= 2030-01-01T00:00:00.000Z
+top.madeAt == top.madeAt
+= true
+top.madeAt < top.madeAt
+= false
+top.madeAt + 1
+=              ^ + doesn't work between a time and the number 1
+const page = visitor asks latest(Shelf.open)
+page
+= { rows: [{ title: "Four" }, { title: "Three" }], next: behind Note 3 }
+page.next
+= behind Note 3
+visitor asks latest(Shelf.open, after: page.next)
+= { rows: [{ title: "One" }], next: Nothing }
+visitor asks latest(Shelf.open, after: Nothing)
+= { rows: [{ title: "Four" }, { title: "Three" }], next: behind Note 3 }
+visitor asks latest(Shelf.archive)
+= { rows: [{ title: "Two" }], next: Nothing }
+visitor asks latest(Shelf.open, after: 2)
+=                                          ^ after takes where a list of Note goes on or Nothing, and this is the number 2
+visitor asks latest(after: page.next)
+=                      ^ latest takes 1, and here stand 0
+visitor asks latest("open")
+=                       ^ shelf takes a Shelf, and this is a text of 4 characters
+length(page.rows)
+= 2
+page.rows limit 1
+= { title: "Four" }
+page.rows == []
+= false
+page.next == Nothing
+=             ^ a comparison with Nothing stands alone in its if or expect
+ana asks mine()
+= { title: "One", above: "" }
+visitor asks mine()
+= SignedOut
+length(top.above.title)
+=                   ^ this could be Nothing. if ( … == Nothing) rules that out
+expect top.above != Nothing
+= line 1 isn't true: it is Nothing
+const with2 = new Note { title: "Five", owner: ana, shelf: Shelf.open, above: top }
+save with2
+expect with2.above != Nothing
+with2.above
+= Note 1
+const with2 = new Note { title: "Six", owner: ana, shelf: Shelf.open }
+save with2
+with2.above
+= Nothing
+use memory for read, list
+use login for fullAccount
+use login for User
+=                 ^ behind for stands what the tool does, such as read or a check
+caller member { signedIn, fullAccount }
+caller member { nobody }
+=                   ^ no tool does the work of the check nobody. A line such as use login for nobody says which one does
+procedure hello()
+  who: member
+  fails: "No."
+  return { text: "Hello" }
+
+ana asks hello()
+= { text: "Hello" }
+visitor asks hello()
+= SignedOut
+test "Not without a full account"
+  const ben = new User { name: "Ben" }
+  save ben
+  given !fullAccount(ben)
+  expect (ben asks hello()) == Refused
+
+= passed: Not without a full account
+test "Nor signed out"
+  const ben = new User { name: "Ben" }
+  save ben
+  given !knownUser(ben)
+  expect (ben asks hello()) == SignedOut
+
+= passed: Nor signed out
+enum Shelf { open }
+=        ^ Note has a field shelf of this kind, so it can't be made anew
+given !knownUser(ana)
+=   ^ given stands only in a test
+ana asks hello()
+= { text: "Hello" }

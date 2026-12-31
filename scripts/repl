@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Builds the REPL and opens it here. With --test it checks the Go code instead.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ "${1:-}" = "--test" ]; then
+  unformatted=$(gofmt -l main.go src)
+  if [ -n "$unformatted" ]; then
+    echo "gofmt would change: $unformatted"
+    exit 1
+  fi
+  go vet ./...
+  go test ./...
+  exit
+fi
+
+go build -o build/roleplay .
+exec build/roleplay

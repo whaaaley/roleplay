@@ -1,0 +1,16 @@
+for (n of 1 to 3)
+  print "Line " + asText(n)
+
+= Line 1
+= Line 2
+= Line 3
+1 + 2 * 3
+= 7
+const x = 4
+x
+= 4
+const x = 5
+x
+= 5
+const print = 1
+=         ^ print is a word of the language, so it can't be a name
