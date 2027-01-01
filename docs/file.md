@@ -21,7 +21,7 @@ All else is refused with the reason, such as "go: the engine doesn't know atMost
 
 ## How it is laid out
 
-The file is a row of whole numbers of 32 bits, the smallest byte first. Nothing in it points to another place, so it is read from front to back. A file has at most 262,144 numbers, which is 1 MiB. `roleplay build`, Lean and the glue each refuse a larger one.
+The file is a row of whole numbers of 32 bits, the smallest byte first. It is read from front to back. A file has at most 262,144 numbers, which is 1 MiB. `roleplay build`, Lean and the glue each refuse a larger one.
 
 - **A list** is how many there are, and then each of them.
 - **A text** is a list of its characters, each as its number in Unicode.
