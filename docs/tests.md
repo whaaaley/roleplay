@@ -247,7 +247,7 @@ The first says who has to succeed, the second that everyone else changes nothing
 - **`if` needs no `return` here** and may hold `expect`, `const` and a further `if`. A `const` made inside is known only inside. What its condition says holds inside, and what an `expect` says holds below it. After `answer == Worked` the fields of the answer can be used. An `expect` that stands under no `if` has to be true each time.
 - **What isn't looked at isn't covered.** Unlike in a test with its own rows, a change that no `expect` names doesn't make it fail, and no `expect` about the answer is asked for. Which rows can change at most is what `only` says, and that is proven for each procedure anyway.
 
-**The compiler says how far it got.** It first tries the test with made-up cases, a few hundred, always the same ones for the same program. If one fails, the program doesn't compile, and the compiler prints this case as a test with rows of its own, made smaller as far as it got within a limit. Then it tries to prove it. In the end it says one of two things for each test:
+**The compiler says how far it got.** It first tries the test with made-up cases, a few hundred, always the same ones for the same program. If one fails, the program doesn't compile, and the compiler prints this case as a test with rows of its own, made smaller as far as it got within a limit. A case that is too large to be written down is only named by its number, together with what was wrong. Then it tries to prove it. In the end it says one of two things for each test:
 
 - `proven for every case`
 - `tried with 500 cases, 237 of them reached an expect`

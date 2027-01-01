@@ -170,6 +170,15 @@ func (r *Runner) forgets() {
 	r.store, r.last, r.held, r.pending, r.kept = empty(), request{}, 0, 0, r.hunt.outside
 }
 
+// takes says how many bytes a case takes beside a copy of its store.
+func (e example) takes() int {
+	bytes := e.store.size + e.store.copies() + e.store.records()
+	for _, one := range e.gone {
+		bytes += size(one)
+	}
+	return bytes
+}
+
 // trial runs the test with one case.
 func (r *Runner) trial(test program.Test, one example) error {
 	r.forgets()
@@ -178,6 +187,8 @@ func (r *Runner) trial(test program.Test, one example) error {
 	r.store, r.now, r.last, r.fails = one.store.copy(), clock, request{}, map[failing]bool{}
 	r.values, r.sizes, r.depth = map[program.Slot]any{}, map[program.Slot]int{}, 0
 	return r.trying(func() {
+		// The case stays for the next try and to be written down, whatever becomes of its rows here.
+		r.keeps(one.takes())
 		for i, given := range test.Given {
 			r.name(given.Slot, one.given[i])
 		}
@@ -198,6 +209,9 @@ func (r *Runner) shrinks(test program.Test, m *maker, one example, at int, err e
 	// Making it smaller is work of its own. When it runs out, the smallest case so far is taken.
 	r.left = r.Most
 	smallest := one
+	// That one stays while others are tried.
+	outside := r.hunt.outside
+	r.hunt.outside += one.takes()
 	ends := r.trying(func() {
 		m.smaller(one, func(one example) bool {
 			var other Failed
@@ -212,7 +226,7 @@ func (r *Runner) shrinks(test program.Test, m *maker, one example, at int, err e
 	if ends != nil && (!errors.As(ends, &ended) || !ended.limit) {
 		panic(ends)
 	}
-	one = smallest
+	one, r.hunt.outside = smallest, outside
 	// So is writing it down, and this case is known to need no more than that.
 	r.left = r.Most
 	r.hunt.shows = true

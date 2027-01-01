@@ -366,6 +366,27 @@ func TestCasesLeaveRoomForWhatIsHeld(t *testing.T) {
 	}
 }
 
+// TestACaseIsHeldWhileItRuns changes a long text that was made up, and then needs room for another. The row as it was made stays for the next try, so there isn't room for all three.
+func TestACaseIsHeldWhileItRuns(t *testing.T) {
+	for room, fits := range map[int]bool{280_000: false, 400_000: true} {
+		s := start(t)
+		for _, entry := range []string{
+			"use memory for read, save",
+			"table Page\n  words: text(20000 to 20001)\n\n  can\n    read: anyone\n    edit(words): anyone",
+			"procedure rewrite(id: Page.id, newWords: Page.words)\n  fails: \"No.\"\n  only: edits Page where { id }\n\n  const found = read Page where { id } pick { words }\n  if (found == Nothing) return NotFound\n  save found with { words: newWords }\n  return Done",
+		} {
+			if err := s.run(entry); err != nil {
+				t.Fatal(err)
+			}
+		}
+		s.runner.Room = s.runner.held + s.runner.store.size + room
+		err := s.run("test \"T\"\n  given page: Page, asker: User, newWords: Page.words\n\n  const answer = asker asks rewrite(page.id, newWords)\n\n  expect answer == Done\n  expect read Page where { id: page.id } == page with { words: newWords }")
+		if fits && err != nil || !fits && (err == nil || !strings.Contains(err.Error(), "more doesn't fit in")) {
+			t.Errorf("with room for %d bytes it gives %v", room, err)
+		}
+	}
+}
+
 // tight says whether the error is about too little memory or too much work.
 func tight(err error) bool {
 	failed, ours := err.(Failed)
