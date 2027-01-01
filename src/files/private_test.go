@@ -169,7 +169,10 @@ test "It works"
 		"save found with { many: length(sets pick { title }) }":                                                                                              false,
 		"save found with { many: length(open) }":                                                                                                             false,
 		"save found with { many: sum (n of open, n.few) }":                                                                                                   false,
-		"save found with { memo: start(found.memo, 2), hidden: every (n of sets, n.hidden) }":                                                                false,
+		"save found with { title: \"abc\" limit length(found.memo) }":                                                                                        true,
+		"save found with { title: found.memo limit 2 }":                                                                                                      true,
+		"save found with { title: found.title limit 2 }":                                                                                                     false,
+		"save found with { memo: found.memo limit 2, hidden: every (n of sets, n.hidden) }":                                                                  false,
 	} {
 		t.Run(steps, func(t *testing.T) {
 			_, _, mistake := check([]string{"x.rp"}, []string{strings.Replace(program, "STEPS", steps, 1)})

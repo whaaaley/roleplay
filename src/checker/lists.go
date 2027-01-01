@@ -29,7 +29,11 @@ func (s *scope) list(node *tree.Node, word string) (value program.Value, kind, o
 		if span, both := kind.(program.Span); both && slices.Contains(goers, word) {
 			return value, kind, span.Of, span.Low, span.High
 		}
-		fail(node, "%s goes with a list, and this is %s", word, called(kind))
+		with := "a list"
+		if word == "limit" {
+			with = "a text or a list"
+		}
+		fail(node, "%s goes with %s, and this is %s", word, with, called(kind))
 	}
 	return value, kind, of, low, high
 }

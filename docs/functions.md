@@ -24,7 +24,7 @@ In a function one can use its parameters, `const`, `if`, `return`, fixed values,
 
 ## Private values and secrets
 
-`private` sticks to all that is made from a value, whatever makes it: `+`, `length`, `start`, `asText`, `sum`, a function, or a list in which one item has the mark. Only a comparison has none, such as `name == ""`: its yes or no could be guessed from the way an `if` went as well. A `private` yes or no that is handed on, also with `!`, `&&` or `||`, keeps it. `length(memo)` is as private as the memo. Only leaving a field out, with `pick`, leaves the mark of that field behind.
+`private` sticks to all that is made from a value, whatever makes it: `+`, `length`, `limit`, `asText`, `sum`, a function, or a list in which one item has the mark. Only a comparison has none, such as `name == ""`: its yes or no could be guessed from the way an `if` went as well. A `private` yes or no that is handed on, also with `!`, `&&` or `||`, keeps it. `length(memo)` is as private as the memo. Only leaving a field out, with `pick`, leaves the mark of that field behind.
 
 A secret is no text, so none of these takes one. It can get a name, stand in a set or a list, be compared with `==` and `!=`, and go into the `where` of a `read`. Whatever holds one never goes out.
 

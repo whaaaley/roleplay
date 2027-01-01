@@ -312,7 +312,7 @@ These are no words to the reader, only names that the checker knows. So none of 
 | `newSecret` | 32 random bytes as text | None found | open |
 | `Nothing` | No value | There is no null, and it has to be ruled out before use. [Dictionary](dictionary.md#values-that-are-always-there) | built |
 | `true`, `false` | Yes and no | TypeScript has it, so it is known | built |
-| `sum`, `first`, `rest`, `length`, `start`, `asText` | Work with a list, a text or a number | It belongs to the basics of programming. [Dictionary](dictionary.md#numbers-texts-and-lists) | built |
+| `sum`, `first`, `rest`, `length`, `asText` | Work with a list, a text or a number | It belongs to the basics of programming. [Dictionary](dictionary.md#numbers-texts-and-lists) | built |
 | `every` | True when the condition holds for each item | One procedure needs it, and nothing else can do it. [Dictionary](dictionary.md) | built |
 | `call` | Asks a procedure of another Worker | What is more complex can stand in other code. [Backend](backend.md#what-it-is-for) | proposed |
 

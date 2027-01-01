@@ -129,7 +129,7 @@ A line is 0 with a name and its value, 1 with a condition and the list of lines 
 
 While it is worked with, each value is one number of 64 bits. A number is itself, `true` is 1 and `false` is 0, and a value of an `enum` is its place. `Nothing` is the smallest number there is, which no number of the language gets near.
 
-A text, a list and a set say how many parts they have in the upper half, and where these stand in the lower one. So `rest`, `start` and `limit` make a new number and copy nothing.
+A text, a list and a set say how many parts they have in the upper half, and where these stand in the lower one. So `rest` and `limit` make a new number and copy nothing.
 
 #### Steps
 
@@ -156,7 +156,7 @@ Each of the others stands for one sign or word:
 | 12, 13 | `rest`, `asText` |
 | 14 to 18 | `+`, `-`, `*`, `/`, `%` for numbers |
 | 19, 20 | the same number, `<` |
-| 21 | `start` and `limit` |
+| 21 | `limit`, of a list or a text |
 | 22 | the same text |
 | 23 | `+` for texts and lists, with 1 behind it for a text and 2 for a list |
 

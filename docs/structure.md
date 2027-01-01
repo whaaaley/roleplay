@@ -37,7 +37,7 @@ The first line is a phrase with brackets, and in them are labels. The two below 
 #### Behind a colon
 
 - **What stands behind a colon is again such a row.** `reads: Bookmark, Capture` has two names there, and `read: owner, editor(team)` two people. What is more than a name gets a line of its own: a single promise stands behind `only:`, two or more in a block below it with one in each line, and `gives` begins a line for each thing a query gives. Where a comma ends what a label stands for depends on where the label is. One that begins a line takes all that stands behind it, up to the end of the line. One inside brackets, behind another label or in a `given` ends at the next comma. A comma inside brackets always belongs to these brackets. So in `total(items: { price: number(0 to 9), amount: number(1 to 9) }[0 to 100])` there is one parameter, and its type goes up to the last `]`.
-- **A type is read like a value.** `text(1 to 256)` looks like `name limit 1`, and `optional Team` like `address files`. That it is a type follows from where it stands, and only the checker needs to know.
+- **A type is read like a value.** `text(1 to 256)` looks like `asText(amount)`, and `optional Team` like `address files`. That it is a type follows from where it stands, and only the checker needs to know.
 - **`if`, `for`, `sum` and `every` need nothing of their own.** Behind each stand brackets. `item of items` is two values with `of` between them, like `1 to 10`.
 
 ### What belongs together
@@ -136,7 +136,7 @@ A word is no part of the reader. It is a row in one table, which says where the 
 
 - types: `text`, `number`, `boolean`, `time`, `file`, `secret`, `User`
 - values: `me`, `now`, `newSecret`, `Nothing`, `true`, `false`, `Done`, `NotFound`, `SignedOut`, `Worked`, `again`, `visitor`, `holder`, `minute`, `hour`, `day`
-- functions that are there already: `sum`, `each`, `every`, `first`, `rest`, `length`, `start`, `asText`
+- functions that are there already: `sum`, `each`, `every`, `first`, `rest`, `length`, `asText`
 - parts of a list: `rows`, `next`, and what one asks a list with: `after`, `steps`
 - a line in a table: `unique`
 

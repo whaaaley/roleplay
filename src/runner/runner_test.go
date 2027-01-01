@@ -226,7 +226,7 @@ func TestLongTextsInAUniqueTakeMoreWork(t *testing.T) {
 
 func TestAShortTextKeepsNoLongOne(t *testing.T) {
 	s := start(t)
-	if err := s.run("function long(a: text(0 to 60000), n: number(0 to 999))\n  return start(a + asText(n), 1)"); err != nil {
+	if err := s.run("function long(a: text(0 to 60000), n: number(0 to 999))\n  return (a + asText(n)) limit 1"); err != nil {
 		t.Fatal(err)
 	}
 	long := `"` + strings.Repeat("a", 59_000) + `"`
@@ -257,8 +257,8 @@ func TestWhatACallIsGivenCountsAtOnce(t *testing.T) {
 		}
 	}
 	// The third text doesn't fit in, so nobody gets as far as the fourth, which would complain about something else.
-	steps := s.steps("expect none(start(a, 49000), start(a, 49001), start(a, 49002), asText(deep(20000))) == 1")
-	small := s.steps(`expect none(start(a, 40000), "", "", "") == 1`)
+	steps := s.steps("expect none((a limit 49000), (a limit 49001), (a limit 49002), asText(deep(20000))) == 1")
+	small := s.steps(`expect none((a limit 40000), "", "", "") == 1`)
 	for range 3 {
 		if err := s.runner.Run(context.Background(), steps); err == nil || !strings.Contains(err.Error(), "fit in") {
 			t.Error("four long texts got in:", err)
@@ -308,11 +308,11 @@ func TestWhatALoopMadeIsLetGoEachTime(t *testing.T) {
 
 func TestATextCountsOnceWhenItGetsAName(t *testing.T) {
 	for name, entry := range map[string]string{
-		"const":     "const b = start(a, 40000)",
-		"parameter": "long(start(a, 40000))",
-		"joined":    `const b = start(a, 10000) + "" + start(a, 10000)`,
-		"twice":     "length(start(a, 40000)) + length(start(a, 40000)) + length(start(a, 40000))",
-		"asked":     "ana asks look(start(a, 40000))",
+		"const":     "const b = (a limit 40000)",
+		"parameter": "long((a limit 40000))",
+		"joined":    `const b = (a limit 10000) + "" + (a limit 10000)`,
+		"twice":     "length((a limit 40000)) + length((a limit 40000)) + length((a limit 40000))",
+		"asked":     "ana asks look((a limit 40000))",
 	} {
 		s := start(t)
 		for _, before := range []string{
@@ -330,7 +330,7 @@ func TestATextCountsOnceWhenItGetsAName(t *testing.T) {
 		if err := s.run(entry); err != nil {
 			t.Error(name, err)
 		}
-		if err := s.run("const c = start(a, 45000)"); err == nil {
+		if err := s.run("const c = (a limit 45000)"); err == nil {
 			t.Error(name, "more got in than there is room for")
 		}
 	}
@@ -339,10 +339,10 @@ func TestATextCountsOnceWhenItGetsAName(t *testing.T) {
 func TestOnlyWhatIsStillNeededCounts(t *testing.T) {
 	// Each says how many bytes it needs at the most, beside the name a.
 	for entry, needs := range map[string]int{
-		"length(start(start(a, 40000), 1000) + start(a, 30000))": 62_000,
-		"length(start(start(a, 40000), 50000) + start(a, 1000))": 82_000,
-		`length(start(a, 40000) + "")`:                           40_000,
-		`length("" + start(a, 40000))`:                           40_000,
+		"length(((a limit 40000) limit 1000) + (a limit 30000))": 62_000,
+		"length(((a limit 40000) limit 50000) + (a limit 1000))": 82_000,
+		`length((a limit 40000) + "")`:                           40_000,
+		`length("" + (a limit 40000))`:                           40_000,
 		"length(asText(9007199254740991))":                       16,
 		"length(asText(-9007199254740991))":                      17,
 		"length(asText(-10) + asText(0))":                        8,
@@ -367,7 +367,7 @@ func TestAnAnswerCountsAsLongAsItIsHeld(t *testing.T) {
 	half := `"` + strings.Repeat("a", 20_000) + `"`
 	for _, entry := range []string{
 		`const a = "` + strings.Repeat("a", 50_000) + `"`,
-		"procedure look(of: text(0 to 60000))\n  who: anyone\n  fails: \"No.\"\n  return { long: start(of, 40000) }",
+		"procedure look(of: text(0 to 60000))\n  who: anyone\n  fails: \"No.\"\n  return { long: (of limit 40000) }",
 		"function made()\n  return { long: " + half + " + " + half + " }",
 		"function long()\n  return " + half + " + " + half,
 		"const ana = new User { name: \"Ana\" }\nsave ana",
@@ -379,9 +379,9 @@ func TestAnAnswerCountsAsLongAsItIsHeld(t *testing.T) {
 	free := s.runner.held + s.runner.store.size
 	// Two copies of 40,000 bytes are held at once, the first with 100 around each value. A request keeps what it was given, too.
 	for entry, needs := range map[string]int{
-		"expect (ana asks look(a)) == { long: start(a, 40000) }": 130_300,
-		"expect made() == { long: start(a, 40000) }":             80_200,
-		"expect long() == start(a, 40000)":                       80_100,
+		"expect (ana asks look(a)) == { long: (a limit 40000) }": 130_300,
+		"expect made() == { long: (a limit 40000) }":             80_200,
+		"expect long() == (a limit 40000)":                       80_100,
 	} {
 		s.runner.Room = free + needs
 		if err := s.run(entry); err != nil {
@@ -409,7 +409,7 @@ func TestWhatWasStoppedLeavesNothing(t *testing.T) {
 		}
 	}
 	held, names := s.runner.held, len(s.runner.values)
-	for _, entry := range []string{"stops(a)", "ana asks stopped(a)", "for (n of 1 to 2)\n  const b = a + a\n  print stops(start(b, 60000))", "const b = a + a\nstops(a)"} {
+	for _, entry := range []string{"stops(a)", "ana asks stopped(a)", "for (n of 1 to 2)\n  const b = a + a\n  print stops((b limit 60000))", "const b = a + a\nstops(a)"} {
 		if err := s.runner.Run(context.Background(), s.steps(entry)); err == nil {
 			t.Error(entry, "went through")
 		}

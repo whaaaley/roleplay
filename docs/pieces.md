@@ -36,7 +36,7 @@ for (n of 1 to 5)
 ### Piece 2: functions and conditions
 
 - **Needs:** piece 1.
-- **Words:** `number` and `text` as types, `function`, `gives`, `if`, `return`, `boolean`, `true`, `false`, `optional`, `Nothing`, `length`, `start`. The symbols that compare, `&&`, `||` and `!`.
+- **Words:** `number` and `text` as types, `function`, `gives`, `if`, `return`, `boolean`, `true`, `false`, `optional`, `Nothing`, `length`, and `limit` behind a text. The symbols that compare, `&&`, `||` and `!`.
 - **Shown by:** `initials` from [functions.md](functions.md), `greeting` with a `text(1 to 200)`, and a function that counts down and calls itself. Refused are one that doesn't get smaller, a number that could go past its limits, a division by what could be zero, and a `Nothing` that wasn't ruled out. `product` is refused too, since its limits need a proof. That comes with piece 12.
 
 ### Piece 3: lists and fields

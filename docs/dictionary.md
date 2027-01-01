@@ -81,7 +81,6 @@ These are the basics of programming, and here for that reason. [functions.md](fu
 | `first` | The first item of a list that isn't empty. |
 | `rest` | All items but the first, of a list that isn't empty. |
 | `length` | How many code points a text has, or how many items a list. |
-| `start` | The first code points of a text, as many as asked for. |
 | `asText` | A number written as text, in digits. |
 
 ## The layer
@@ -94,7 +93,7 @@ Each contract says what the proofs may rely on. Each plug is tested against it.
 | `list` | The rows that fit and whose fields the caller may read. May miss a change of the last moment. Gives `rows` and `next`. In a test without `limit`: a plain list of all rows that fit. |
 | `stream` | A `list` that stays open and up to date. Gives the latest rows, and gives them again each time something about them changes. Takes `steps`, to keep more of them up to date. Asked with `after`, it gives one older page and ends. Stands only behind `return` in a procedure that doesn't write, always with a `limit`. |
 | `newest` | Ordered by madeAt, latest first, and with the same time by id, highest first. |
-| `limit` | At most this many. Behind `stream` it is how many of the latest rows one step has. Behind `list` the answer says whether there are more, and from where to go on. Outside of tests a `list` without it doesn't compile. |
+| `limit` | At most this many, from the front: of a list, or of the code points of a text. Behind `stream` it is how many of the latest rows one step has. Behind `list` the answer says whether there are more, and from where to go on. Outside of tests a `list` without it doesn't compile. |
 | `count` | How many rows a list would have, without its limit. May miss a change of the last moment. |
 
 ### Writing, and the rights to
