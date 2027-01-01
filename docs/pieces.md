@@ -80,7 +80,7 @@ This is the first point where one sees whether the language is good to work with
 
 ## With the engine, and online
 
-From here on there is the [engine](structure.md#the-engine): one WebAssembly file that runs every program as data, and is proven once for all of them. Each piece teaches it some words and widens its proof. There will be two repositories: this one, with the language, the engine and the interface of the hooks, and a second one with all the glue, a folder for each platform.
+From here on there is the [engine](structure.md#the-engine): one WebAssembly file that runs every program as data, and is proven once for all of them. Each piece teaches it some words and widens its proof. There will be two repositories: this one, with the language, the engine and the interface of the hooks, and [backstory](https://github.com/whaaaley/backstory) with all the glue, a folder for each tool.
 
 ### Piece 9: the engine, and its proof
 
@@ -99,8 +99,8 @@ From here on there is the [engine](structure.md#the-engine): one WebAssembly fil
 ### Piece 11: the glue, for one procedure
 
 - **Needs:** piece 9.
-- **First, in this repository:** the interface of the hooks. It names no database, and the engine's driver knows only it. Each of its promises has a test that takes any tool, and the hooks to D1, which exist already, pass them all. Then they move to the repository of the glue.
-- **New:** in the repository of the glue, Drizzle on D1, tRPC, Zod and Better Auth behind the interface for tools. Each promise used so far gets its tests.
+- **First, in this repository:** the interface of the hooks. It names no database, and the engine's driver knows only it. Each of its promises has a test that takes any tool, and so has each whole request. The hooks to D1 stand in backstory and pass them all.
+- **New:** in backstory, Drizzle on D1, tRPC, Zod and Better Auth behind the interface for tools. Each promise used so far gets its tests.
 - **Shown by:** somebody registers, signs in and changes the title of a bookmark by a request, in Cloudflare's runtime on this computer.
 
 ### Piece 12: functions and lists, in the engine

@@ -23,6 +23,8 @@ export type World = Readonly<{
   drop: (table: string, id: number) => Promise<void>
   rows: (table: string) => Promise<Row[]>
   requests: () => Promise<string[]>
+  // Makes a table that can hold such a row, for a program that only one test has. What comes back takes it away again.
+  make: (table: string, row: Row) => Promise<() => Promise<void>>
 }>
 
 // The programs of testdata/engine that the promises are tried with.
@@ -67,8 +69,8 @@ const named = ({ hooks }: World, { bookmarks: file }: Files) => {
 }
 
 // All that is stored, in one order. What a save may change is then said in full.
-type State = { tables: Record<string, Row[]>; requests: string[] }
-const state = async ({ rows, requests }: World): Promise<State> => {
+export type State = { tables: Record<string, Row[]>; requests: string[] }
+export const state = async ({ rows, requests }: World): Promise<State> => {
   const all = ['Team', 'TeamMember', 'Bookmark', 'Draft', 'Note'].map(async (table) => [table, (await rows(table)).sort((a, b) => Number(a.id) - Number(b.id))])
   return { tables: Object.fromEntries(await Promise.all(all)), requests: (await requests()).sort() }
 }

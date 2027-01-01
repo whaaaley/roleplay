@@ -10,7 +10,7 @@
 **An app should outlive the tools it runs on.** Roleplay keeps the two apart: what your app means on one side, and the database, the login and the platform that carry it out on the other. What it means is written once, and can be proven once. What it runs on can come and go.
 
 Roleplay is a domain-specific language for back ends, made to be easy to verify formally.
-A program says who may do what and what happens then. An engine runs it, and asks for everything else through a few hooks, such as read this row or save that one. Whatever answers a hook can be replaced, and your program stays as it is.
+A program says who may do what and what happens then. An engine runs it, and asks for everything else through a few hooks, such as read this row or save that one. Whatever answers a hook can be replaced, and your program stays as it is. The glue for each tool is in [backstory](https://github.com/whaaaley/backstory).
 
 It stands at the front of your application and routes each request to a procedure, which reads and changes only what the person asking has a right to.
 You can write a whole application in it, or let its procedures call on more complex code elsewhere.
@@ -80,7 +80,7 @@ A test fails when a request changed something that no `expect` notices.
 It is early, and nothing here is ready for a real app.
 
 - **Works:** a REPL, functions, lists, tables with rights, roles and secrets, programs in one file or several, writes that go through as one or not at all, and tests. A test can be about every case: it is tried with 500 made-up ones, and one that fails is shown as a small test of its own. It names each test that a right still needs, and each way to break the program that no test notices. Rows are kept in memory.
-- **Begun:** the engine, one small WebAssembly file that runs a program as data. So far it knows a procedure that reads one row, changes it and answers, and it runs here with Cloudflare's runtime and a local database.
+- **Begun:** the engine, one small WebAssembly file that runs a program as data. So far it knows a procedure that reads one row, changes it and answers, and it runs with rows in memory here, and in Cloudflare's runtime with a local database in backstory.
 - **Not built yet:** calling on other code, and everything that puts a program online.
 - **Proven in Lean:** the rules for one table, and that the engine does what a program means, for every program it knows. A test about every case is proven too, without writing a proof, when it is about one procedure like that and asks for no role. The runner here is tested, not proven, and so is the glue around the engine.
 

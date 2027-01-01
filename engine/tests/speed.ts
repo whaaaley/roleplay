@@ -31,7 +31,7 @@ console.log(`one decision: ${middle(inEngine)} ns in the engine, ${middle(byHand
 if (sum === 0) throw new Error('nothing was decided')
 
 // A whole request of the owner, with hooks that answer at once.
-const db = {} as D1Database
+const db = {} as never
 const requests = 200_000
 const whole = async (one: () => Promise<{ kind: string }>): Promise<number> => {
   const begins = process.hrtime.bigint()

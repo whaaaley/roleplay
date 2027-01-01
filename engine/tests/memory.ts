@@ -139,5 +139,6 @@ export const memory = (fault?: Fault): World => {
     drop: async (name, id) => { table(name).delete(id) },
     rows: async (name) => [...table(name).values()].map((row) => ({ ...row })),
     requests: async () => [...numbers],
+    make: async (name) => async () => { tables.delete(name) },
   }
 }

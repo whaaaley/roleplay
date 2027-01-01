@@ -205,7 +205,7 @@ One small program in WebAssembly runs every app. It is written by hand, as both 
 
 ### The tools underneath
 
-A program reaches outside only through words such as `read`, `save` or `notify`. For each of them there is a promise, in the dictionary, and a tool that keeps it, named with `use`. This is the layer. It is no module of the language, and stands in a repository of its own. What stands here is the interface: `engine/hooks/interface.ts` says what the engine's driver asks of a tool that keeps rows, and what the tool promises. `engine/tests/promises.ts` tries each promise on any tool. Two keep them so far, D1 and rows in memory, and 34 tools with one fault each are all noticed.
+A program reaches outside only through words such as `read`, `save` or `notify`. For each of them there is a promise, in the dictionary, and a tool that keeps it, named with `use`. This is the layer. It is no module of the language, and stands in a repository of its own, [backstory](https://github.com/whaaaley/backstory), with a folder for each tool. What stands here is the interface: `engine/hooks/interface.ts` says what the engine's driver asks of a tool that keeps rows, and what the tool promises. `engine/tests/promises.ts` tries each promise on any tool. Two keep them so far, rows in memory here and D1 in backstory, and 34 tools with one fault each are all noticed.
 
 - **The checker gets a list of what each tool promises,** and not the tool. With it, it sees that each word has a tool, and that the tools for reading and writing work on the same database.
 - **Whoever runs a program gets the tools through one interface:** the program says what it wants, a tool answers, and the program goes on. The runner gets tools that keep everything in memory, for tests and the REPL. The engine gets the hooks to Cloudflare. A test compares the same three things for both: the answer, the rows and the messages.
@@ -243,7 +243,7 @@ A formatter and colors for an editor can use the tree too. They come when somebo
 - **Go** for all of these but the engine. Our other tools are in Go, it makes one program without anything to install, and it is quick to build and test. That these parts are right isn't proven. The file they make is checked by Lean, for each program.
 - **WebAssembly, by hand,** for the engine. It is the form that runs, so nothing between it and the proof has to be trusted.
 - **Lean** for what a program means, for the check of its file and for the proof of the engine, in `proofs/`.
-- **TypeScript** for the hooks to Cloudflare, as today in `engine/hooks`.
+- **TypeScript** for the hooks to Cloudflare, in backstory.
 - **Not in roleplay itself.** A compiler takes texts apart and builds trees, and that is programming of the kind the language [isn't for](backend.md#what-it-is-for).
 
 ## What was looked at and left out

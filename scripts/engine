@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Checks the engine: four programs become files that Lean accepts, broken ones of three of them it refuses, the proofs hold for every program, and all run in Cloudflare's runtime with a local D1.
+# Checks the engine: four programs become files that Lean accepts, broken ones of three of them it refuses, the proofs hold for every program, and all run with rows in memory, where the runner gives the same answers.
 # `scripts/engine --file` does only the first. `scripts/engine --speed` measures one decision.
-# Lean, Talos and the WebAssembly tools come from the watertight project next door, and Miniflare from the folder MINIFLARE_FROM.
+# `scripts/engine --build` makes only what a tool for a real database needs for its tests, without Lean.
+# Lean, Talos and the WebAssembly tools come from the watertight project next door, or from the folder WATERTIGHT.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-watertight=$(realpath ../watertight)
+watertight=$(realpath "${WATERTIGHT:-../watertight}")
 export ELAN_HOME=${ELAN_HOME:-$watertight/.tools/elan}
 lake() { nice -n 19 "$ELAN_HOME/bin/lake" "$@"; }
 programs=(bookmarks drafts notes)
@@ -42,7 +43,6 @@ wasm() {
 run() {
   wasm engine/engine.wat engine/build/engine.wasm
   [[ $("$watertight/scripts/seal" "$PWD/engine/build/engine.wasm") = sealed ]]
-  export MINIFLARE_FROM=${MINIFLARE_FROM:?names a project that has Miniflare installed}
   nice -n 19 node --test --no-warnings --test-reporter=dot engine/tests/run.ts
   echo "the tests of four programs pass in the engine, and the runner gives the same answers"
 }
@@ -59,6 +59,14 @@ prove() {
   cd ../..
 }
 
+build() {
+  mkdir -p engine/build
+  go build -o build/roleplay .
+  local name
+  for name in "${programs[@]}" "$forms"; do build/roleplay build "testdata/engine/$name" "engine/build/$name.program"; done
+  wasm engine/engine.wat engine/build/engine.wasm
+}
+
 speed() {
   wasm engine/engine.wat engine/build/engine.wasm
   wasm core/updateBookmark.wat engine/build/updateBookmark.wasm
@@ -66,6 +74,7 @@ speed() {
 }
 
 if [[ ${1:-} = --file ]]; then file; exit; fi
+if [[ ${1:-} = --build ]]; then build; exit; fi
 if [[ ${1:-} = --speed ]]; then file; speed; exit; fi
 file
 prove
