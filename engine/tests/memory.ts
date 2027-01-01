@@ -1,6 +1,6 @@
 // A tool that keeps its rows in memory, so that a second one passes the promises. With a fault it breaks one of them on purpose, and a test has to notice.
 import type { File, Procedure } from '../hooks/file.ts'
-import { CHANGED, type Found, type Hooks, SAVED, UNKNOWN, type Value } from '../hooks/interface.ts'
+import { CHANGED, FAILED, type Found, type Hooks, SAVED, UNKNOWN, type Value } from '../hooks/interface.ts'
 import type { World } from './promises.ts'
 
 type Row = Record<string, Value>
@@ -8,7 +8,7 @@ export const faults = [
   'brings what it saw before it was asked', 'reads each value by itself', 'reads the facts by themselves', 'asks by itself whether a row is there', 'takes the values of a row that is gone by now', 'hides a wrong value', 'finds a role without its team', 'forgets a role beside another fact',
   'looks first and writes later', 'ignores capital letters', 'compares only what it stores', 'looks only whether the row is the same', 'asks no right to change', 'asks no right to read', 'wants the same fact as before', 'stops at any change', 'ignores who asks',
   'stores in every row', 'stores another membership too', 'stores only the first field', 'leaves a save half done', 'says changed when it breaks halfway', 'stores the whole row that it read', 'keeps no number', 'keeps another number when a reply is lost', 'keeps a number of a save that stopped', 'writes before it looks',
-  'says saved for a number that comes back', 'says changed for a number that comes back', 'says that a lost reply failed', 'throws when a reply is lost', 'says changed when it is away', 'says saved when it is away', 'finds nothing when it is away',
+  'says saved for a number that comes back', 'says changed for a number that comes back', 'says changed when a reply is lost', 'says failed when a reply is lost', 'says failed for a number that comes back', 'says changed when it is away', 'says saved when it is away', 'throws when it knows that nothing is stored', 'finds nothing when it is away',
 ] as const
 export type Fault = (typeof faults)[number]
 
@@ -74,7 +74,8 @@ export const memory = (fault?: Fault): World => {
       if (breaks === 'save') {
         if (fault === 'says changed when it is away') return CHANGED
         if (fault === 'says saved when it is away') return SAVED
-        throw new Error('the memory is away')
+        if (fault === 'throws when it knows that nothing is stored') throw new Error('the memory is away')
+        return FAILED
       }
       const row = table(name).get(id)
       const was = before.get(me)
@@ -117,13 +118,14 @@ export const memory = (fault?: Fault): World => {
       if (fault === 'stops at any change') right &&= row === was!.row
       const holds = row !== undefined && (fault === 'looks only whether the row is the same' ? row === was!.row : right && pick.every((field, i) => same(field, read[i])))
       if (!holds) return CHANGED
-      if (numbers.has(request) && fault !== 'keeps a number of a save that stopped') return fault === 'says saved for a number that comes back' ? SAVED : fault === 'says changed for a number that comes back' ? CHANGED : UNKNOWN
+      if (numbers.has(request) && fault !== 'keeps a number of a save that stopped') return fault === 'says saved for a number that comes back' ? SAVED : fault === 'says changed for a number that comes back' ? CHANGED : fault === 'says failed for a number that comes back' ? FAILED : UNKNOWN
 
       if (fault === 'looks first and writes later') await step()
       if (fault === 'says changed when it breaks halfway') { try { write() } catch { return CHANGED } } else write()
       if (breaks !== 'reply') return SAVED
-      if (fault === 'throws when a reply is lost') throw new Error('the reply got lost')
-      return fault === 'says that a lost reply failed' ? CHANGED : UNKNOWN
+      if (fault === 'says changed when a reply is lost') return CHANGED
+      if (fault === 'says failed when a reply is lost') return FAILED
+      throw new Error('the reply got lost')
     },
   })
 

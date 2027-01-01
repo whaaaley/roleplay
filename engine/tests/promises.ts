@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
 import type { File, Procedure } from '../hooks/file.ts'
-import { CHANGED, type Found, held, type Hooks, SAVED, UNKNOWN, type Value } from '../hooks/interface.ts'
+import { CHANGED, FAILED, type Found, held, type Hooks, SAVED, UNKNOWN, type Value } from '../hooks/interface.ts'
 
 type Row = Record<string, Value>
 export type World = Readonly<{
@@ -115,6 +115,9 @@ const cutsIn = ({ blocked, patience }: World, place: number, change: () => Promi
   }
 }
 
+// What a save comes to where it may break. When it throws, nobody can tell.
+const told = (save: Promise<number>): Promise<number> => save.catch(() => UNKNOWN)
+
 // What happens between a read and its save, and what the save then has to come to.
 type Between = readonly [what: string, me: number, does: (world: World) => Promise<void>]
 const stops: Between[] = [
@@ -212,10 +215,10 @@ export const promises: readonly (readonly [says: string, holds: (world: World, f
     for (const [n, hooks] of world.halfway.entries()) {
       const { read, save } = noted(files, hooks)
       const before = await state(world)
-      const came = await save(await read(), `New ${n}`, `Body ${n}`, `r${n}`).catch(() => 'threw')
+      const came = await told(save(await read(), `New ${n}`, `Body ${n}`, `r${n}`))
       const now = await state(world)
       const all = after(before, 'Note', note.id, { title: `New ${n}`, body: `Body ${n}` }, `r${n}`)
-      assert.ok(came === 'threw' || came === UNKNOWN, `it said ${came}`)
+      assert.ok(came === FAILED || came === UNKNOWN, `it said ${came}`)
       assert.deepEqual(now, came === UNKNOWN && now.requests.includes(`r${n}`) ? all : before)
     }
   }],
@@ -344,12 +347,11 @@ export const promises: readonly (readonly [says: string, holds: (world: World, f
     await assert.rejects(named(world, files).read(mia, article, world.broken('read')))
   }],
 
-  ['a save that breaks before it is sent writes nothing, and says neither that it saved nor that something changed', async (world, files) => {
+  ['a save that breaks before it is sent writes nothing, and says that it failed', async (world, files) => {
     await fill(world)
     const { read, save } = named(world, files)
     const before = await state(world)
-    const came = await save(mia, await read(mia), 'New', 'r', world.broken('save')).catch(() => 'threw')
-    assert.ok(came === 'threw' || came === UNKNOWN, `it said ${came}`)
+    assert.equal(await told(save(mia, await read(mia), 'New', 'r', world.broken('save'))), FAILED)
     assert.deepEqual(await state(world), before)
   }],
 
@@ -357,7 +359,7 @@ export const promises: readonly (readonly [says: string, holds: (world: World, f
     await fill(world)
     const { read, save } = named(world, files)
     const before = await state(world)
-    assert.equal(await save(mia, await read(mia), 'New', 'r', world.broken('reply')).catch(() => 'threw'), UNKNOWN)
+    assert.equal(await told(save(mia, await read(mia), 'New', 'r', world.broken('reply'))), UNKNOWN)
     const stored = after(before, 'Bookmark', article, { title: 'New' }, 'r')
     assert.deepEqual(await state(world), stored)
     assert.equal(await save(mia, await read(mia), 'Newer', 'r'), UNKNOWN)

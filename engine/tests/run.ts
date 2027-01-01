@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ask, start } from '../hooks/drive.ts'
 import { readFile } from '../hooks/file.ts'
-import { SAVED } from '../hooks/interface.ts'
+import { FAILED, type Hooks, SAVED } from '../hooks/interface.ts'
 import { counted } from './counted.ts'
 import { faults, memory } from './memory.ts'
 import { promises } from './promises.ts'
@@ -57,6 +57,14 @@ for (const fault of faults) {
     if (apart.includes(fault)) assert.ok(failed.some((says) => says.startsWith('whoever gets in front')), failed.join('\n'))
   })
 }
+
+test('an error that a save never told of is not known, and only FAILED says that it failed', async () => {
+  const hooks = (save: Hooks['save']): Hooks => ({ read: async () => ({ there: true, facts: 1, row: [article, 'Old', 'https://a.example'] }), save })
+  const answer = (save: Hooks['save']) => ask(apps.bookmarks, hooks(save), 'updateBookmark', 1, { id: article, newTitle: 'New' }, 'r')
+  assert.deepEqual(await answer(async () => { throw new Error('nobody thought of this') }), { kind: 'NotKnown' })
+  assert.deepEqual(await answer(() => { throw new Error('nor of this') }), { kind: 'NotKnown' })
+  assert.deepEqual(await answer(async () => FAILED), { kind: 'Failed', says: 'Failed to save the bookmark.' })
+})
 
 test('what is changed in the file after the start changes nothing in the engine', async () => {
   const bytes = built('bookmarks')

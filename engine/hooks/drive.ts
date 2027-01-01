@@ -1,7 +1,7 @@
 // Carries what the engine asks for to the hooks, and their answers back. It knows no program: all it needs stands in the file.
-// It decides one thing by itself: when a hook throws, nothing was written, and the answer is Failed.
+// It decides one thing by itself, what an error comes to. Before a save nothing was written, so the answer is Failed. An error of a save itself says nothing about what is stored, so it isn't known.
 import { type File, type Procedure, readFile } from './file.ts'
-import { exact, held, type Hooks, typed, type Value } from './interface.ts'
+import { exact, FAILED, held, type Hooks, typed, UNKNOWN, type Value } from './interface.ts'
 
 type Calls = {
   begin: (me: bigint) => number
@@ -26,6 +26,14 @@ export const start = (module: WebAssembly.Module, bytes: ArrayBuffer): Engine =>
   return Object.freeze({ engine: Object.freeze({ begin, found, saved }), file })
 }
 
+const saved = async (hooks: Hooks, ...given: Parameters<Hooks['save']>): Promise<number> => {
+  try {
+    return await hooks.save(...given)
+  } catch {
+    return UNKNOWN
+  }
+}
+
 // The fields of an answer, in the list at this place. Behind each field stands where it comes from: 0 is the row, and from 1 on it is an input.
 const fields = (file: File, { table, pick }: Procedure, at: number, row: Value[], inputs: Value[]): Answer => ({
   kind: 'Worked',
@@ -44,7 +52,9 @@ const drive = async ({ engine, file }: Engine, hooks: Hooks, procedure: Procedur
     if (code === 3) return fields(file, procedure, at, row, inputs)
 
     const { all, end } = file.list(at, 3)
-    const next = engine.saved(await hooks.save(file, procedure, me, id, all.map(([, field, input]) => [field, inputs[input]]), row, request), tries)
+    const outcome = await saved(hooks, file, procedure, me, id, all.map(([, field, input]) => [field, inputs[input]]), row, request)
+    if (outcome === FAILED) return { kind: 'Failed', says: procedure.fails }
+    const next = engine.saved(outcome, tries)
     if (next === 2) return { kind: 'Failed', says: procedure.fails }
     if (next === 3) return { kind: 'NotKnown' }
     // The answer stands behind the save: 3 and its list, or 0 for NotFound.

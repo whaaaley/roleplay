@@ -9,6 +9,7 @@ export type Found = { there: boolean; facts: number; row: Value[] }
 export const SAVED = 0
 export const CHANGED = 1
 export const UNKNOWN = 2
+export const FAILED = 3
 
 export type Hooks = Readonly<{
   // Promise: what it brings is what is stored, the row and its facts, all of it from one moment.
@@ -23,7 +24,8 @@ export type Hooks = Readonly<{
   // - SAVED: all of it is stored.
   // - CHANGED: the row or the rights were no longer as the look wants them, and nothing is stored, the number neither.
   // - UNKNOWN: all of it is stored or nothing is, by this save or by an earlier one with this number, and nobody can tell which. A number that comes back changes nothing and gives this, or CHANGED where that is true.
-  // When it throws, nothing is stored.
+  // - FAILED: surely nothing is stored, such as when it never got as far as sending anything.
+  // When it throws, that counts as UNKNOWN. So an error that nobody thought of never says more than is true, and only a tool that is sure says FAILED.
   save: (file: File, procedure: Procedure, me: number, id: number, sets: [number, Value][], row: Value[], request: string) => Promise<number>
 }>
 
