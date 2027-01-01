@@ -5,7 +5,7 @@ import type { World } from './promises.ts'
 
 type Row = Record<string, Value>
 export const faults = [
-  'reads each value by itself', 'reads the facts by themselves', 'hides a wrong value', 'finds a role without its team', 'forgets a role beside another fact',
+  'reads each value by itself', 'reads the facts by themselves', 'asks by itself whether a row is there', 'takes the values of a row that is gone by now', 'hides a wrong value', 'finds a role without its team', 'forgets a role beside another fact',
   'looks first and writes later', 'ignores capital letters', 'compares only what it stores', 'looks only whether the row is the same', 'asks no right to change', 'asks no right to read', 'wants the same fact as before', 'stops at any change', 'ignores who asks',
   'stores in every row', 'stores another membership too', 'stores only the first field', 'leaves a save half done', 'says changed when it breaks halfway', 'stores the whole row that it read', 'keeps no number', 'keeps another number when a reply is lost', 'keeps a number of a save that stopped', 'writes before it looks',
   'says saved for a number that comes back', 'says changed for a number that comes back', 'says that a lost reply failed', 'throws when a reply is lost', 'says changed when it is away', 'says saved when it is away', 'finds nothing when it is away',
@@ -40,17 +40,24 @@ export const memory = (fault?: Fault): World => {
         throw new Error('the memory is away')
       }
       const { table: { name, fields }, pick } = procedure
+      // What is found here stays, or is looked up once more by a tool whose parts stand apart.
+      const first = table(name).get(id)
+      const apart = fault === 'asks by itself whether a row is there'
+      if (apart) await step()
+      if (apart && table(name).get(id) === undefined) return { ...none, there: first !== undefined }
+      if (apart && first === undefined) return { ...none, there: false, row: pick.map((field) => table(name).get(id)![fields[field].name]) }
       const row = table(name).get(id)
       if (row === undefined) return none
       const values: Value[] = []
       for (const field of pick) {
         if (fault === 'reads each value by itself') await step()
-        const value = table(name).get(id)![fields[field].name]
+        const value = (table(name).get(id) ?? row)[fields[field].name]
         if (fault === 'hides a wrong value' && value === '') return none
         values.push(value)
       }
       if (fault === 'reads the facts by themselves') await step()
-      const found = facts(file, procedure, me, table(name).get(id)!)
+      if (fault === 'takes the values of a row that is gone by now') { await step(); if (!table(name).has(id)) return { there: true, facts: 0, row: values } }
+      const found = facts(file, procedure, me, table(name).get(id) ?? row)
       before.set(me, { facts: found, row })
       return { there: true, facts: found, row: values }
     },
@@ -120,6 +127,7 @@ export const memory = (fault?: Fault): World => {
     // Behind the number, and behind the first field.
     halfway: [1, 2].map((behind) => hooks({ behind })),
     stepped: (step) => hooks(undefined, step),
+    blocked: () => new Promise(() => {}),
     put: async (name, row) => { table(name).set(Number(row.id), { ...row }) },
     drop: async (name, id) => { table(name).delete(id) },
     rows: async (name) => [...table(name).values()].map((row) => ({ ...row })),

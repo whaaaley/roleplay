@@ -251,6 +251,8 @@ const inD1 = async (): Promise<World> => {
     // Behind the look at the tables, behind the number, and behind the fields.
     halfway: [1, 2, 3].map((behind) => d1(broken(db, { behind }))),
     stepped: (step) => d1(stepped(db, step)),
+    // D1 takes a batch as one, so nobody ever waits for one that is half sent.
+    blocked: () => new Promise(() => {}),
     put: async (table, row) => { await db.prepare(`INSERT OR REPLACE INTO ${called(table)} (${Object.keys(row).join(', ')}) VALUES (${Object.keys(row).map(() => '?').join(', ')})`).bind(...Object.values(row)).run() },
     drop: async (table, id) => { await db.prepare(`DELETE FROM ${called(table)} WHERE id = ?`).bind(id).run() },
     rows: async (table) => (await db.prepare(`SELECT * FROM ${called(table)}`).all<Record<string, Value>>()).results.map((row) => ({ ...row })),
@@ -262,7 +264,15 @@ for (const [says, holds] of promises) {
   test(`in memory: ${says}`, () => holds(memory(), files))
 }
 // Where two parts of a tool stand apart, the test that gets in between has to see it, and not only the ones with many requests at once.
-const apart = ['reads each value by itself', 'reads the facts by themselves', 'looks first and writes later']
+const apart = ['reads each value by itself', 'reads the facts by themselves', 'asks by itself whether a row is there', 'takes the values of a row that is gone by now', 'looks first and writes later']
+test('a change that never comes counts as nothing tried', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  const [, holds] = promises.find(([says]) => says.endsWith('one step: a new title'))!
+  const world = memory()
+  let stuck = false
+  const tries = holds({ ...world, put: (...given) => stuck ? new Promise(() => {}) : world.put(...given), stepped: (step) => world.stepped(async () => { stuck = true; const waits = step(); context.mock.timers.tick(10_000); await waits.catch(() => {}) }) }, files)
+  await assert.rejects(tries, /nothing was tried/)
+})
 for (const fault of faults) {
   test(`a tool is noticed that ${fault}`, async () => {
     const failed: string[] = []

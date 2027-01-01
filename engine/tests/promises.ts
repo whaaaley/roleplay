@@ -1,6 +1,7 @@
 // The promises of hooks/interface.ts as tests that take any tool. No database is named here.
 // Each one gets a world with nothing in it. It fails when the tool breaks the promise.
 import assert from 'node:assert/strict'
+import { isDeepStrictEqual } from 'node:util'
 import type { File, Procedure } from '../hooks/file.ts'
 import { CHANGED, type Found, held, type Hooks, SAVED, UNKNOWN, type Value } from '../hooks/interface.ts'
 
@@ -13,7 +14,9 @@ export type World = Readonly<{
   halfway: readonly Hooks[]
   // The same tool, which waits for `step` in front of everything it sends to its database. What the database takes as one counts as one.
   stepped: (step: () => Promise<void>) => Hooks
-  // Puts a row there in one step, in place of the one with its id. Tables and fields are called as in the program.
+  // Settles once the database says that a change waits for a transaction of the tool. Never, where no change can wait for one.
+  blocked: () => Promise<void>
+  // Puts a row there in one step, in place of the one with its id, and is done once it is stored. Tables and fields are called as in the program.
   put: (table: string, row: Row) => Promise<void>
   drop: (table: string, id: number) => Promise<void>
   rows: (table: string) => Promise<Row[]>
@@ -83,18 +86,28 @@ const noted = ({ notes: file }: Files, hooks: Hooks) => {
   }
 }
 
-// Lets `change` in front of the one thing with this place that a tool sends. A change that has to wait for the tool goes on when the tool is done.
-const cutsIn = (place: number, change: () => Promise<void>) => {
+// Lets `change` in front of the one thing with this place that a tool sends. The tool goes on once the change is stored, or the database says that it waits for the tool. If neither comes, nothing was tried, and the test fails.
+const cutsIn = ({ blocked }: World, place: number, change: () => Promise<void>) => {
   let sent = 0
   let came: Promise<void> | undefined
+  let late: NodeJS.Timeout | undefined
+  let settled = true
   return {
     step: async () => {
       if (sent++ !== place) return
+      settled = false
       came = change()
-      await Promise.race([came, new Promise((done) => setTimeout(done, 200).unref())])
+      const never = new Promise<never>((_, fails) => { late = setTimeout(() => fails(new Error('the change never came')), 10_000) })
+      await Promise.race([came, blocked(), never])
+      settled = true
+      clearTimeout(late)
     },
-    // Whether there was such a place. The change is through after this.
-    done: async () => { await came; return came !== undefined },
+    // Whether there was such a place. A tool may have swallowed the error above, so it is asked for here. The change is through after this.
+    done: async () => {
+      assert.ok(settled, 'the change was neither stored nor waiting, so nothing was tried')
+      await came
+      return came !== undefined
+    },
   }
 }
 
@@ -261,18 +274,28 @@ export const promises: readonly (readonly [says: string, holds: (world: World, f
     }
   }],
 
-  ['whoever gets in front of a part of a read, it is still from one moment', async (world, files) => {
-    const both = [old, { ...old, owner: dan, title: 'B', url: 'B' }]
+  ...([
+    ['the row changes', mia, ({ put }) => put('Bookmark', { ...old, owner: dan, title: 'B', url: 'B' })],
+    ['the row goes', mia, ({ drop }) => drop('Bookmark', article)],
+    ['the row comes', mia, ({ put }) => put('Bookmark', old)],
+    ['a role is lost', ana, ({ drop }) => drop('TeamMember', 1)],
+    ['the team goes', cleo, ({ drop }) => drop('Team', design)],
+  ] as readonly Between[]).map(([what, me, change]) => [`whoever gets in front of a part of a read, it is still from one moment: ${what}`, async (world: World, files: Files) => {
     for (let place = 0, more = true; more; place++) {
       await fill(world)
-      const cut = cutsIn(place, () => world.put('Bookmark', both[1]))
-      const { read, value, who } = named(world, files)
-      const found = await read(mia, article, world.stepped(cut.step))
+      if (what === 'the row comes') await world.drop('Bookmark', article)
+      const { read } = named(world, files)
+      const before = await read(me)
+      const cut = cutsIn(world, place, () => change(world))
+      const found = await read(me, article, world.stepped(cut.step))
       more = await cut.done()
       assert.notEqual(place + Number(more), 0, 'the tool never waits')
-      assert.deepEqual([value(found, 'url'), who(found)], value(found, 'title') === 'Old' ? [url, ['owner']] : ['B', []], `in front of part ${place + 1}`)
+      // All of it, the presence too, is as it was before the change or as it is behind it.
+      const now = await read(me)
+      if (more) assert.notDeepEqual(now, before)
+      assert.ok([before, now].some((whole) => isDeepStrictEqual(found, whole)), `in front of part ${place + 1} it brought ${JSON.stringify(found)}`)
     }
-  }],
+  }] as const),
 
   ...([
     ['a new title', ({ put }) => put('Bookmark', { ...old, title: 'Theirs' })],
@@ -284,7 +307,7 @@ export const promises: readonly (readonly [says: string, holds: (world: World, f
       const found = await read(ana)
       // What is stored once the change is in, unless it still has to wait for the tool.
       let then: State | undefined
-      const cut = cutsIn(place, async () => { await change(world); then = await state(world) })
+      const cut = cutsIn(world, place, async () => { await change(world); then = await state(world) })
       const request = `r${place}`
       const came = await save(ana, found, 'New', request, world.stepped(cut.step))
       more = await cut.done()
