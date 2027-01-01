@@ -375,7 +375,7 @@ func (s *scope) asks(node *tree.Node) (program.Value, program.Type) {
 	number := 0
 	if s.trial != nil {
 		s.trial.asks++
-		s.trial.last = procedure
+		s.trial.last, s.trial.latest, s.trial.unsure = procedure, s.trial.asks, false
 		s.trial.at[node] = s.trial.asks
 		s.trial.requests = append(s.trial.requests, node)
 		number = s.trial.asks
@@ -529,9 +529,13 @@ func (s *scope) compare(node *tree.Node) (program.Value, program.Type) {
 
 func (s *scope) logic(node *tree.Node) (program.Value, program.Type) {
 	var sides []program.Value
-	for _, side := range node.Parts {
+	for i, side := range node.Parts {
 		s.settled(side)
+		latest := s.since()
 		value, kind := s.value(side)
+		if i > 0 {
+			s.perhaps(latest)
+		}
 		if _, ours := kind.(program.Boolean); !ours {
 			fail(side, "%s takes what is true or false, and this is %s", node.Word, called(kind))
 		}

@@ -220,7 +220,7 @@ func TestEveryCaseRefused(t *testing.T) {
 		"a role of another":   {given + asks + "  if (asker.id in writer(asker.id))\n    expect answer == Done\n", "writer takes the id of a Board"},
 		"no person":           {given + asks + "  if (board.id in writer(board.id))\n    expect answer == Done\n", "a user"},
 		"a name from an if":   {given + asks + "  if (asker.id == board.owner)\n    const one = 1\n    expect answer == Done\n  expect one == 1\n", "nothing is called one"},
-		"again below an if":   {given + "  if (asker.id == board.owner)\n    const one = asker asks rename(board.id, \"b\")\n    expect one == Done\n  const two = again\n  expect two == Done\n", "nobody has asked for anything yet"},
+		"again below an if":   {given + "  if (asker.id == board.owner)\n    const one = asker asks rename(board.id, \"b\")\n    expect one == Done\n  const two = again\n  expect two == Done\n", "nobody knows here which request came last"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			got, err := run(t, map[string]string{"x.roleplay": boards + one.test}, "x.roleplay")
@@ -545,6 +545,53 @@ func TestIfWithRows(t *testing.T) {
 		if got, _ := runs(t, map[string]string{"x.roleplay": program}, looks{}, "x.roleplay"); !strings.Contains(got, want) {
 			t.Errorf("if (%s) gives\n%s", condition, got)
 		}
+	}
+}
+
+// TestAgainBehindIf repeats a request behind an if that may have asked for something else.
+func TestAgainBehindIf(t *testing.T) {
+	rows := labels[:strings.Index(labels, "test \"")] + `procedure show(id: Note.id)
+  fails: "Failed to load the note."
+
+  const found = read Note where { id } pick { label }
+  if (found == Nothing) return NotFound
+  return found pick { label }
+
+test "Each is asked"
+  given note: Note
+
+  expect (visitor asks show(note.id)) == SignedOut
+  expect (visitor asks tag(note.id, Nothing)) == SignedOut
+
+test "T"
+`
+	every := rows + "  given note: Note, ana: User\n\n"
+	rows += `  const ana = new User { name: "Ana" }
+  save ana
+  const note = new Note { owner: ana.id }
+  save note
+
+`
+	const unknown, fine = "nobody knows here which request came last", "2 passed, 0 failed"
+	tags, changed2 := "expect (ana asks tag(note.id, \"b\")) == Done\n", "  expect (read Note where { id: note.id }) == note with { label: \"b\" }\n"
+	shows := "expect (ana asks show(note.id)) == { label: \"b\" }\n"
+	for name, one := range map[string]struct{ program, want string }{
+		"first asked in an if that holds":   {rows + "  if (size(note.label) == 0)\n    " + tags + changed2 + "  expect again == AlreadyDone\n", fine},
+		"another asked in an if that holds": {rows + "  " + tags + changed2 + "  if (size(note.label) == 0)\n    " + shows + "  expect again == { label: \"b\" }\n", fine},
+		"first asked in an if":              {every + "  if (ana.id == note.owner)\n    " + tags + "  expect again != Worked\n", unknown},
+		"another asked in an if":            {every + "  const one = ana asks tag(note.id, \"b\")\n  if (ana.id == note.owner)\n    expect one == Done\n    " + shows + "  expect again != Worked\n", unknown},
+		"none asked in an if":               {every + "  const one = ana asks tag(note.id, \"b\")\n  if (ana.id == note.owner)\n    expect one == Done\n  const more = again\n  if (ana.id != note.owner)\n    expect more == NotFound\n", fine},
+		"asked below it once more":          {every + "  if (ana.id == note.owner)\n    " + tags + "  const one = ana asks tag(note.id, \"c\")\n  const more = again\n  if (ana.id != note.owner)\n    expect one == NotFound\n    expect more == NotFound\n", fine},
+		"asked behind ||":                   {rows + "  expect ana.name == \"Ana\" || (ana asks tag(note.id, \"b\")) == Done\n  expect again == AlreadyDone\n", unknown},
+		"asked behind &&":                   {rows + "  const both = ana.name == \"Bo\" && (ana asks tag(note.id, \"b\")) == Done\n  expect both == false\n  expect again == AlreadyDone\n", unknown},
+		"asked in front of ||":              {rows + "  expect (ana asks tag(note.id, \"b\")) == Done || ana.name == \"Bo\"\n" + changed2 + "  expect again == AlreadyDone\n", fine},
+		"asked for each of a list":          {rows + "  expect every (n of [1] limit 0, n > 1 && (ana asks tag(note.id, \"b\")) == Done)\n  expect again == AlreadyDone\n", unknown},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got, _ := runs(t, map[string]string{"x.roleplay": one.program}, looks{}, "x.roleplay"); !strings.Contains(got, one.want) {
+				t.Errorf("it gives\n%s", got)
+			}
+		})
 	}
 }
 

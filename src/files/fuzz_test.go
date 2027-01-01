@@ -32,7 +32,7 @@ func FuzzPrograms(f *testing.F) {
 			}
 		}
 	}
-	for _, text := range []string{boards, links} {
+	for _, text := range []string{boards, links, labels} {
 		programs = append(programs, strings.Split(text, "\n"))
 		all = append(all, strings.Split(text, "\n")...)
 	}

@@ -19,6 +19,9 @@ type trial struct {
 	rows bool
 	// last is the procedure that was asked last, or nil.
 	last *program.Procedure
+	// latest is the number of that request, and unsure says that another one may have run after it, such as one in an if.
+	latest int
+	unsure bool
 	// timed says that the time was given.
 	timed bool
 	// expecting says that this stands behind expect, and compared of which requests one is about the answer. 0 stands for
@@ -131,14 +134,15 @@ func (s *scope) forks(line, head *tree.Node) program.Step {
 	s.trial.expecting = !s.trial.every
 	holds, name, nothing := s.holds(head)
 	s.trial.expecting = false
-	inner, last := s.block(), s.trial.last
+	inner, latest := s.block(), s.trial.latest
 	if name != "" && !nothing {
 		inner.ruleOut(name)
 	}
 	inner.narrow(head, true)
 	steps := inner.steps(line.Block, false)
-	// Whether anybody has asked in there isn't known below it.
-	s.trial.last = last
+	if s.trial.every {
+		s.perhaps(latest)
+	}
 	return program.If{Holds: holds, Steps: steps, Line: line.Place.Line, At: lines(line), Must: !s.trial.every}
 }
 
@@ -227,10 +231,28 @@ func (s *scope) settled(node *tree.Node) {
 	}
 }
 
+// perhaps says that what was read since this request doesn't always run.
+func (s *scope) perhaps(latest int) {
+	if s.trial != nil && s.trial.latest != latest {
+		s.trial.unsure = true
+	}
+}
+
+// since gives the number of the last request.
+func (s *scope) since() int {
+	if s.trial == nil {
+		return 0
+	}
+	return s.trial.latest
+}
+
 // again asks the last request once more, with the same number.
 func (s *scope) again(node *tree.Node) (program.Value, program.Type) {
 	if s.trial == nil {
 		fail(node, "again stands only in a test")
+	}
+	if s.trial.unsure {
+		fail(node, "nobody knows here which request came last, since one of them doesn't always run")
 	}
 	if s.trial.last == nil {
 		fail(node, "again sends the last request once more, and nobody has asked for anything yet")

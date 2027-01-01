@@ -65,7 +65,9 @@ func (s *scope) overs(node *tree.Node) (program.Value, program.Type) {
 	if how == "every" {
 		s.settled(part)
 	}
+	latest := s.since()
 	is, kind := inner.value(part)
+	s.perhaps(latest)
 	made := program.Over{How: how, Slot: slot, In: list, Is: is}
 	switch how {
 	case "each":
