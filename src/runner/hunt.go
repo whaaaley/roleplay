@@ -149,25 +149,28 @@ func (r *Runner) trial(test program.Test, one example) error {
 	})
 }
 
-// shrinks ends the test with the smallest case that still fails in the same place.
+// shrinks ends the test with a case that still fails in the same place, as small as it could be made.
 func (r *Runner) shrinks(test program.Test, m *maker, one example, at int, err error) {
 	var failed Failed
 	if !errors.As(err, &failed) || failed.limit {
 		panic(err)
 	}
 	place := r.hunt.at
-	// Making it smaller and writing it down is work of its own.
-	r.left = r.Most
 	if r.brief {
 		panic(err)
 	}
+	// Making it smaller is work of its own. When it runs out, the smallest case so far is taken.
+	r.left = r.Most
 	one = m.smaller(one, func(one example) bool {
 		var other Failed
-		return errors.As(r.trial(test, one), &other) && !other.limit && r.hunt.at == place
+		if !errors.As(r.trial(test, one), &other) || other.limit || r.hunt.at != place {
+			return false
+		}
+		failed = other
+		return true
 	})
-	if err := r.trial(test, one); errors.As(err, &failed) && failed.limit {
-		panic(err)
-	}
+	// So is writing it down, and this case is known to need no more than that.
+	r.left = r.Most
 	r.hunt.shows = true
 	if err := r.trial(test, one); err != nil {
 		// Only an if can end it here. What stands above is written down all the same.
@@ -176,7 +179,7 @@ func (r *Runner) shrinks(test program.Test, m *maker, one example, at int, err e
 			panic(err)
 		}
 	}
-	says := fmt.Sprintf("failed: %s\n  %s\n  case %d of %d shows it, here with as little as it needs:", test.Title, failed.Says, at+1, Cases)
+	says := fmt.Sprintf("failed: %s\n  %s\n  case %d of %d shows it, here as small as it got:", test.Title, failed.Says, at+1, Cases)
 	panic(Failed{Says: says, Case: r.written(test, one)})
 }
 

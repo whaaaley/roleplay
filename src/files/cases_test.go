@@ -411,12 +411,55 @@ func TestBreaksWithLittleWork(t *testing.T) {
 	}
 }
 
-// TestBreaksKeepTheCases leaves out the only line that names a number. The cases stay those of the whole program, so that number is still among them.
+// TestBreaksKeepTheCases leaves out the only line that names a number. The cases stay those of the whole program, so that number is still among them, and the test notices. Each try takes its work from what is left, also one that notices.
 func TestBreaksKeepTheCases(t *testing.T) {
-	program := "function odd(n: number(0 to 1000000))\n  if (n == 777123) return 5\n  return n\n\ntest \"Never that one\"\n  given n: number(0 to 1000000)\n\n  expect odd(n) * 2 != 1554246\n"
-	got, err := runs(t, map[string]string{"x.roleplay": program}, looks{breaks: true}, "x.roleplay")
-	if err != nil || strings.Contains(got, "no test notices") {
-		t.Errorf("it gives %v and\n%s", err, got)
+	made, _, mistake := check([]string{"x"}, []string{"function odd(n: number(0 to 1000000))\n  if (n == 777123) return 5\n  return n\n\ntest \"Never that one\"\n  given n: number(0 to 1000000)\n\n  expect odd(n) * 2 != 1554246\n"})
+	if mistake != nil {
+		t.Fatal(mistake)
+	}
+	test := made[0].Tests[0]
+	whole := &try{test: test, hints: runner.Hint(test.(program.Test))}
+	all := slices.Concat(breaks.Of(parts(made))...)
+	if len(all) != 1 {
+		t.Fatalf("there are %d breaks", len(all))
+	}
+	defer all[0].Put()()
+	// With hints of the broken program the number is never tried.
+	broken := &try{test: test, hints: runner.Hint(test.(program.Test))}
+	for _, one := range []struct {
+		with *try
+		want int
+	}{{whole, noticed}, {broken, unnoticed}} {
+		left := patience
+		if came := one.with.runs(t.Context(), &left); came != one.want || left >= patience {
+			t.Errorf("it comes to %d and not to %d, with %d left of %d", came, one.want, left, patience)
+		}
+	}
+}
+
+// TestCaseWithLittleWork finds a mistake with just enough work. The case is shown all the same, however little is left for making it smaller.
+func TestCaseWithLittleWork(t *testing.T) {
+	made, _, mistake := check([]string{"x"}, []string{"function down(n: number(0 to 1000)) gives number(0 to 1)\n  if (n == 0) return 0\n  return down(n - 1)\n\ntest \"It stays small\"\n  given n: number(0 to 1000)\n\n  expect down(1000) + n < 10\n"})
+	if mistake != nil {
+		t.Fatal(mistake)
+	}
+	test, found := made[0].Tests[0], 0
+	for most := 1000; most < 2_000_000; most += most / 8 {
+		left := most
+		one := &try{test: test, hints: runner.Hint(test.(program.Test))}
+		if one.runs(t.Context(), &left) != noticed {
+			continue
+		}
+		found++
+		full := runner.New(silent{})
+		full.Most = most
+		var failed runner.Failed
+		if err := full.Run(t.Context(), []program.Step{test}); !errors.As(err, &failed) || failed.Case == nil {
+			t.Errorf("with %d of work the mistake is found, and it says %v", most, err)
+		}
+	}
+	if found == 0 {
+		t.Error("the mistake is never found")
 	}
 }
 

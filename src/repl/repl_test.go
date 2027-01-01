@@ -101,7 +101,7 @@ func TestACaseThatFailsIsShown(t *testing.T) {
 		keyboard.lines = append(keyboard.lines, typed{line: line, given: true})
 	}
 	got := play(t, keyboard)
-	if _, shown, _ := strings.Cut(got, "as little as it needs:\n"); shown != "test \"Twice as much\"\n  const n = 7\n\n  expect double(n) == (\n    n * 2\n  )\n7\n" {
+	if _, shown, _ := strings.Cut(got, "as small as it got:\n"); shown != "test \"Twice as much\"\n  const n = 7\n\n  expect double(n) == (\n    n * 2\n  )\n7\n" {
 		t.Errorf("got:\n%s", got)
 	}
 }
