@@ -5,7 +5,7 @@ import type { World } from './promises.ts'
 
 type Row = Record<string, Value>
 export const faults = [
-  'reads each value by itself', 'reads the facts by themselves', 'asks by itself whether a row is there', 'takes the values of a row that is gone by now', 'hides a wrong value', 'finds a role without its team', 'forgets a role beside another fact',
+  'brings what it saw before it was asked', 'reads each value by itself', 'reads the facts by themselves', 'asks by itself whether a row is there', 'takes the values of a row that is gone by now', 'hides a wrong value', 'finds a role without its team', 'forgets a role beside another fact',
   'looks first and writes later', 'ignores capital letters', 'compares only what it stores', 'looks only whether the row is the same', 'asks no right to change', 'asks no right to read', 'wants the same fact as before', 'stops at any change', 'ignores who asks',
   'stores in every row', 'stores another membership too', 'stores only the first field', 'leaves a save half done', 'says changed when it breaks halfway', 'stores the whole row that it read', 'keeps no number', 'keeps another number when a reply is lost', 'keeps a number of a save that stopped', 'writes before it looks',
   'says saved for a number that comes back', 'says changed for a number that comes back', 'says that a lost reply failed', 'throws when a reply is lost', 'says changed when it is away', 'says saved when it is away', 'finds nothing when it is away',
@@ -29,10 +29,16 @@ export const memory = (fault?: Fault): World => {
     return holds.reduce((sum, yes, i) => yes && (fault !== 'forgets a role beside another fact' || i === first) ? sum | (1 << i) : sum, 0)
   }
 
+  const still = async () => {}
   // What the last read of somebody came to. Only a fault looks at it.
   const before = new Map<number, { facts: number; row: Row }>()
-  const hooks = (breaks?: 'read' | 'save' | 'reply' | { behind: number }, step = async () => {}): Hooks => ({
+  const hooks = (breaks?: 'read' | 'save' | 'reply' | { behind: number }, step = still): Hooks => ({
     read: async (file, procedure, me, id): Promise<Found> => {
+      if (fault === 'brings what it saw before it was asked' && step !== still) {
+        const seen = await hooks(breaks).read(file, procedure, me, id)
+        await step()
+        return seen
+      }
       await step()
       const none = { there: false, facts: 0, row: [] }
       if (breaks === 'read') {
@@ -128,6 +134,7 @@ export const memory = (fault?: Fault): World => {
     halfway: [1, 2].map((behind) => hooks({ behind })),
     stepped: (step) => hooks(undefined, step),
     blocked: () => new Promise(() => {}),
+    patience: 10_000,
     put: async (name, row) => { table(name).set(Number(row.id), { ...row }) },
     drop: async (name, id) => { table(name).delete(id) },
     rows: async (name) => [...table(name).values()].map((row) => ({ ...row })),

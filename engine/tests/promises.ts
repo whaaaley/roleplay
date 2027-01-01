@@ -16,6 +16,8 @@ export type World = Readonly<{
   stepped: (step: () => Promise<void>) => Hooks
   // Settles once the database says that a change waits for a transaction of the tool. Never, where no change can wait for one.
   blocked: () => Promise<void>
+  // How many milliseconds a change may take, until the test fails.
+  patience: number
   // Puts a row there in one step, in place of the one with its id, and is done once it is stored. Tables and fields are called as in the program.
   put: (table: string, row: Row) => Promise<void>
   drop: (table: string, id: number) => Promise<void>
@@ -86,27 +88,27 @@ const noted = ({ notes: file }: Files, hooks: Hooks) => {
   }
 }
 
-// Lets `change` in front of the one thing with this place that a tool sends. The tool goes on once the change is stored, or the database says that it waits for the tool. If neither comes, nothing was tried, and the test fails.
-const cutsIn = ({ blocked }: World, place: number, change: () => Promise<void>) => {
+// Lets `change` in front of the one thing with this place that a tool sends. The tool goes on once the change is stored, or the database says that it waits for the tool. If neither comes, or the change is still not stored once the tool is done, the test fails.
+const cutsIn = ({ blocked, patience }: World, place: number, change: () => Promise<void>) => {
   let sent = 0
   let came: Promise<void> | undefined
-  let late: NodeJS.Timeout | undefined
-  let settled = true
+  let went: 'stored' | 'waiting' | undefined
+  const soon = async <T>(what: Promise<T>): Promise<T> => {
+    let late: NodeJS.Timeout | undefined
+    const never = new Promise<never>((_, fails) => { late = setTimeout(() => fails(new Error('it never came')), patience) })
+    return Promise.race([what, never]).finally(() => clearTimeout(late))
+  }
   return {
     step: async () => {
       if (sent++ !== place) return
-      settled = false
       came = change()
-      const never = new Promise<never>((_, fails) => { late = setTimeout(() => fails(new Error('the change never came')), 10_000) })
-      await Promise.race([came, blocked(), never])
-      settled = true
-      clearTimeout(late)
+      went = await soon(Promise.race([came.then(() => 'stored' as const), blocked().then(() => 'waiting' as const)]))
     },
-    // Whether there was such a place. A tool may have swallowed the error above, so it is asked for here. The change is through after this.
+    // Whether there was such a place, and whether the change was stored before the tool went on. A tool may have swallowed the error above, so it is asked for here. The change is through after this.
     done: async () => {
-      assert.ok(settled, 'the change was neither stored nor waiting, so nothing was tried')
-      await came
-      return came !== undefined
+      assert.ok(came === undefined || went !== undefined, 'the change was neither stored nor waiting, so nothing was tried')
+      await soon(came ?? Promise.resolve()).catch((cause) => assert.fail(`the change is still not stored: ${cause}`))
+      return { more: came !== undefined, stored: went === 'stored' }
     },
   }
 }
@@ -288,12 +290,13 @@ export const promises: readonly (readonly [says: string, holds: (world: World, f
       const before = await read(me)
       const cut = cutsIn(world, place, () => change(world))
       const found = await read(me, article, world.stepped(cut.step))
-      more = await cut.done()
+      const { stored, ...was } = await cut.done()
+      more = was.more
       assert.notEqual(place + Number(more), 0, 'the tool never waits')
-      // All of it, the presence too, is as it was before the change or as it is behind it.
+      // All of it, the presence too, is as it was before the change or as it is behind it. Only behind it, if the change was stored before the tool sent anything.
       const now = await read(me)
       if (more) assert.notDeepEqual(now, before)
-      assert.ok([before, now].some((whole) => isDeepStrictEqual(found, whole)), `in front of part ${place + 1} it brought ${JSON.stringify(found)}`)
+      assert.ok((place === 0 && stored ? [now] : [before, now]).some((whole) => isDeepStrictEqual(found, whole)), `in front of part ${place + 1} it brought ${JSON.stringify(found)}`)
     }
   }] as const),
 
@@ -310,7 +313,7 @@ export const promises: readonly (readonly [says: string, holds: (world: World, f
       const cut = cutsIn(world, place, async () => { await change(world); then = await state(world) })
       const request = `r${place}`
       const came = await save(ana, found, 'New', request, world.stepped(cut.step))
-      more = await cut.done()
+      more = (await cut.done()).more
       assert.notEqual(place + Number(more), 0, 'the tool never waits')
       const late = then === undefined || then.requests.includes(request)
       assert.equal(came, late ? SAVED : CHANGED, `in front of part ${place + 1}`)
