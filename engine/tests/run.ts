@@ -9,7 +9,7 @@ import { d1 } from '../hooks/database.ts'
 import { readFile } from '../hooks/file.ts'
 import { ask as askApp, start as startApp } from '../hooks/drive.ts'
 import type { Value } from '../hooks/interface.ts'
-import { broken } from './broken.ts'
+import { broken, stepped } from './broken.ts'
 import { faults, memory } from './memory.ts'
 import { promises, type World } from './promises.ts'
 
@@ -241,13 +241,16 @@ test('fifty requests at once each get their own answer', async () => {
 
 // The promises of the interface, held by D1 and by the rows in memory. A tool with a fault has to fail at least one.
 const program = (name: string) => readFile(new Uint8Array(readFileSync(here(`../build/${name}.program`))).buffer)
-const files = { bookmarks: program('bookmarks'), drafts: program('drafts') }
+const files = { bookmarks: program('bookmarks'), drafts: program('drafts'), notes: program('notes') }
 const called = (table: string) => table.charAt(0).toLowerCase() + table.slice(1)
 const inD1 = async (): Promise<World> => {
-  await run('DELETE FROM bookmark; DELETE FROM teamMember; DELETE FROM team; DELETE FROM draft; DELETE FROM request')
+  await run('DELETE FROM bookmark; DELETE FROM teamMember; DELETE FROM team; DELETE FROM draft; DELETE FROM note; DELETE FROM request')
   return {
     hooks: d1(db),
     broken: (when) => d1(broken(db, when)),
+    // Behind the look at the tables, behind the number, and behind the fields.
+    halfway: [1, 2, 3].map((behind) => d1(broken(db, { behind }))),
+    stepped: (step) => d1(stepped(db, step)),
     put: async (table, row) => { await db.prepare(`INSERT OR REPLACE INTO ${called(table)} (${Object.keys(row).join(', ')}) VALUES (${Object.keys(row).map(() => '?').join(', ')})`).bind(...Object.values(row)).run() },
     drop: async (table, id) => { await db.prepare(`DELETE FROM ${called(table)} WHERE id = ?`).bind(id).run() },
     rows: async (table) => (await db.prepare(`SELECT * FROM ${called(table)}`).all<Record<string, Value>>()).results.map((row) => ({ ...row })),
@@ -258,11 +261,14 @@ for (const [says, holds] of promises) {
   test(`D1: ${says}`, async () => holds(await inD1(), files))
   test(`in memory: ${says}`, () => holds(memory(), files))
 }
+// Where two parts of a tool stand apart, the test that gets in between has to see it, and not only the ones with many requests at once.
+const apart = ['reads each value by itself', 'reads the facts by themselves', 'looks first and writes later']
 for (const fault of faults) {
   test(`a tool is noticed that ${fault}`, async () => {
     const failed: string[] = []
     for (const [says, holds] of promises) await holds(memory(fault), files).catch((error) => { assert.ok(error instanceof assert.AssertionError, String(error)); failed.push(says) })
     assert.notDeepEqual(failed, [], 'no promise noticed it')
+    if (apart.includes(fault)) assert.ok(failed.some((says) => says.startsWith('whoever gets in front')), failed.join('\n'))
   })
 }
 

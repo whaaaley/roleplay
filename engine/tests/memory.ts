@@ -5,9 +5,9 @@ import type { World } from './promises.ts'
 
 type Row = Record<string, Value>
 export const faults = [
-  'reads each value by itself', 'hides a wrong value', 'finds a role without its team', 'forgets a role beside another fact',
+  'reads each value by itself', 'reads the facts by themselves', 'hides a wrong value', 'finds a role without its team', 'forgets a role beside another fact',
   'looks first and writes later', 'ignores capital letters', 'compares only what it stores', 'looks only whether the row is the same', 'asks no right to change', 'asks no right to read', 'wants the same fact as before', 'stops at any change', 'ignores who asks',
-  'stores in every row', 'stores the whole row that it read', 'keeps no number', 'keeps a number of a save that stopped', 'writes before it looks',
+  'stores in every row', 'stores another membership too', 'stores only the first field', 'leaves a save half done', 'says changed when it breaks halfway', 'stores the whole row that it read', 'keeps no number', 'keeps another number when a reply is lost', 'keeps a number of a save that stopped', 'writes before it looks',
   'says saved for a number that comes back', 'says changed for a number that comes back', 'says that a lost reply failed', 'throws when a reply is lost', 'says changed when it is away', 'says saved when it is away', 'finds nothing when it is away',
 ] as const
 export type Fault = (typeof faults)[number]
@@ -16,7 +16,6 @@ export const memory = (fault?: Fault): World => {
   const tables = new Map<string, Map<number, Row>>()
   const numbers = new Set<string>()
   const table = (name: string) => tables.get(name) ?? tables.set(name, new Map()).get(name)!
-  const pause = () => new Promise<void>((done) => setImmediate(done))
 
   const facts = (file: File, { table: { fields, facts: all } }: Procedure, me: number, row: Row): number => {
     const holds = all.map(({ of, field, name }) => {
@@ -32,8 +31,9 @@ export const memory = (fault?: Fault): World => {
 
   // What the last read of somebody came to. Only a fault looks at it.
   const before = new Map<number, { facts: number; row: Row }>()
-  const hooks = (breaks?: 'read' | 'save' | 'reply'): Hooks => ({
+  const hooks = (breaks?: 'read' | 'save' | 'reply' | { behind: number }, step = async () => {}): Hooks => ({
     read: async (file, procedure, me, id): Promise<Found> => {
+      await step()
       const none = { there: false, facts: 0, row: [] }
       if (breaks === 'read') {
         if (fault === 'finds nothing when it is away') return none
@@ -44,17 +44,19 @@ export const memory = (fault?: Fault): World => {
       if (row === undefined) return none
       const values: Value[] = []
       for (const field of pick) {
-        if (fault === 'reads each value by itself') await pause()
+        if (fault === 'reads each value by itself') await step()
         const value = table(name).get(id)![fields[field].name]
         if (fault === 'hides a wrong value' && value === '') return none
         values.push(value)
       }
+      if (fault === 'reads the facts by themselves') await step()
       const found = facts(file, procedure, me, table(name).get(id)!)
       before.set(me, { facts: found, row })
       return { there: true, facts: found, row: values }
     },
 
     save: async (file, procedure, me, id, sets, read, request): Promise<number> => {
+      await step()
       const { table: { name, fields, read: reads, edit }, pick } = procedure
       if (breaks === 'save') {
         if (fault === 'says changed when it is away') return CHANGED
@@ -63,12 +65,28 @@ export const memory = (fault?: Fault): World => {
       }
       const row = table(name).get(id)
       const was = before.get(me)
-      const write = () => {
-        const fresh = Object.fromEntries(sets.map(([field, value]) => [fields[field].name, value]))
+      // All parts of a save, one behind the other. Where one breaks, what was there before comes back.
+      const number = () => { if (fault !== 'keeps no number') numbers.add(breaks === 'reply' && fault === 'keeps another number when a reply is lost' ? `${request}!` : request) }
+      const store = ([field, value]: [number, Value]) => {
         for (const [at, one] of table(name)) {
-          if (at === id) table(name).set(at, { ...(fault === 'stores the whole row that it read' ? was!.row : one), ...fresh })
-          else if (fault === 'stores in every row') table(name).set(at, { ...one, ...fresh })
+          if (at === id || fault === 'stores in every row') table(name).set(at, { ...(fault === 'stores the whole row that it read' ? was!.row : one), [fields[field].name]: value })
         }
+      }
+      const write = () => {
+        const undo = [new Map(table(name)), new Set(numbers)] as const
+        const parts = [number, ...(fault === 'stores only the first field' ? sets.slice(0, 1) : sets).map((set) => () => store(set))]
+        for (const [done, part] of parts.entries()) {
+          if (typeof breaks === 'object' && breaks.behind === done) {
+            if (fault !== 'leaves a save half done') {
+              tables.set(name, undo[0])
+              numbers.clear()
+              for (const one of undo[1]) numbers.add(one)
+            }
+            throw new Error('the memory broke')
+          }
+          part()
+        }
+        if (fault === 'stores another membership too') for (const [at, one] of table('TeamMember')) if (one.role === 'reader') table('TeamMember').set(at, { ...one, role: 'editor' })
       }
       if (fault === 'keeps a number of a save that stopped') numbers.add(request)
       if (fault === 'writes before it looks') write()
@@ -88,9 +106,8 @@ export const memory = (fault?: Fault): World => {
       if (!holds) return CHANGED
       if (numbers.has(request) && fault !== 'keeps a number of a save that stopped') return fault === 'says saved for a number that comes back' ? SAVED : fault === 'says changed for a number that comes back' ? CHANGED : UNKNOWN
 
-      if (fault === 'looks first and writes later') await pause()
-      write()
-      if (fault !== 'keeps no number') numbers.add(request)
+      if (fault === 'looks first and writes later') await step()
+      if (fault === 'says changed when it breaks halfway') { try { write() } catch { return CHANGED } } else write()
       if (breaks !== 'reply') return SAVED
       if (fault === 'throws when a reply is lost') throw new Error('the reply got lost')
       return fault === 'says that a lost reply failed' ? CHANGED : UNKNOWN
@@ -100,7 +117,10 @@ export const memory = (fault?: Fault): World => {
   return {
     hooks: hooks(),
     broken: hooks,
-    put: async (name, row) => { await pause(); table(name).set(Number(row.id), { ...row }) },
+    // Behind the number, and behind the first field.
+    halfway: [1, 2].map((behind) => hooks({ behind })),
+    stepped: (step) => hooks(undefined, step),
+    put: async (name, row) => { table(name).set(Number(row.id), { ...row }) },
     drop: async (name, id) => { table(name).delete(id) },
     rows: async (name) => [...table(name).values()].map((row) => ({ ...row })),
     requests: async () => [...numbers],

@@ -9,6 +9,10 @@ export type World = Readonly<{
   hooks: Hooks
   // The same tool on a connection that breaks: at the read, at the save before it is sent, or at the reply to a save that was stored.
   broken: (when: 'read' | 'save' | 'reply') => Hooks
+  // The same tool, breaking once a save has begun: one for each part that it writes by itself, such as the number or a field.
+  halfway: readonly Hooks[]
+  // The same tool, which waits for `step` in front of everything it sends to its database. What the database takes as one counts as one.
+  stepped: (step: () => Promise<void>) => Hooks
   // Puts a row there in one step, in place of the one with its id. Tables and fields are called as in the program.
   put: (table: string, row: Row) => Promise<void>
   drop: (table: string, id: number) => Promise<void>
@@ -17,7 +21,7 @@ export type World = Readonly<{
 }>
 
 // The programs of testdata/engine that the promises are tried with.
-export type Files = Readonly<{ bookmarks: File; drafts: File }>
+export type Files = Readonly<{ bookmarks: File; drafts: File; notes: File }>
 
 const [mia, ana, ben, cleo, dan] = [1, 2, 3, 4, 5]
 const design = 10
@@ -35,6 +39,9 @@ const fill = async ({ put }: World) => {
   await put('TeamMember', member(2, ben, 'reader'))
   await put('Bookmark', old)
   await put('Bookmark', other)
+  await put('Note', note)
+  await put('Note', { ...note, id: 31 })
+  await put('Draft', { id: 41, owner: mia, reviewer: ben, writer: ana, title: 'Old', mark: null, kind: null })
 }
 
 // updateBookmark of testdata/engine/bookmarks, and what it does by name.
@@ -54,7 +61,42 @@ const named = ({ hooks }: World, { bookmarks: file }: Files) => {
   }
 }
 
-const bookmarks = async ({ rows }: World) => (await rows('Bookmark')).sort((a, b) => Number(a.id) - Number(b.id))
+// All that is stored, in one order. What a save may change is then said in full.
+type State = { tables: Record<string, Row[]>; requests: string[] }
+const state = async ({ rows, requests }: World): Promise<State> => {
+  const all = ['Team', 'TeamMember', 'Bookmark', 'Draft', 'Note'].map(async (table) => [table, (await rows(table)).sort((a, b) => Number(a.id) - Number(b.id))])
+  return { tables: Object.fromEntries(await Promise.all(all)), requests: (await requests()).sort() }
+}
+const after = ({ tables, requests }: State, table: string, id: number, sets: Row, request: string): State => ({
+  tables: { ...tables, [table]: tables[table].map((row) => row.id === id ? { ...row, ...sets } : row) },
+  requests: [...requests, request].sort(),
+})
+
+// updateNote sets two fields. Where a save of it breaks, both are stored with the number, or none of it is.
+const note = { id: 30, owner: mia, title: 'Old', body: 'Long' }
+const noted = ({ notes: file }: Files, hooks: Hooks) => {
+  const procedure = file.procedure('updateNote')!
+  const at = (name: string) => procedure.table.fields.findIndex((field) => field.name === name)
+  return {
+    read: () => hooks.read(file, procedure, mia, note.id),
+    save: (found: Found, title: string, body: string, request: string) => hooks.save(file, procedure, mia, note.id, [[at('title'), title], [at('body'), body]], held(procedure, found), request),
+  }
+}
+
+// Lets `change` in front of the one thing with this place that a tool sends. A change that has to wait for the tool goes on when the tool is done.
+const cutsIn = (place: number, change: () => Promise<void>) => {
+  let sent = 0
+  let came: Promise<void> | undefined
+  return {
+    step: async () => {
+      if (sent++ !== place) return
+      came = change()
+      await Promise.race([came, new Promise((done) => setTimeout(done, 200).unref())])
+    },
+    // Whether there was such a place. The change is through after this.
+    done: async () => { await came; return came !== undefined },
+  }
+}
 
 // What happens between a read and its save, and what the save then has to come to.
 type Between = readonly [what: string, me: number, does: (world: World) => Promise<void>]
@@ -133,12 +175,32 @@ export const promises: readonly (readonly [says: string, holds: (world: World, f
     await fill(world)
     const { read, save } = named(world, files)
     for (const [n, title] of ['New', odd, 'x'.repeat(256)].entries()) {
+      const before = await state(world)
       assert.equal(await save(mia, await read(mia), title, `r${n}`), SAVED)
-      assert.deepEqual(await bookmarks(world), [{ ...old, title }, other])
+      assert.deepEqual(await state(world), after(before, 'Bookmark', article, { title }, `r${n}`))
     }
-    assert.deepEqual(await world.rows('Team'), [{ id: design, owner: cleo }])
-    assert.equal((await world.rows('TeamMember')).length, 2)
-    assert.deepEqual((await world.requests()).sort(), ['r0', 'r1', 'r2'])
+  }],
+
+  ['a save stores two fields', async (world, files) => {
+    await fill(world)
+    const { read, save } = noted(files, world.hooks)
+    const before = await state(world)
+    assert.equal(await save(await read(), 'New', '', 'r'), SAVED)
+    assert.deepEqual(await state(world), after(before, 'Note', note.id, { title: 'New', body: '' }, 'r'))
+  }],
+
+  ['a save that breaks halfway stores all of it or nothing', async (world, files) => {
+    await fill(world)
+    assert.notEqual(world.halfway.length, 0)
+    for (const [n, hooks] of world.halfway.entries()) {
+      const { read, save } = noted(files, hooks)
+      const before = await state(world)
+      const came = await save(await read(), `New ${n}`, `Body ${n}`, `r${n}`).catch(() => 'threw')
+      const now = await state(world)
+      const all = after(before, 'Note', note.id, { title: `New ${n}`, body: `Body ${n}` }, `r${n}`)
+      assert.ok(came === 'threw' || came === UNKNOWN, `it said ${came}`)
+      assert.deepEqual(now, came === UNKNOWN && now.requests.includes(`r${n}`) ? all : before)
+    }
   }],
 
   ...stops.map(([what, me, does]) => [`a save stops, and nothing is written: ${what}`, async (world: World, files: Files) => {
@@ -146,10 +208,9 @@ export const promises: readonly (readonly [says: string, holds: (world: World, f
     const { read, save } = named(world, files)
     const found = await read(me)
     await does(world)
-    const before = await bookmarks(world)
+    const before = await state(world)
     assert.equal(await save(me, found, 'New', 'r'), CHANGED)
-    assert.deepEqual(await bookmarks(world), before)
-    assert.deepEqual(await world.requests(), [])
+    assert.deepEqual(await state(world), before)
   }] as const),
 
   ...passes.map(([what, me, does]) => [`a save goes through: ${what}`, async (world: World, files: Files) => {
@@ -157,20 +218,21 @@ export const promises: readonly (readonly [says: string, holds: (world: World, f
     const { read, save } = named(world, files)
     const found = await read(me)
     await does(world)
-    const before = await bookmarks(world)
+    const before = await state(world)
     assert.equal(await save(me, found, 'New', 'r'), SAVED)
-    assert.deepEqual(await bookmarks(world), before.map((row) => row.id === article ? { ...row, title: 'New' } : row))
+    assert.deepEqual(await state(world), after(before, 'Bookmark', article, { title: 'New' }, 'r'))
   }] as const),
 
   ['a save asks for the right to read and the right to change', async (world, files) => {
     await fill(world)
     const { read, save } = named(world, files)
+    const before = await state(world)
     for (const me of [ben, cleo, dan]) assert.equal(await save(me, await read(me), 'New', `r${me}`), CHANGED, `person ${me}`)
-    assert.deepEqual(await bookmarks(world), [old, other])
-    assert.deepEqual(await world.requests(), [])
+    assert.deepEqual(await state(world), before)
   }],
 
   ['a save stops for who may still change the row and no longer read it', async (world, { drafts }) => {
+    await fill(world)
     const draft = { id: 40, owner: mia, reviewer: dan, writer: dan, title: 'Old', mark: null, kind: null }
     const procedure = drafts.procedure('updateDraft')!
     const title = procedure.table.fields.findIndex(({ name }) => name === 'title')
@@ -178,8 +240,9 @@ export const promises: readonly (readonly [says: string, holds: (world: World, f
     await world.put('Draft', draft)
     const found = await world.hooks.read(drafts, procedure, dan, 40)
     await world.put('Draft', { ...draft, reviewer: null })
+    const before = await state(world)
     assert.equal(await save(found, 'r'), CHANGED)
-    assert.equal((await world.rows('Draft'))[0].title, 'Old')
+    assert.deepEqual(await state(world), before)
     await world.put('Draft', draft)
     assert.equal(await save(found, 'r'), SAVED)
   }],
@@ -189,24 +252,63 @@ export const promises: readonly (readonly [says: string, holds: (world: World, f
     const { read, save } = named(world, files)
     for (let n = 0; n < 20; n++) {
       const found = await read(mia)
+      const before = await state(world)
       const titles = [`One ${n}`, `Two ${n}`]
       const came = await Promise.all(titles.map((title) => save(mia, found, title, title)))
       assert.deepEqual([...came].sort(), [SAVED, CHANGED])
-      assert.equal((await bookmarks(world))[0].title, titles[came.indexOf(SAVED)])
+      const title = titles[came.indexOf(SAVED)]
+      assert.deepEqual(await state(world), after(before, 'Bookmark', article, { title }, title))
     }
   }],
+
+  ['whoever gets in front of a part of a read, it is still from one moment', async (world, files) => {
+    const both = [old, { ...old, owner: dan, title: 'B', url: 'B' }]
+    for (let place = 0, more = true; more; place++) {
+      await fill(world)
+      const cut = cutsIn(place, () => world.put('Bookmark', both[1]))
+      const { read, value, who } = named(world, files)
+      const found = await read(mia, article, world.stepped(cut.step))
+      more = await cut.done()
+      assert.notEqual(place + Number(more), 0, 'the tool never waits')
+      assert.deepEqual([value(found, 'url'), who(found)], value(found, 'title') === 'Old' ? [url, ['owner']] : ['B', []], `in front of part ${place + 1}`)
+    }
+  }],
+
+  ...([
+    ['a new title', ({ put }) => put('Bookmark', { ...old, title: 'Theirs' })],
+    ['a role that is lost', ({ put }) => put('TeamMember', member(1, ana, 'reader'))],
+  ] as readonly (readonly [string, (world: World) => Promise<void>])[]).map(([what, change]) => [`whoever gets in front of a part of a save, it looks and stores in one step: ${what}`, async (world: World, files: Files) => {
+    for (let place = 0, more = true; more; place++) {
+      await fill(world)
+      const { read, save } = named(world, files)
+      const found = await read(ana)
+      // What is stored once the change is in, unless it still has to wait for the tool.
+      let then: State | undefined
+      const cut = cutsIn(place, async () => { await change(world); then = await state(world) })
+      const request = `r${place}`
+      const came = await save(ana, found, 'New', request, world.stepped(cut.step))
+      more = await cut.done()
+      assert.notEqual(place + Number(more), 0, 'the tool never waits')
+      const late = then === undefined || then.requests.includes(request)
+      assert.equal(came, late ? SAVED : CHANGED, `in front of part ${place + 1}`)
+      // Nothing of the save may come after the change.
+      if (then !== undefined) assert.deepEqual(await state(world), then)
+    }
+  }] as const),
+
 
   ['a request number saves once', async (world, files) => {
     await fill(world)
     const { read, save } = named(world, files)
     assert.equal(await save(mia, await read(mia), 'New', 'same'), SAVED)
+    const before = await state(world)
     assert.equal(await save(mia, await read(mia), 'Newer', 'same'), UNKNOWN)
-    assert.equal((await bookmarks(world))[0].title, 'New')
+    assert.deepEqual(await state(world), before)
     // Both read `New` and store it again, so nothing but the number can stop the second.
     const found = await read(mia)
     const came = await Promise.all([1, 2, 3].map(() => save(mia, found, 'New', 'twin')))
     assert.deepEqual([...came].sort(), [SAVED, UNKNOWN, UNKNOWN])
-    assert.deepEqual((await world.requests()).sort(), ['same', 'twin'])
+    assert.deepEqual(await state(world), { ...before, requests: ['same', 'twin'] })
   }],
 
   ['a read that breaks throws', async (world, files) => {
@@ -217,16 +319,20 @@ export const promises: readonly (readonly [says: string, holds: (world: World, f
   ['a save that breaks before it is sent writes nothing, and says neither that it saved nor that something changed', async (world, files) => {
     await fill(world)
     const { read, save } = named(world, files)
+    const before = await state(world)
     const came = await save(mia, await read(mia), 'New', 'r', world.broken('save')).catch(() => 'threw')
     assert.ok(came === 'threw' || came === UNKNOWN, `it said ${came}`)
-    assert.deepEqual(await bookmarks(world), [old, other])
-    assert.deepEqual(await world.requests(), [])
+    assert.deepEqual(await state(world), before)
   }],
 
-  ['a save whose reply gets lost is not known', async (world, files) => {
+  ['a save whose reply gets lost is not known, and its number saves no second time', async (world, files) => {
     await fill(world)
     const { read, save } = named(world, files)
+    const before = await state(world)
     assert.equal(await save(mia, await read(mia), 'New', 'r', world.broken('reply')).catch(() => 'threw'), UNKNOWN)
-    assert.equal((await bookmarks(world))[0].title, 'New')
+    const stored = after(before, 'Bookmark', article, { title: 'New' }, 'r')
+    assert.deepEqual(await state(world), stored)
+    assert.equal(await save(mia, await read(mia), 'Newer', 'r'), UNKNOWN)
+    assert.deepEqual(await state(world), stored)
   }],
 ]

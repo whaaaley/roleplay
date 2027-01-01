@@ -12,13 +12,18 @@ export const UNKNOWN = 2
 
 export type Hooks = Readonly<{
   // Promise: what it brings is what is stored, the row and its facts, all of it from one moment.
+  // Without such a row it is `{ there: false, facts: 0, row: [] }`, and the driver answers NotFound. So when it can't look, it throws, and never says that no row is there.
   // It says nothing about a value of a wrong type, or a stranger would learn that the row is there. `held` looks at that, once the engine has let them in.
   read: (file: File, procedure: Procedure, me: number, id: number) => Promise<Found>
-  // Promise: `sets` are the fields to store, and `row` is what was read.
-  // With SAVED they are stored and nothing else is, and at that moment the row still held each value that was read, and who asks could still read those and change these. The right may come from another fact than before. A field that is set and wasn't read isn't compared.
-  // With CHANGED it wasn't so, and nothing is written. With UNKNOWN nobody can tell whether it is stored.
-  // A request number is stored with its save and never saves twice. Coming back, it gives UNKNOWN, or CHANGED where that is true.
-  // When it throws, nothing was written.
+  // `sets` are the fields to store, `row` is what was read, and `request` is the number of the request.
+  // Promise: looking and storing are one step. Either all of it happens, or nothing:
+  // - The look: no save with this number is stored yet, the row still holds each value that was read, and who asks can still read those and change these. The right may come from another fact than before. A field that is set and wasn't read isn't compared.
+  // - What is stored: each field in `sets`, in this one row, and the number. No other field, row, table or number changes.
+  // What it says:
+  // - SAVED: all of it is stored.
+  // - CHANGED: the row or the rights were no longer as the look wants them, and nothing is stored, the number neither.
+  // - UNKNOWN: all of it is stored or nothing is, by this save or by an earlier one with this number, and nobody can tell which. A number that comes back changes nothing and gives this, or CHANGED where that is true.
+  // When it throws, nothing is stored.
   save: (file: File, procedure: Procedure, me: number, id: number, sets: [number, Value][], row: Value[], request: string) => Promise<number>
 }>
 
