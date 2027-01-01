@@ -83,7 +83,7 @@ procedure createLink(id: Bookmark.id, note: ShareLink.note)
   const saved = read Bookmark where { id } pick { owner }
   if (saved == Nothing) return NotFound
 
-  const made = new ShareLink { bookmark: id, owner: me, note, token: newSecret }
+  const made = new ShareLink { bookmark: id, owner: me, note }
   save made
   return made pick { id, note }
 

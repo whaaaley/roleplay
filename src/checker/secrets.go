@@ -34,17 +34,6 @@ func (s *scope) openly(braces *tree.Node, kind func(field string) program.Type) 
 	}
 }
 
-// drawn reads what a new row gets as its secret.
-func (s *scope) drawn(node *tree.Node, field string) program.Value {
-	if s.inside == nil {
-		fail(node, "a secret is drawn by itself here, so a test doesn't name it")
-	}
-	if node.Kind != tree.Name || node.Word != "newSecret" {
-		fail(node, "%s is a secret, and a new row gets a new one: %s: newSecret", field, field)
-	}
-	return program.NewSecret{}
-}
-
 // needs notes who has to ask for this right to be there at all.
 func (s *scope) needs(table *program.Table, verb program.Verb, fields []string) {
 	if !s.open(table, verb, fields, true) {

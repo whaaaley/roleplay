@@ -310,7 +310,7 @@ procedure createLink(id: Bookmark.id)
   const found = read ShareLink where { bookmark: id } pick { url }
   if (found != Nothing) return found pick { url }
 
-  const made = new ShareLink { bookmark: id, owner: me, token: newSecret }
+  const made = new ShareLink { bookmark: id, owner: me }
   save made
   return made pick { url }
 ```

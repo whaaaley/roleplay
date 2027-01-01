@@ -43,8 +43,7 @@ func (s *scope) matching(node *tree.Node, kind func(*tree.Node) program.Type, wh
 			continue
 		}
 		if _, secret := place.(program.Secret); secret && !where {
-			pairs = append(pairs, program.Pair{Name: part.Word, Is: s.drawn(is, part.Word)})
-			continue
+			fail(is, "%s is a secret, which the language makes by itself, so nobody names it", part.Word)
 		}
 		value, given := s.value(is)
 		if !where {
@@ -75,7 +74,7 @@ func (s *scope) fresher(node *tree.Node) (program.Value, program.Type) {
 	for _, field := range table.Fields {
 		known = append(known, field.Name)
 		_, optional := field.Kind.(program.Optional)
-		if _, secret := field.Kind.(program.Secret); secret && s.inside == nil {
+		if _, secret := field.Kind.(program.Secret); secret {
 			pairs = append(pairs, program.Pair{Name: field.Name, Is: program.NewSecret{}})
 		}
 		if !optional && !slices.ContainsFunc(pairs, func(p program.Pair) bool { return p.Name == field.Name }) {

@@ -64,7 +64,7 @@ A program is a file from here on, and `roleplay test` runs its tests. The rows a
 
 - **Needs:** piece 5.
 
-- **Words:** `from`, `take`, `role`, `private`, `secret`, `newSecret`, `holder`.
+- **Words:** `from`, `take`, `role`, `private`, `secret`, `holder`.
 
 - **Shown by:** three small files, for people, teams and bookmarks, cut down from domain.md and teams.md, each with all the tests with rows it needs. With them each rule of [What the compiler insists on](domain.md#what-the-compiler-insists-on) is broken once and refused.
 

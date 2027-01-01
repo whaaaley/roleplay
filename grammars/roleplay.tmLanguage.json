@@ -78,7 +78,7 @@
     },
     "fixed": {
       "name": "constant.language.rp",
-      "match": "\\b(Nothing|true|false|me|now|newSecret|Done|NotFound|Refused|SignedOut|AlreadyDone|Worked|visitor|someone|nobody|again)\\b"
+      "match": "\\b(Nothing|true|false|me|now|Done|NotFound|Refused|SignedOut|AlreadyDone|Worked|visitor|someone|nobody|again)\\b"
     },
     "type": {
       "patterns": [

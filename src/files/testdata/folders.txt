@@ -4323,103 +4323,7 @@ table User
 = notes.rp
 =   line 39
 =     save new Door { owner: me, name: "", label: "", key }
-=                                                     ^ key is a secret, and a new row gets a new one: key: newSecret
-= 0 passed, 1 failed
-# newSecret stands nowhere else
-@ notes
-table Door
-  owner: User
-  name: private text(0 to 50)
-  label: text(0 to 50)
-  key: secret
-  can
-    read(owner, label): owner, holder
-    read(name): owner
-    attach: knock(id)
-    add: owner
-
-table Visit
-  door: partOf Door
-  note: text(0 to 9)
-  can
-    read: door.owner
-    add: knock(door)
-
-role knock(d: Door.id) from Door where { id: d } take holder
-
-procedure seen(key: Door.key)
-  fails: "No."
-  const found = read Door where { key } pick { owner, label }
-  if (found == Nothing) return NotFound
-  const more = newSecret
-  return found pick { label }
-
-procedure own(id: Door.id)
-  fails: "No."
-  const found = read Door where { id } pick { owner, name, label }
-  if (found == Nothing) return NotFound
-  return found pick { name }
-
-procedure leave(key: Door.key)
-  fails: "No."
-  atMost: 2 each hour
-  only: add Visit
-  const found = read Door where { key } pick { id }
-  if (found == Nothing) return NotFound
-  save new Visit { door: found.id, note: "" }
-  return Done
-
-test "Whoever has the key"
-  const mia = new User { name: "Mia" }
-  save mia
-  const ana = new User { name: "Ana" }
-  save ana
-  const door = new Door { owner: mia.id, name: "Hers", label: "Front" }
-  save door
-  const back = new Door { owner: mia.id, name: "Hers", label: "Back" }
-  save back
-  const one = visitor asks seen(door.key)
-  expect one == { label: "Front" }
-  const two = ana asks own(door.id)
-  expect two == NotFound
-  const three = mia asks own(door.id)
-  expect three == { name: "Hers" }
-
-test "A limit counts who has the key"
-  const mia = new User { name: "Mia" }
-  save mia
-  const door = new Door { owner: mia.id, name: "Hers", label: "Front" }
-  save door
-  const back = new Door { owner: mia.id, name: "Hers", label: "Back" }
-  save back
-  const one = visitor asks leave(door.key)
-  expect one == Done
-  expect count Visit where { door: door.id, note: "" } == 1
-  const two = visitor asks leave(door.key)
-  expect two == Done
-  expect count Visit where { door: door.id, note: "" } == 2
-  const three = visitor asks leave(door.key)
-  expect three == Refused "Too often. Try again later."
-  const other = visitor asks leave(back.key)
-  expect other == Done
-  expect count Visit where { door: back.id, note: "" } == 1
-  const hers = mia asks leave(door.key)
-  expect hers == Done
-  expect count Visit where { door: door.id, note: "" } == 3
-@ people
-use memory for read, list, count, save, remove
-use login for knownUser
-
-caller signedIn { knownUser }
-
-table User
-  name: text(1 to 50)
-  can
-    read: signedIn
-= notes.rp
-=   line 25
-=     const more = newSecret
-=                  ^ newSecret stands only behind the secret of a new row
+=                                                     ^ key is a secret, which the language makes by itself, so nobody names it
 = 0 passed, 1 failed
 # A test draws no secret
 @ notes
@@ -4469,7 +4373,7 @@ test "Whoever has the key"
   save mia
   const ana = new User { name: "Ana" }
   save ana
-  const door = new Door { owner: mia.id, name: "Hers", label: "Front", key: newSecret }
+  const door = new Door { owner: mia.id, name: "Hers", label: "Front", key: "abc" }
   save door
   const back = new Door { owner: mia.id, name: "Hers", label: "Back" }
   save back
@@ -4513,8 +4417,8 @@ table User
     read: signedIn
 = notes.rp
 =   line 47
-=     const door = new Door { owner: mia.id, name: "Hers", label: "Front", key: newSecret }
-=                                                                               ^ a secret is drawn by itself here, so a test doesn't name it
+=     const door = new Door { owner: mia.id, name: "Hers", label: "Front", key: "abc" }
+=                                                                               ^ key is a secret, which the language makes by itself, so nobody names it
 = 0 passed, 1 failed
 # A secret stays
 @ notes
@@ -4556,7 +4460,7 @@ procedure leave(key: Door.key)
   only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
-  save found with { key: newSecret }
+  save found with { key: "abc" }
   return Done
 
 test "Whoever has the key"
@@ -4608,7 +4512,7 @@ table User
     read: signedIn
 = notes.rp
 =   line 39
-=     save found with { key: newSecret }
+=     save found with { key: "abc" }
 =                     ^ a row keeps its secret as long as it is there
 = 0 passed, 1 failed
 # Two secrets in a table

@@ -299,7 +299,7 @@ These are no words to the reader, only names that the checker knows. So none of 
 | `boolean` | True or false | TypeScript has it, so it is known | built |
 | `time` | A moment | None found | open |
 | `file` | A stored file | It lives outside the database, so it is no part of all or none. [Backend](backend.md#files) | proposed |
-| `secret` | A text that opens its row | A public link works for somebody without an account. [Backend](backend.md#callers) | built |
+| `secret` | A text that opens its row, drawn by itself for each new row | A public link works for somebody without an account. [Backend](backend.md#callers) | built |
 | `User` | The table of everyone with an account | Every domain uses it. [Domain](domain.md) | built |
 
 ### Values and functions
@@ -309,7 +309,6 @@ These are no words to the reader, only names that the checker knows. So none of 
 | `me` | Who asks | None found | open |
 | `holder` | Whoever sent the secret of a row | They have a right without being signed in. [Backend](backend.md#callers) Its name is still being decided | open |
 | `now` | When the request came in | It is the same everywhere in a request. [Dictionary](dictionary.md#everything-else-outside) | built |
-| `newSecret` | 32 random bytes as text | None found | open |
 | `Nothing` | No value | There is no null, and it has to be ruled out before use. [Dictionary](dictionary.md#values-that-are-always-there) | built |
 | `true`, `false` | Yes and no | TypeScript has it, so it is known | built |
 | `sum`, `first`, `rest`, `length`, `asText` | Work with a list, a text or a number | It belongs to the basics of programming. [Dictionary](dictionary.md#numbers-texts-and-lists) | built |

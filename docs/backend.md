@@ -88,7 +88,7 @@ procedure updateNote(id: Note.id, newTitle: Note.title, newBody: Note.body)
 - `==` and `!=` bind tighter than `&&` and `||`. Mixing those two needs parentheses. `!` stands before parentheses, a check or `every`, as in `!(…)` and `!every (…)`. Comparisons can't be chained: `a == b == c` doesn't compile. A single `=` only gives something its value, behind `const` and, in tests, behind `given`. It never compares.
 - A comment starts with `//`.
 
-There is no throw, no null, no any type, no class, no import of code in another language, no time or chance except `now` and `newSecret`, and no way to reach a database directly. What one file uses from another stands on top of it, as `from teams take { Team }`. [domain.md](domain.md) has the rules for that.
+There is no throw, no null, no any type, no class, no import of code in another language, no time except `now`, no chance except in the secret of a new row, and no way to reach a database directly. What one file uses from another stands on top of it, as `from teams take { Team }`. [domain.md](domain.md) has the rules for that.
 
 ## Types
 

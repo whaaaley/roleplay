@@ -116,10 +116,9 @@ Each contract says what the proofs may rely on. Each plug is tested against it.
 | `call` | Asks another Worker's procedure, as the same caller. Only one that writes nothing and calls nobody. |
 | `address` | An address for a stored file that works for a short time. Made before the write. |
 | `copyFiles` | Copies files before the write and gives the copies. A copy that no row names a day after it was made is deleted. |
-| `newSecret` | 32 random bytes as text. Stands only behind the secret of a new row. |
 | `now` | When the request came in. |
 
-`now` is the same everywhere in a request. `newSecret` and the id of a new row are drawn for each place in the program, and in a `for` for each item. If the procedure has to start again, the ids stay the same and the secrets are drawn anew.
+`now` is the same everywhere in a request. The secret and the id of a new row are drawn for each place in the program, and in a `for` for each item. If the procedure has to start again, the ids stay the same and the secrets are drawn anew.
 
 A list of ids that comes in as a parameter is counted first and then holds each only once. Doubles are dropped.
 
@@ -136,7 +135,7 @@ A list of ids that comes in as a parameter is counted first and then holds each 
 | `partOf` | Points to a row and is removed with it. |
 | `unique` | No two rows have the same in these fields together. |
 | `private` | It can't be logged or sent in a message, and only goes out where a return names it. Sticks to what is made from it. |
-| `secret` | A text no other row has, and that is never given to anyone. Whoever sends it is a `holder` of the row and can read the row by it. Doesn't count as a `unique` for saveOnce. A table has one at most, and a row keeps its own. |
+| `secret` | 32 random bytes as text, drawn by itself for each new row, so nobody names it. A text no other row has, and that is never given to anyone. Whoever sends it is a `holder` of the row and can read the row by it. Doesn't count as a `unique` for saveOnce. A table has one at most, and a row keeps its own. |
 
 ### What a text is
 

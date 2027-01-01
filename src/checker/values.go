@@ -56,9 +56,6 @@ func (s *scope) once(node *tree.Node) (program.Value, program.Type) {
 			s.used(s.tables["User"])
 			return program.Me{}, program.Points{To: s.tables["User"]}
 		}
-		if node.Word == "newSecret" {
-			fail(node, "newSecret stands only behind the secret of a new row")
-		}
 		if node.Word == "again" {
 			return s.again(node)
 		}

@@ -20,7 +20,7 @@ function largest(numbers: number(0 to 100)[0 to 50]) gives number(0 to 100)
   return other
 ```
 
-In a function one can use its parameters, `const`, `if`, `return`, fixed values, the values of an `enum`, other functions, and the words of this page. Not `now`, `me`, `newSecret`, nor anything of the layer. Who needs the time in it hands it over: `isOld(found.madeAt, now)`.
+In a function one can use its parameters, `const`, `if`, `return`, fixed values, the values of an `enum`, other functions, and the words of this page. Not `now`, `me`, nor anything of the layer. Who needs the time in it hands it over: `isOld(found.madeAt, now)`.
 
 ## Private values and secrets
 
