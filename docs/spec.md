@@ -31,7 +31,7 @@ A reason is never made up afterwards. Where none was written down, the line says
 | A name or word has no space in it | What belongs together is seen together, also without colors | built |
 | What compares or combines is a symbol | A condition can be read without colors. [Dictionary](dictionary.md#symbols) | built |
 | Blocks go by indentation | Braces hold names only, so a block and a set of fields can't be mixed up | built |
-| A tab doesn't compile | None found | open |
+| A tab doesn't compile, but for one inside a text in quotes | None found | open |
 | Curly braces hold names and fields, and never a step | `where` in parentheses would look like a function call | built |
 | A line that begins with a word and a colon describes, and never does anything | The form of a line tells what kind it is, to a person and to the reader | built |
 | Two or more promises under `only:` stand one on each line | The same program always looks the same. [Backend](backend.md#promises-and-steps) | built |
@@ -72,7 +72,8 @@ A reason is never made up afterwards. Where none was written down, the line says
 | --- | --- | --- |
 | Rights stand on the table and nowhere else | Nothing is repeated in each procedure, and none can forget it. [README](../README.md#background) | built |
 | What no right allows, nobody may do | In most languages each place that reads or writes has to remember the rules, and one that forgets lets somebody in. [README](../README.md#background) | built |
-| For a row that the caller may not see, `read` gives `Nothing`, `list` leaves it out and `count` doesn't count it | A procedure can't tell it from a row that isn't there, so it can't give it away. [Backend](backend.md#which-fields) | built |
+| For a row that the caller may not read, `read` gives `Nothing`, `list` leaves it out and `count` doesn't count it | A procedure can't tell it from a row that isn't there, so it can't give it away. [Backend](backend.md#which-fields) | built |
+| When only a row opened inside another can't be read, that part is `Nothing` and the row around it stays | The opened row is asked for by itself. [Backend](backend.md#rows-opened-and-pages) | built |
 | `attach` is a right of its own | Whoever can point a share at a bookmark can give it away. [Backend](backend.md#the-rights) | built |
 | A right can name the value a field may get | Else whoever may turn an editor into a reader could do the opposite too. [Backend](backend.md#which-value) | built |
 | A right can't say from which value | None found | open |
@@ -115,7 +116,10 @@ A reason is never made up afterwards. Where none was written down, the line says
 | A request has a number that comes again when it is tried again | Trying again is safe, and nothing is written twice. [Backend](backend.md#the-request-number) | built |
 | `atMost` counts the requests of one person to one procedure that were stored in the last minute, hour or day | Their numbers are stored with the writes anyway, so nothing new is kept. [Backend](backend.md#what-counts) | built |
 | A request counts once it is stored, also when its `saveOnce` found the row there | The write went through, whatever it changed. [Backend](backend.md#what-counts) | built |
+| Somebody signed in counts as that user, also when they bring a secret | It is the same person, however they came in. [Backend](backend.md#who-it-counts-and-while-two-versions-run) | built |
 | Somebody without an account counts by the row their secret opens | Nothing else tells them from anybody else. [Backend](backend.md#who-it-counts-and-while-two-versions-run) | built |
+| A procedure with `atMost` doesn't compile when it lets somebody write who has neither an account nor a secret | They can't be told from anybody else. [Backend](backend.md#who-it-counts-and-while-two-versions-run) | built |
+| Nor when somebody without an account could bring two secrets | Nothing says which of the two rows would count. [Backend](backend.md#who-it-counts-and-while-two-versions-run) | built |
 | `atMost` is not for reading | That is up to a check such as `tokenLimit`. [Backend](backend.md#going-back-and-several-procedures) | built |
 | A note tells the screens that something changed, and never what | Each asks again with the rights of that moment. [Backend](backend.md#screens-hear-of-changes) | proposed |
 | A stream is its procedure, run again | It can't show what the procedure wouldn't give. [Backend](backend.md#who-gets-it) | proposed |
@@ -141,11 +145,13 @@ A reason is never made up afterwards. Where none was written down, the line says
 | A test is written in the words of a procedure | Two languages would be one too many. [Tests](tests.md#how-they-are-used) | built |
 | A change that no `expect` notices makes a test fail | A surprise can't slip through. [Tests](tests.md#what-isnt-looked-at-cant-change) | built |
 | Each name in a line under `can` that a procedure uses needs a test where it says yes | A proof can't show that the rules are the ones we meant. [Tests](tests.md#what-is-needed) | built |
-| Each place that asks for a right needs a test where nobody says yes, for the row as it was and as it will be | Each of the two can go wrong by itself. [Tests](tests.md#what-is-needed) | built |
+| Each question a place asks for a right needs a test where nobody says yes | A proof can't show that the rules are the ones we meant. [Tests](tests.md#what-is-needed) | built |
+| Changing a field asks two of them, about the row as it was and as it will be | An owner who gives the row away is a no to the second, and a stranger to the first. [Tests](tests.md#what-is-needed) | built |
 | A case that can't happen needs no test, and a person lists those the checker can't see | No test could ever reach it. [Tests](tests.md#what-cant-happen) | built |
 | The clock stands still, and ids are counted | The test comes out the same on each run. [Tests](tests.md#time-and-tools) | built |
 | A test about every case is tried with 500 made-up ones, and proven from the same lines where the proof can do it yet | Nobody writes the same thing twice, or a proof beside the program. [Proof](proof.md#tests-about-every-case-proven) | built |
-| One that isn't proven says so | Having tried it is not the same. [Tests](tests.md#what-the-compiler-says) | built |
+| `roleplay test` says only how many cases were tried, and `scripts/proven` says which tests are proven | Having tried it is not the same. [Tests](tests.md#what-the-compiler-says) | built |
+| A test counts as proven when Lean proves it and the made-up cases reach each `expect` | One that never looks at anything is always true. [Tests](tests.md#what-the-compiler-says) | built |
 | An `if` in a test with its own rows has to hold | Nothing below it is left out without a word. [Tests](tests.md#what-a-test-may-do-that-a-procedure-cant) | built |
 | `always` is about one row | Two requests at once could break a rule about several. [Tests](tests.md#what-always-can-say) | built |
 
@@ -283,7 +289,7 @@ These are no words to the reader, only names that the checker knows. So none of 
 | `who` | Who may ask a procedure that touches no table | It has no table whose rights it could follow. [Backend](backend.md#callers) | built |
 | `fails` | What a person reads when a tool fails | A tool can fail in each procedure, and a person has to be told. [Backend](backend.md#what-a-program-means) | built |
 | `only` | All that a procedure may write | A type can't say it. [Backend](backend.md#what-can-be-worked-out) | built |
-| `atMost` | How many requests of one person to this procedure may be stored in a stretch of time | Nothing said how often somebody may do something | built |
+| `atMost` | How many requests of one person to this procedure may be stored in a stretch of time | Their numbers are stored with the writes anyway, as [said above](#requests-and-what-screens-hear). [Backend](backend.md#what-counts) | built |
 | `minute`, `hour`, `day` | The stretch of time behind `atMost` | None found | open |
 | `reads` | The tables a query looks at | The language can't look inside, and screens have to hear of a change. [Backend](backend.md#screens-hear-of-changes) | proposed |
 | `loses` | Each old field that might not be kept whole | Whoever reads a change looks there first. [Migrations](migrations.md#what-can-be-lost) | open |
@@ -324,7 +330,7 @@ These are no words to the reader, only names that the checker knows. So none of 
 | --- | --- | --- | --- |
 | `rows` | What a list found | It stands beside `next`, since a list has a limit and there can be more. [Backend](backend.md#rows-opened-and-pages) | built |
 | `next` | The place behind the last of these rows, or nothing at the end | It says whether there is more, and from where to go on. [Dictionary](dictionary.md#the-layer) | built |
-| `after` | What the caller sends to get the rows behind a `next` | Each list takes it, so no procedure has to name it. [Backend](backend.md#rows-opened-and-pages) | built |
+| `after` | What the caller sends to get the rows behind a `next` | Each procedure that returns a list in pages takes it by itself, so none has to name it. [Backend](backend.md#rows-opened-and-pages) | built |
 | `steps` | How many times its limit a stream gives | All that a screen shows comes from one answer. [Backend](backend.md#older-rows) | proposed |
 | `Done` | It worked, and nothing is given back | A procedure always gives an answer. [Backend](backend.md#what-a-program-means) | built |
 | `NotFound` | It isn't there, or the caller may not see it | The caller can't tell which. [Dictionary](dictionary.md#answers) | built |
