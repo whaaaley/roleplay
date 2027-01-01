@@ -32,6 +32,7 @@ procedure try()
   const page = list Note limit 9 pick { title, hidden }
   const few = page.rows where { hidden: true } pick { title }
   const all = { few, many: length(few) }
+  const box = { inner: { title: "A", many: length(few) }, open: 1 }
   RETURN
 
 test "It works"
@@ -43,15 +44,25 @@ test "It works"
   expect answer == Worked
 `
 	for gives, why := range map[string]string{
-		"return { few }":                                         "",
-		"return { many: length(few) }":                           "",
-		"return { more: all.few }":                               "",
-		"return all pick { few, many }":                          "",
-		"return { all: all pick { few } }":                       "",
-		"return all":                                             "few in this is private, so the return has to name it, such as pick { few }",
-		"return { all }":                                         "few in this is private, so the return has to name it, such as pick { few }",
-		"return all with { few: [] }":                            "many in this is private, so the return has to name it, such as pick { many }",
-		"return { rows: page.rows pick { title }, more: [all] }": "few in this is private, so the return has to name it, such as pick { few }",
+		"return { few }":                                                        "",
+		"return { many: length(few) }":                                          "",
+		"return { more: all.few }":                                              "",
+		"return all pick { few, many }":                                         "",
+		"return { all: all pick { few } }":                                      "",
+		"return box pick { open }":                                              "",
+		"return box pick { inner { title } }":                                   "",
+		"return box pick { inner { title, many } }":                             "",
+		"const part = box pick { inner { title } }\n  return part":              "",
+		"const part = box pick { inner { title } }\n  return { part }":          "",
+		"const part = box pick { inner { title, many } }\n  return part":        "inner in this is private, so the return has to name it, such as pick { inner }",
+		"return box pick { inner }":                                             "many in inner is private, so the return has to name it, such as inner { many }",
+		"return { box: box pick { inner } }":                                    "many in inner is private, so the return has to name it, such as inner { many }",
+		"return { rows: page.rows pick { title }, more: [box] pick { inner } }": "many in inner is private, so the return has to name it, such as inner { many }",
+		"return { inner: box.inner }":                                           "many in this is private, so the return has to name it, such as pick { many }",
+		"return all":                                                            "few in this is private, so the return has to name it, such as pick { few }",
+		"return { all }":                                                        "few in this is private, so the return has to name it, such as pick { few }",
+		"return all with { few: [] }":                                           "many in this is private, so the return has to name it, such as pick { many }",
+		"return { rows: page.rows pick { title }, more: [all] }":                "few in this is private, so the return has to name it, such as pick { few }",
 	} {
 		t.Run(gives, func(t *testing.T) {
 			_, _, mistake := check([]string{"x.roleplay"}, []string{strings.Replace(program, "RETURN", gives, 1)})

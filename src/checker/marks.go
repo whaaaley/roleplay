@@ -54,6 +54,27 @@ func (m *mark) set(name string, is mark) {
 	m.fields[name] = is
 }
 
+// only is the mark of what a pick leaves. Without braces it leaves all.
+func (m mark) only(braces *tree.Node) mark {
+	if braces == nil {
+		return m
+	}
+	made := mark{all: m.all, which: m.which}
+	for _, part := range braces.Parts {
+		one, inside := naming(part)
+		made.set(one.Word, m.fields[one.Word].only(inside))
+	}
+	return made
+}
+
+// naming gives the name of a field in a pick, and the braces with what is picked of it, or nil.
+func naming(part *tree.Node) (name, braces *tree.Node) {
+	if part.Kind == tree.Brackets && part.Of != nil {
+		return part.Of, part
+	}
+	return part, nil
+}
+
 // flat is the mark of something worked out from a value with this one.
 func (m mark) flat() mark { return mark{all: m.any()} }
 
@@ -197,7 +218,8 @@ func (s *scope) behind(node *tree.Node, kind program.Type) mark {
 			if row, rows := of.(program.Row); rows && !before.all {
 				made.set(name, stored(row.Of, name, set.Kinds[i]))
 			} else {
-				made.set(name, before.field(name))
+				one, inside := naming(node.Parts[0].Parts[i])
+				made.set(one.Word, before.field(one.Word).only(inside))
 			}
 		}
 		return made
@@ -273,10 +295,25 @@ func (s *scope) discreetly(fields *tree.Node, table *program.Table) {
 	}
 }
 
+// named refuses a pick in a return that takes a field as a whole, though something further in is private.
+func named(braces *tree.Node, is mark) {
+	for _, part := range braces.Parts {
+		one, inside := naming(part)
+		if inside != nil {
+			named(inside, is.field(one.Word))
+			continue
+		}
+		for _, name := range slices.Sorted(maps.Keys(is.field(one.Word).fields)) {
+			fail(part, "%s in %s is private, so the return has to name it, such as %s { %s }", name, one.Word, one.Word, name)
+		}
+	}
+}
+
 // discreet refuses a return that gives something private out without naming it.
 func (s *scope) discreet(node *tree.Node) {
 	node = bare(node)
 	if node.Kind == tree.Phrase && node.Word == "pick" {
+		named(node.Parts[0], s.marks[node])
 		return
 	}
 	if node.Kind == tree.Brackets && node.Word == "{" && node.Of == nil {
