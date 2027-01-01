@@ -1,27 +1,6 @@
-// The two hooks. They fetch and store for any table of a program, and decide nothing.
-// Each one has a promise. The proof in ../proofs rests on them, and ../tests holds them to it.
-// When a hook throws, nothing was written.
-import type { Column, Fact, File, Procedure, Table } from './file.ts'
-
-export type Value = string | number | null
-// What was read, one value for each field behind `pick`, just as the database gave it. Each bit of `facts` is one fact of the table.
-export type Found = { there: boolean; facts: number; row: Value[] }
-
-// JavaScript can't tell some whole numbers apart from 2^53 on, so no id may be that large.
-export const exact = (id: unknown): number => {
-  if (!Number.isSafeInteger(id) || Number(id) < 0) throw new RangeError('an id is out of range')
-  return Number(id)
-}
-
-// A value has the type that its field or input says, and a text keeps to its limits, counted in characters.
-export const typed = ({ name, kind }: Column, value: unknown): Value => {
-  if (value === null && kind.optional) return null
-  if (kind.of === 'row') return exact(value)
-  if (typeof value !== 'string') throw new TypeError(`${name} is no text`)
-  const long = [...value].length
-  if (long < kind.low || long > kind.high) throw new RangeError(`${name} is too short or too long`)
-  return value
-}
+// The hooks to D1. They keep the promises of interface.ts for any table of a program.
+import type { Fact, File, Procedure, Table } from './file.ts'
+import { CHANGED, type Found, type Hooks, SAVED, UNKNOWN, type Value } from './interface.ts'
 
 // A name from the file stands in SQL only in quotes.
 const quoted = (name: string): string => `"${name.replaceAll('"', '""')}"`
@@ -53,20 +32,12 @@ const seen = (file: File, { table, pick }: Procedure): string => {
   return `SELECT ${[...fields, `${joined(facts, '|')} AS facts`].join(', ')} FROM ${called(table.name)} r WHERE r.id = ?2 AND ?1 = ?1`
 }
 
-// Promise: what it brings is what is stored, all of it from one moment.
-// Nothing is said here about a value of a wrong type, or a stranger would learn that the row is there. `held` looks at that, once the engine has let them in.
-export const read = async (db: D1Database, file: File, procedure: Procedure, me: number, id: number): Promise<Found> => {
+// One statement, so all of it is from one moment.
+const read = async (db: D1Database, file: File, procedure: Procedure, me: number, id: number): Promise<Found> => {
   const row = await db.prepare(seen(file, procedure)).bind(me, id).first<Record<string, Value>>()
   if (row === null) return { there: false, facts: 0, row: [] }
   return { there: true, facts: Number(row.facts), row: procedure.pick.map((_, i) => row[`f${i}`]) }
 }
-
-// What was read, each value of the type that its field says.
-export const held = ({ table, pick }: Procedure, { row }: Found): Value[] => pick.map((field, i) => typed(table.fields[field], row[i]))
-
-export const SAVED = 0
-export const CHANGED = 1
-export const UNKNOWN = 2
 
 // The table of the requests, just like this. Without `NOT NULL` a write would go through that had to stop, and without the key a request could write twice.
 export const REQUEST = 'CREATE TABLE request (number TEXT PRIMARY KEY NOT NULL, holds INTEGER NOT NULL)'
@@ -79,11 +50,10 @@ const LOOK = `SELECT CASE WHEN (SELECT COUNT(*) FROM sqlite_master WHERE type = 
   AND NOT EXISTS (SELECT 1 FROM sqlite_master t, pragma_table_xinfo(t.name) c WHERE t.type = 'table' AND c.hidden <> 0)
   THEN 1 ELSE json('no') END`
 
-// Promise: with SAVED these fields are stored, and at that moment the row still held each value that was read, and who asks could still read them and change these fields. With CHANGED it wasn't so, and nothing is written. With UNKNOWN nobody can tell whether it is stored.
 // The second statement looks once more at the row. If something changed, it puts NULL into a column that takes none, and D1 undoes the whole batch.
 // The rights are asked again, and may hold for another reason than before. Each value behind `pick` is compared by itself, also one that is about to go. A field that is set and wasn't read isn't compared: who may change it can do so without having seen it. A column may take `a` and `A` for the same, and this doesn't.
 // `OR ABORT` stands above what a table says for a broken rule, such as to throw the other row out.
-export const save = async (db: D1Database, file: File, procedure: Procedure, me: number, id: number, sets: [number, Value][], row: Value[], request: string): Promise<number> => {
+const save = async (db: D1Database, file: File, procedure: Procedure, me: number, id: number, sets: [number, Value][], row: Value[], request: string): Promise<number> => {
   const { table, pick } = procedure
   const same = pick.map((_, i) => `f${i} COLLATE BINARY IS ?${i + 4}`)
   // One fact is enough for each right, and a right without any is nobody's.
@@ -104,3 +74,8 @@ export const save = async (db: D1Database, file: File, procedure: Procedure, me:
     return String(error).includes('NOT NULL constraint failed: request.holds') ? CHANGED : UNKNOWN
   }
 }
+
+export const d1 = (db: D1Database): Hooks => ({
+  read: (...given) => read(db, ...given),
+  save: (...given) => save(db, ...given),
+})

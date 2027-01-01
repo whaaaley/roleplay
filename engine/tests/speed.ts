@@ -47,6 +47,6 @@ const found = { there: true, facts: 1, row: [20, 'Old', 'https://a.example'] }
 const hooks = { read: async () => found, save: async () => 0 }
 const facts = { there: true, owner: 1, teamOwner: 9, role: 0, url: 'https://a.example', row: null }
 const trialHooks = { readBookmark: async () => facts, saveTitle: async () => 0 }
-const inEngineAll = await wholeMiddle(() => ask(app, hooks, db, 'updateBookmark', 1, { id: 20, newTitle: 'New' }, 'r'))
+const inEngineAll = await wholeMiddle(() => ask(app, hooks, 'updateBookmark', 1, { id: 20, newTitle: 'New' }, 'r'))
 const byHandAll = await wholeMiddle(() => updateBookmark(trial as never, trialHooks, db, 1, 20, 'New', 'r'))
 console.log(`one request without a database: ${inEngineAll} µs with the engine, ${byHandAll} µs by hand`)

@@ -1,12 +1,17 @@
-// Runs three programs in the engine, in Cloudflare's own runtime on this computer, with its local D1, and holds the hooks to their promises.
+// Runs four programs in the engine, in Cloudflare's own runtime on this computer, with its local D1, and holds each tool to the promises of the hooks.
 // Miniflare comes from the project that MINIFLARE_FROM names. Ends with 0 when all hold.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire, stripTypeScriptTypes } from 'node:module'
 import { after, before, beforeEach, test } from 'node:test'
-import { read, save } from '../hooks/database.ts'
+import { d1 } from '../hooks/database.ts'
+import { readFile } from '../hooks/file.ts'
 import { ask as askApp, start as startApp } from '../hooks/drive.ts'
+import type { Value } from '../hooks/interface.ts'
+import { broken } from './broken.ts'
+import { faults, memory } from './memory.ts'
+import { promises, type World } from './promises.ts'
 
 const here = (path: string) => new URL(path, import.meta.url)
 const from = process.env.MINIFLARE_FROM
@@ -17,8 +22,10 @@ const script = (path: string) => ({ type: 'ESModule', path, contents: stripTypeS
 const mf = new Miniflare(convertV4MiniflareOptions({
   modules: [
     script('tests/worker.ts'),
+    script('tests/broken.ts'),
     script('hooks/drive.ts'),
     script('hooks/database.ts'),
+    script('hooks/interface.ts'),
     script('hooks/file.ts'),
     { type: 'CompiledWasm', path: 'tests/engine.wasm', contents: readFileSync(here('../build/engine.wasm')) },
     { type: 'Data', path: 'tests/bookmarks.program', contents: readFileSync(here('../build/bookmarks.program')) },
@@ -232,6 +239,33 @@ test('fifty requests at once each get their own answer', async () => {
   })
 })
 
+// The promises of the interface, held by D1 and by the rows in memory. A tool with a fault has to fail at least one.
+const program = (name: string) => readFile(new Uint8Array(readFileSync(here(`../build/${name}.program`))).buffer)
+const files = { bookmarks: program('bookmarks'), drafts: program('drafts') }
+const called = (table: string) => table.charAt(0).toLowerCase() + table.slice(1)
+const inD1 = async (): Promise<World> => {
+  await run('DELETE FROM bookmark; DELETE FROM teamMember; DELETE FROM team; DELETE FROM draft; DELETE FROM request')
+  return {
+    hooks: d1(db),
+    broken: (when) => d1(broken(db, when)),
+    put: async (table, row) => { await db.prepare(`INSERT OR REPLACE INTO ${called(table)} (${Object.keys(row).join(', ')}) VALUES (${Object.keys(row).map(() => '?').join(', ')})`).bind(...Object.values(row)).run() },
+    drop: async (table, id) => { await db.prepare(`DELETE FROM ${called(table)} WHERE id = ?`).bind(id).run() },
+    rows: async (table) => (await db.prepare(`SELECT * FROM ${called(table)}`).all<Record<string, Value>>()).results.map((row) => ({ ...row })),
+    requests,
+  }
+}
+for (const [says, holds] of promises) {
+  test(`D1: ${says}`, async () => holds(await inD1(), files))
+  test(`in memory: ${says}`, () => holds(memory(), files))
+}
+for (const fault of faults) {
+  test(`a tool is noticed that ${fault}`, async () => {
+    const failed: string[] = []
+    for (const [says, holds] of promises) await holds(memory(fault), files).catch((error) => { assert.ok(error instanceof assert.AssertionError, String(error)); failed.push(says) })
+    assert.notDeepEqual(failed, [], 'no promise noticed it')
+  })
+}
+
 // What follows is about updateNote, a program with two fields to save, in the same engine.
 const note = 30
 const noteRow = () => db.prepare('SELECT * FROM note').first()
@@ -294,8 +328,8 @@ test('what is changed in the file after the start changes nothing in the engine'
   const bytes = new Uint8Array(readFileSync(here('../build/bookmarks.program'))).buffer
   const app = startApp(new WebAssembly.Module(readFileSync(here('../build/engine.wasm'))), bytes)
   const sets: unknown[] = []
-  const hooks = { read: async () => ({ there: true, facts: 1, row: [article, 'Old', 'https://a.example'] }), save: async (...given: unknown[]) => { sets.push(given[5]); return saved } }
-  const asks = () => askApp(app, hooks, {} as D1Database, 'updateBookmark', mia, { id: article, newTitle: 'New' }, 'r')
+  const hooks = { read: async () => ({ there: true, facts: 1, row: [article, 'Old', 'https://a.example'] }), save: async (...given: unknown[]) => { sets.push(given[4]); return saved } }
+  const asks = () => askApp(app, hooks, 'updateBookmark', mia, { id: article, newTitle: 'New' }, 'r')
   const first = await asks()
   new Uint32Array(bytes).fill(0)
   const procedure = app.file.procedure('updateBookmark')!
@@ -524,7 +558,7 @@ test('a procedure with a long text in it is read, and a file that is too large i
   const app = startApp(module, longer(most))
   assert.equal(app.file.procedure('updateDraft')?.fails, '\u{1F600}'.repeat(most))
   const hooks = { read: async () => ({ there: true, facts: 1, row: ['Old', null] }), save: async () => saved }
-  assert.deepEqual(await askApp(app, hooks, {} as D1Database, 'readDraft', mia, { id: draft }, 'r'), { kind: 'Worked', fields: { reviewer: null, title: 'Old' } })
+  assert.deepEqual(await askApp(app, hooks, 'readDraft', mia, { id: draft }, 'r'), { kind: 'Worked', fields: { reviewer: null, title: 'Old' } })
   assert.throws(() => startApp(module, longer(most + 1)), RangeError)
 })
 
@@ -593,7 +627,7 @@ ${cases.map((missing) => `test "Without team ${missing}"
   try {
     for (const missing of cases) {
       await run(`DELETE FROM ${name}; INSERT INTO ${name} (id, owner, ${all.flatMap(({ text, team }) => [team, text]).join(', ')}) VALUES (1, ${mia}, ${all.map((_, i) => `${i === missing ? 12 : design}, 'Old'`).join(', ')})`)
-      const answer = await askApp(app, { read, save }, db, 'widen', ana, { id: 1, one: 'New' }, `${table} ${missing}`)
+      const answer = await askApp(app, d1(db), 'widen', ana, { id: 1, one: 'New' }, `${table} ${missing}`)
       assert.deepEqual(answer, missing < 0 ? { kind: 'Worked', fields: values('Old') } : missing < half ? { kind: 'NotFound' } : refused, `without team ${missing}`)
       const teams = Object.fromEntries(all.map(({ team }, i) => [team, i === missing ? 12 : design]))
       const { results } = await db.prepare(`SELECT * FROM ${name}`).all()

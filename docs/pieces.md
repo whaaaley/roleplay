@@ -99,6 +99,7 @@ From here on there is the [engine](structure.md#the-engine): one WebAssembly fil
 ### Piece 11: the glue, for one procedure
 
 - **Needs:** piece 9.
+- **First, in this repository:** the interface of the hooks. It names no database, and the engine's driver knows only it. Each of its promises has a test that takes any tool, and the hooks to D1, which exist already, pass them all. Then they move to the repository of the glue.
 - **New:** in the repository of the glue, Drizzle on D1, tRPC, Zod and Better Auth behind the interface for tools. Each promise used so far gets its tests.
 - **Shown by:** somebody registers, signs in and changes the title of a bookmark by a request, in Cloudflare's runtime on this computer.
 

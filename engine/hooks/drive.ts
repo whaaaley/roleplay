@@ -1,7 +1,7 @@
 // Carries what the engine asks for to the hooks, and their answers back. It knows no program: all it needs stands in the file.
 // It decides one thing by itself: when a hook throws, nothing was written, and the answer is Failed.
-import { exact, held, read, save, typed, type Value } from './database.ts'
 import { type File, type Procedure, readFile } from './file.ts'
+import { exact, held, type Hooks, typed, type Value } from './interface.ts'
 
 type Calls = {
   begin: (me: bigint) => number
@@ -10,7 +10,6 @@ type Calls = {
 }
 
 export type Engine = Readonly<{ engine: Readonly<Calls>; file: File }>
-export type Hooks = { read: typeof read; save: typeof save }
 export type Answer = { kind: 'SignedOut' | 'NotFound' | 'NotKnown' } | { kind: 'Refused' | 'Failed'; says: string } | { kind: 'Worked'; fields: Record<string, Value> }
 
 const PAGE = 65536
@@ -33,10 +32,10 @@ const fields = (file: File, { table, pick }: Procedure, at: number, row: Value[]
   fields: Object.fromEntries(file.list(at, 2).all.map(([field, from]) => [table.fields[field].name, from === 0 ? row[pick.indexOf(field)] : inputs[from - 1]])),
 })
 
-const drive = async ({ engine, file }: Engine, hooks: Hooks, db: D1Database, procedure: Procedure, me: number, inputs: Value[], request: string): Promise<Answer> => {
+const drive = async ({ engine, file }: Engine, hooks: Hooks, procedure: Procedure, me: number, inputs: Value[], request: string): Promise<Answer> => {
   const id = Number(inputs[procedure.id])
   for (let tries = 1; ; tries++) {
-    const found = await hooks.read(db, file, procedure, me, id)
+    const found = await hooks.read(file, procedure, me, id)
     const [code, at] = engine.found(procedure.code, Number(found.there), found.facts)
     if (code === 0) return { kind: 'NotFound' }
     if (code === 1) return { kind: 'Refused', says: REFUSED }
@@ -45,7 +44,7 @@ const drive = async ({ engine, file }: Engine, hooks: Hooks, db: D1Database, pro
     if (code === 3) return fields(file, procedure, at, row, inputs)
 
     const { all, end } = file.list(at, 3)
-    const next = engine.saved(await hooks.save(db, file, procedure, me, id, all.map(([, field, input]) => [field, inputs[input]]), row, request), tries)
+    const next = engine.saved(await hooks.save(file, procedure, me, id, all.map(([, field, input]) => [field, inputs[input]]), row, request), tries)
     if (next === 2) return { kind: 'Failed', says: procedure.fails }
     if (next === 3) return { kind: 'NotKnown' }
     // The answer stands behind the save: 3 and its list, or 0 for NotFound.
@@ -54,7 +53,7 @@ const drive = async ({ engine, file }: Engine, hooks: Hooks, db: D1Database, pro
 }
 
 // `me` is 0 for a visitor.
-export const ask = async (app: Engine, hooks: Hooks, db: D1Database, name: string, me: number, given: Record<string, unknown>, request: unknown): Promise<Answer> => {
+export const ask = async (app: Engine, hooks: Hooks, name: string, me: number, given: Record<string, unknown>, request: unknown): Promise<Answer> => {
   const procedure = app.file.procedure(name)
   if (procedure === undefined) throw new Error(`there is no ${name}`)
   try {
@@ -62,7 +61,7 @@ export const ask = async (app: Engine, hooks: Hooks, db: D1Database, name: strin
     if (typeof request !== 'string') throw new TypeError('a request has no number')
     // Each input is held against its type before anything is read.
     const inputs = procedure.takes.map((column) => typed(column, given[column.name]))
-    return await drive(app, hooks, db, procedure, exact(me), inputs, request)
+    return await drive(app, hooks, procedure, exact(me), inputs, request)
   } catch {
     return { kind: 'Failed', says: procedure.fails }
   }
