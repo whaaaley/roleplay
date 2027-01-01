@@ -59,10 +59,71 @@ theorem wrap_is (x : UInt64) : evalScalarInt1? .wrapI64 (.i64 x) = some (.i32 x.
   apply UInt32.toNat_inj.mp
   simp
 
+/-! The locals as plain lists after each instruction, so that no proof has to look through an older state. -/
+section Plain
+variable {α : Type} {x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 v : Value} {values remainder : List Value} {code : Wasm.Program} {arity : Nat}
+  {controls : List ControlFrame} {calls : List CallFrame} {store : MachineStore α} {c : Config α}
+theorem set0 (h : Reaches ⟨.running ⟨⟨[v,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], v :: values⟩, .localSet 0 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localSet rfl) h
+theorem get0 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], x0 :: values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, .localGet 0 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localGet rfl) h
+theorem set1 (h : Reaches ⟨.running ⟨⟨[x0,v,x2,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], v :: values⟩, .localSet 1 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localSet rfl) h
+theorem get1 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], x1 :: values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, .localGet 1 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localGet rfl) h
+theorem set2 (h : Reaches ⟨.running ⟨⟨[x0,x1,v,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], v :: values⟩, .localSet 2 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localSet rfl) h
+theorem get2 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], x2 :: values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, .localGet 2 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localGet rfl) h
+theorem set3 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,v], [x4,x5,x6,x7,x8,x9,x10], values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], v :: values⟩, .localSet 3 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localSet rfl) h
+theorem get3 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], x3 :: values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, .localGet 3 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localGet rfl) h
+theorem set4 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [v,x5,x6,x7,x8,x9,x10], values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], v :: values⟩, .localSet 4 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localSet rfl) h
+theorem get4 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], x4 :: values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, .localGet 4 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localGet rfl) h
+theorem set5 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,v,x6,x7,x8,x9,x10], values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], v :: values⟩, .localSet 5 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localSet rfl) h
+theorem get5 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], x5 :: values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, .localGet 5 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localGet rfl) h
+theorem set6 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,v,x7,x8,x9,x10], values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], v :: values⟩, .localSet 6 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localSet rfl) h
+theorem get6 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], x6 :: values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, .localGet 6 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localGet rfl) h
+theorem set7 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,v,x8,x9,x10], values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], v :: values⟩, .localSet 7 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localSet rfl) h
+theorem get7 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], x7 :: values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, .localGet 7 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localGet rfl) h
+theorem set8 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,v,x9,x10], values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], v :: values⟩, .localSet 8 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localSet rfl) h
+theorem get8 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], x8 :: values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, .localGet 8 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localGet rfl) h
+theorem set9 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,v,x10], values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], v :: values⟩, .localSet 9 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localSet rfl) h
+theorem get9 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], x9 :: values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, .localGet 9 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localGet rfl) h
+theorem set10 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,v], values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], v :: values⟩, .localSet 10 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localSet rfl) h
+theorem get10 (h : Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], x10 :: values⟩, code, arity, remainder, controls, calls⟩, store⟩ c) :
+    Reaches ⟨.running ⟨⟨[x0,x1,x2,x3], [x4,x5,x6,x7,x8,x9,x10], values⟩, .localGet 10 :: code, arity, remainder, controls, calls⟩, store⟩ c := Reaches.head (Step.localGet rfl) h
+end Plain
+
 /-- One instruction after the other, as long as none of them needs to know anything. -/
 macro "walks" : tactic => `(tactic| repeat (first
-  | refine Reaches.head Step.const ?_ | refine Reaches.head Step.constI64 ?_ | refine Reaches.head (Step.localGet rfl) ?_
-  | refine Reaches.head (Step.localSet rfl) ?_ | refine Reaches.head (Step.scalarInt1 (extend_is _)) ?_ | refine Reaches.head (Step.scalarInt1 (wrap_is _)) ?_
+  | refine Reaches.head Step.const ?_ | refine Reaches.head Step.constI64 ?_
+  | refine get0 ?_ | refine set0 ?_
+  | refine get1 ?_ | refine set1 ?_
+  | refine get2 ?_ | refine set2 ?_
+  | refine get3 ?_ | refine set3 ?_
+  | refine get4 ?_ | refine set4 ?_
+  | refine get5 ?_ | refine set5 ?_
+  | refine get6 ?_ | refine set6 ?_
+  | refine get7 ?_ | refine set7 ?_
+  | refine get8 ?_ | refine set8 ?_
+  | refine get9 ?_ | refine set9 ?_
+  | refine get10 ?_ | refine set10 ?_
+  | refine Reaches.head (Step.scalarInt1 (extend_is _)) ?_ | refine Reaches.head (Step.scalarInt1 (wrap_is _)) ?_
   | refine Reaches.head (Step.scalarInt1 rfl) ?_ | refine Reaches.head (Step.scalarInt2 rfl rfl) ?_
   | refine Reaches.head (Step.exitControl rfl) ?_))
 
