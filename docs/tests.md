@@ -407,7 +407,7 @@ The `Refused` of an `atMost` isn't among them. It is to be [proven for the langu
 
 Some of these can't happen. If only the owner can read a note, a procedure that reads it first never gets as far as asking whether somebody else may edit it. The compiler leaves out what it can see to be impossible: it knows what an earlier `read` has asked already, what an `if` such as `found.owner != me` has ruled out, which fields are set to `me`, and whether the procedure takes a secret. It doesn't work out what a role comes to, or what is true of a number.
 
-Where it can't tell, a person puts the case on a list beside the file. For `bookmarks.roleplay` that is `bookmarks.never`. Each case stands there as the compiler writes it, and the reason right below it, two spaces further in:
+Where it can't tell, a person puts the case on a list beside the file. For `bookmarks.rp` that is `bookmarks.never`. Each case stands there as the compiler writes it, and the reason right below it, two spaces further in:
 
 ```
 openLink: somebody may not read url, title of Bookmark

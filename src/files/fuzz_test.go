@@ -14,7 +14,7 @@ import (
 func FuzzPrograms(f *testing.F) {
 	var programs [][]string
 	var all []string
-	for _, path := range []string{"testdata/programs.txt", "testdata/folders.txt", "testdata/needed.roleplay", "../../testdata/reading/notes.roleplay", "../../testdata/writing/members.roleplay"} {
+	for _, path := range []string{"testdata/programs.txt", "testdata/folders.txt", "testdata/needed.rp", "../../testdata/reading/notes.rp", "../../testdata/writing/members.rp"} {
 		text, err := os.ReadFile(path)
 		if err != nil {
 			f.Fatal(err)

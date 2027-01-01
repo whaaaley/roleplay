@@ -118,7 +118,7 @@ mkdirSync(folder, { recursive: true })
 for (const name of TRANSCRIPTS) {
   const { text, lines, left } = program(name)
   assert.ok(lines > 20, `only ${lines} examples of ${name}`)
-  writeFileSync(new URL(`${name}.roleplay`, folder), text)
+  writeFileSync(new URL(`${name}.rp`, folder), text)
   console.log(`${lines} examples of ${name}, and ${left.length} that need rows or a list such as 1 to 9`)
   if (process.argv.includes('--left')) console.log(left.join('\n'))
 }
@@ -127,10 +127,10 @@ for (const name of TRANSCRIPTS) {
 const ONLY_A_LINE = ['nothing says what would be in', 'only a test compares whole rows, sets and lists']
 const reasons = new Map<string, number>()
 for (;;) {
-  const { status, stdout, stderr } = spawnSync(here('../../build/roleplay').pathname, ['build', folder.pathname, here('../build/examples.program').pathname], { encoding: 'utf8' })
+  const { status, stdout, stderr } = spawnSync(here('../../build/roleplay').pathname, ['build', folder.pathname, here('../build/examples.rpb').pathname], { encoding: 'utf8' })
   if (status === 0) break
   const said = `${stdout}${stderr}`
-  const at = /(\w+\.roleplay)\n {2}line (\d+)/.exec(said)
+  const at = /(\w+\.rp)\n {2}line (\d+)/.exec(said)
   const why = ONLY_A_LINE.find((reason) => said.includes(reason))
   assert.ok(at && why, said)
   const file = new URL(at[1], folder)

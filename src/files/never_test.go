@@ -36,7 +36,7 @@ func without(t *testing.T, text, title string) string {
 // missing gives the lines about missing tests and the last line, without numbers.
 func missing(t *testing.T, program, list string) string {
 	t.Helper()
-	got, err := runs(t, map[string]string{"x.roleplay": program, "x.never": list}, looks{needs: true}, "x.roleplay")
+	got, err := runs(t, map[string]string{"x.rp": program, "x.never": list}, looks{needs: true}, "x.rp")
 	if err != nil && !errors.Is(err, ErrFailed) {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ const idle = "no procedure needs read of User"
 
 // TestNeeded takes one test or line out of a program that has all it needs, and looks at what is missing then.
 func TestNeeded(t *testing.T) {
-	program, list := read(t, "testdata/needed.roleplay"), read(t, "testdata/needed.never")
+	program, list := read(t, "testdata/needed.rp"), read(t, "testdata/needed.never")
 	if got := missing(t, program, list); got != idle {
 		t.Fatalf("with all tests it says\n%s", got)
 	}
@@ -95,7 +95,7 @@ func TestNeeded(t *testing.T) {
 
 // TestNever changes the list beside the program.
 func TestNever(t *testing.T) {
-	program, list := read(t, "testdata/needed.roleplay"), read(t, "testdata/needed.never")
+	program, list := read(t, "testdata/needed.rp"), read(t, "testdata/needed.never")
 	const stray = "a case begins its line, and its reason stands right below it, two spaces further in"
 	const look = "look: somebody may not read state of Room"
 	for _, test := range []struct{ name, list, want string }{

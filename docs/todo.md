@@ -4,7 +4,7 @@ The first whole app in roleplay. It runs in memory, with all its tests: `rolepla
 
 There are three layers: a team has lists, and a list has to-dos. A list without a team is its owner's alone. Teams and their roles are those of [domain.md](domain.md), with two procedures more, for a screen: `listTeams()` gives the teams somebody owns or is in. `listMembers(team)` gives the team's people with their roles to its owner. A member gets only their own line, and anybody else gets none. Owning a team gives no line in it. An owner who gives themselves a role has one, like everybody else.
 
-This is the file with the lists. It has nine tests with rows too, of which one stands here. The others are in [todos.roleplay](../testdata/todo/todos.roleplay), and the other two files beside it.
+This is the file with the lists. It has nine tests with rows too, of which one stands here. The others are in [todos.rp](../testdata/todo/todos.rp), and the other two files beside it.
 
 ```lang
 // todos

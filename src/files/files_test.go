@@ -53,8 +53,8 @@ func TestPrograms(t *testing.T) {
 				}
 				lines = append(lines, line)
 			}
-			got, err := run(t, map[string]string{"x.roleplay": strings.Join(lines, "\n") + "\n"}, "x.roleplay")
-			got = strings.TrimPrefix(got, "x.roleplay\n")
+			got, err := run(t, map[string]string{"x.rp": strings.Join(lines, "\n") + "\n"}, "x.rp")
+			got = strings.TrimPrefix(got, "x.rp\n")
 			if err != nil && !errors.Is(err, ErrFailed) {
 				got += err.Error() + "\n"
 			}
@@ -73,19 +73,19 @@ const small = "function one(n: number(0 to 1))\n  return n\n\ntest \"It gives it
 
 func TestFolders(t *testing.T) {
 	other := strings.ReplaceAll(small, "one(", "two(")
-	files := map[string]string{"b.roleplay": small, "a/c.roleplay": small, "a/e/d.roleplay": other, "a/notes.md": "# Notes", "x/wrong.roleplay": "table\n"}
-	got, err := run(t, files, "a", "b.roleplay")
+	files := map[string]string{"b.rp": small, "a/c.rp": small, "a/e/d.rp": other, "a/notes.md": "# Notes", "x/wrong.rp": "table\n"}
+	got, err := run(t, files, "a", "b.rp")
 	if err != nil || strings.Count(got, "passed: ") != 3 || !strings.HasSuffix(got, "\n3 passed, 0 failed\n") {
 		t.Errorf("two programs, one of them a folder, give %v and\n%s", err, got)
 	}
-	got, err = run(t, files, "x", "b.roleplay", "a")
+	got, err = run(t, files, "x", "b.rp", "a")
 	if !errors.Is(err, ErrFailed) || !strings.HasSuffix(got, "\n3 passed, 1 failed\n") {
 		t.Errorf("one that is wrong beside them gives %v and\n%s", err, got)
 	}
 }
 
 func TestTwoFilesOfOneName(t *testing.T) {
-	got, err := run(t, map[string]string{"a/x.roleplay": small, "a/b/x.roleplay": small}, "a")
+	got, err := run(t, map[string]string{"a/x.rp": small, "a/b/x.rp": small}, "a")
 	if err == nil || !strings.HasSuffix(err.Error(), "have the same name, and a program has each name once") {
 		t.Errorf("it gives %v and\n%s", err, got)
 	}
@@ -123,9 +123,16 @@ func TestFolderPrograms(t *testing.T) {
 
 func TestNothingToRun(t *testing.T) {
 	files := map[string]string{"a/notes.md": "# Notes"}
-	for _, path := range []string{"a", "a/notes.md", "missing", "missing.roleplay"} {
+	for _, path := range []string{"a", "a/notes.md", "missing", "missing.rp"} {
 		if got, err := run(t, files, path); err == nil || errors.Is(err, ErrFailed) {
 			t.Errorf("%s gives %v and\n%s", path, err, got)
 		}
+	}
+}
+
+func TestOnlyFilesWithOurEndingAreRead(t *testing.T) {
+	got, err := run(t, map[string]string{"notes.roleplay": "function one()\n  return 1\n"}, "notes.roleplay")
+	if err == nil || !strings.Contains(got+err.Error(), "has no file that ends in .rp") {
+		t.Errorf("a file with another ending is read: %s %v", got, err)
 	}
 }

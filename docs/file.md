@@ -4,10 +4,12 @@
 
 ```sh
 go build -o build/roleplay .
-build/roleplay build testdata/engine/notes build/notes.program
+build/roleplay build testdata/engine/notes build/notes.rpb
 ```
 
-It doesn't run the tests of the program. `roleplay test` does that.
+A program ends in `.rp`, the file made of it in `.rpb`, and the one with its tests in `.rpt`.
+
+`roleplay build` doesn't run the tests of the program. `roleplay test` does that.
 
 ## What it can hold so far
 
@@ -166,7 +168,7 @@ The engine never calls itself, so a function that calls itself can't use up a st
 
 ### The file of the tests
 
-`roleplay build testdata/proven/bookmarks.roleplay build/it.program build/it.tests` writes the tests about every case to a second file, for Lean. The engine has no use for them.
+`roleplay build testdata/proven/bookmarks.rp build/it.rpb build/it.rpt` writes the tests about every case to a second file, for Lean. The engine has no use for them.
 
 It is laid out like the first one: its version, which is 1, the whole first file as a list of numbers, and the list of tests. Lean takes the tests only together with that same file. `roleplay build` never writes one file over the other, or over the program's own text.
 

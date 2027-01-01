@@ -116,14 +116,14 @@ func changed(t *testing.T, in, old, with string) string {
 }
 
 func TestEveryCase(t *testing.T) {
-	first, err := run(t, map[string]string{"x.roleplay": boards}, "x.roleplay")
+	first, err := run(t, map[string]string{"x.rp": boards}, "x.rp")
 	if err != nil {
 		t.Fatalf("it gives %v and\n%s", err, first)
 	}
 	if found := regexp.MustCompile(`tried with 500 cases, \d+ of them reached an expect\n`).FindAllString(first, -1); len(found) != 3 || strings.Contains(first, "proven") {
 		t.Errorf("each says with how many cases it was tried, and none that it is proven, and not\n%s", first)
 	}
-	second, _ := run(t, map[string]string{"x.roleplay": boards}, "x.roleplay")
+	second, _ := run(t, map[string]string{"x.rp": boards}, "x.rp")
 	if first != second {
 		t.Errorf("the cases are the same on every run, and not\n%s\nand\n%s", first, second)
 	}
@@ -145,7 +145,7 @@ func TestFoundByCases(t *testing.T) {
 				// The role itself is wrong, in the test as well, so a third one has to say what was meant.
 				wrong += "\ntest \"A guest renames nothing\"\n  given member: Member, asker: User\n\n  const answer = asker asks rename(member.board, \"New\")\n\n  const board = read Board where { id: member.board }\n  expect board != Nothing\n  if (asker.id == member.user && member.rank == Rank.guest && asker.id != board.owner)\n    expect answer == Refused\n"
 			}
-			got, err := run(t, map[string]string{"x.roleplay": wrong}, "x.roleplay")
+			got, err := run(t, map[string]string{"x.rp": wrong}, "x.rp")
 			if !errors.Is(err, ErrFailed) || !strings.Contains(got, one.says) {
 				t.Fatalf("it gives %v and\n%s", err, got)
 			}
@@ -154,12 +154,12 @@ func TestFoundByCases(t *testing.T) {
 				t.Fatalf("it shows no case\n%s", got)
 			}
 			program := func(from string) string { return from[:strings.Index(from, "\ntest ")+1] + shown + others }
-			again, err := run(t, map[string]string{"x.roleplay": program(wrong)}, "x.roleplay")
+			again, err := run(t, map[string]string{"x.rp": program(wrong)}, "x.rp")
 			if !errors.Is(err, ErrFailed) || !strings.Contains(again, "1 passed, 1 failed") || one.says != "" && !strings.Contains(again, one.says) {
 				t.Errorf("the case\n%s\ngives %v and\n%s", shown, err, again)
 			}
 			// What the test about every case doesn't look at, one with rows wants to have looked at.
-			if again, err := run(t, map[string]string{"x.roleplay": program(boards)}, "x.roleplay"); err != nil && !strings.Contains(again, "no expect notices that") {
+			if again, err := run(t, map[string]string{"x.rp": program(boards)}, "x.rp"); err != nil && !strings.Contains(again, "no expect notices that") {
 				t.Errorf("without the mistake the case\n%s\ngives %v and\n%s", shown, err, again)
 			}
 		})
@@ -193,7 +193,7 @@ func shownCase(out string) string {
 
 func TestMissedExpect(t *testing.T) {
 	never := changed(t, boards, "    if (seats > board.seats)\n", "    if (seats > board.seats && seats < board.taken && board.taken < 1)\n")
-	got, err := run(t, map[string]string{"x.roleplay": never}, "x.roleplay")
+	got, err := run(t, map[string]string{"x.rp": never}, "x.rp")
 	if !errors.Is(err, ErrFailed) || !strings.Contains(got, "these 500 cases missed the expect in line 73") || strings.Contains(got, "can't be reached") {
 		t.Errorf("it gives %v and\n%s", err, got)
 	}
@@ -224,21 +224,21 @@ func TestEveryCaseRefused(t *testing.T) {
 		"again below an if":   {given + "  if (asker.id == board.owner)\n    const one = asker asks rename(board.id, \"b\")\n    expect one == Done\n  const two = again\n  expect two == Done\n", "nobody knows here which request came last"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			got, err := run(t, map[string]string{"x.roleplay": boards + one.test}, "x.roleplay")
+			got, err := run(t, map[string]string{"x.rp": boards + one.test}, "x.rp")
 			if !errors.Is(err, ErrFailed) || !strings.Contains(got, one.says) || !strings.Contains(got, "0 passed, 1 failed") {
 				t.Errorf("it gives %v and\n%s", err, got)
 			}
 		})
 	}
 	procedure := changed(t, boards, "  if (seats > found.seats)", "  if (me in writer(id)) return NotFound\n  if (seats > found.seats)")
-	if got, err := run(t, map[string]string{"x.roleplay": procedure}, "x.roleplay"); err == nil || !strings.Contains(got, "only a test asks whether somebody has a role") {
+	if got, err := run(t, map[string]string{"x.rp": procedure}, "x.rp"); err == nil || !strings.Contains(got, "only a test asks whether somebody has a role") {
 		t.Errorf("a role in a procedure gives %v and\n%s", err, got)
 	}
 }
 
 // TestEveryCaseShowsNoRight wants a test with rows for each right, whatever a test about every case has come to.
 func TestEveryCaseShowsNoRight(t *testing.T) {
-	got, err := runs(t, map[string]string{"x.roleplay": boards}, looks{needs: true}, "x.roleplay")
+	got, err := runs(t, map[string]string{"x.rp": boards}, looks{needs: true}, "x.rp")
 	if !errors.Is(err, ErrFailed) || !strings.Contains(got, "no test shows this: edit(title) of Board: owner") {
 		t.Errorf("it gives %v and\n%s", err, got)
 	}
@@ -246,7 +246,7 @@ func TestEveryCaseShowsNoRight(t *testing.T) {
 
 func TestEveryNumber(t *testing.T) {
 	program := "function double(n: number(0 to 1000))\n  if (n == 777) return 0\n  return n + n\n\ntest \"It is twice as much\"\n  given n: number(0 to 1000)\n\n  expect double(n) == n * 2\n"
-	got, err := run(t, map[string]string{"x.roleplay": program}, "x.roleplay")
+	got, err := run(t, map[string]string{"x.rp": program}, "x.rp")
 	if !errors.Is(err, ErrFailed) || !strings.Contains(got, "const n = 777") {
 		t.Errorf("a number that the program names is among the cases, and it gives %v and\n%s", err, got)
 	}
@@ -254,13 +254,13 @@ func TestEveryNumber(t *testing.T) {
 
 // TestBreaks leaves tests out, and wants each break named that nothing notices any more.
 func TestBreaks(t *testing.T) {
-	got, err := runs(t, map[string]string{"x.roleplay": boards}, looks{breaks: true}, "x.roleplay")
+	got, err := runs(t, map[string]string{"x.rp": boards}, looks{breaks: true}, "x.rp")
 	if err != nil || strings.Contains(got, "no test notices") {
 		t.Errorf("both tests notice everything, and it gives %v and\n%s", err, got)
 	}
 	weak := changed(t, boards, "    expect answer == Refused\n    expect read Board where { id: board.id } == board\n", "    expect answer != NotFound\n")
 	weak = changed(t, weak, "    expect answer == Done\n    expect read Board where { id: board.id } == board with { title: newTitle }\n", "    expect answer == Done\n")
-	got, err = runs(t, map[string]string{"x.roleplay": weak}, looks{breaks: true}, "x.roleplay")
+	got, err = runs(t, map[string]string{"x.rp": weak}, looks{breaks: true}, "x.rp")
 	if err != nil {
 		t.Errorf("a break that nothing notices is no failure, and it gives %v", err)
 	}
@@ -294,12 +294,12 @@ func shownIn(t *testing.T, page string) string {
 // TestDomain runs the whole domain of docs/domain.md, which stands in testdata/domain as well.
 func TestDomain(t *testing.T) {
 	shown := shownIn(t, "domain.md")
-	file, err := os.ReadFile("../../testdata/domain/teams.roleplay")
+	file, err := os.ReadFile("../../testdata/domain/teams.rp")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if shown != string(file) {
-		t.Error("docs/domain.md and testdata/domain/teams.roleplay aren't the same")
+		t.Error("docs/domain.md and testdata/domain/teams.rp aren't the same")
 	}
 	var out bytes.Buffer
 	err = Test(t.Context(), &out, []string{"../../testdata/domain"})
@@ -329,7 +329,7 @@ func TestShownCases(t *testing.T) {
 	}
 	for name, texts := range map[string][]string{
 		"boards": {boards},
-		"domain": {read("../../testdata/domain/teams.roleplay"), read("../../testdata/domain/people.roleplay")},
+		"domain": {read("../../testdata/domain/teams.rp"), read("../../testdata/domain/people.rp")},
 		"links":  {links},
 		"labels": {labels},
 	} {
@@ -339,7 +339,7 @@ func TestShownCases(t *testing.T) {
 			if mistake != nil {
 				t.Fatal(mistake)
 			}
-			if out, err := run(t, map[string]string{"x.roleplay": texts[0]}, "x.roleplay"); len(paths) == 1 && err != nil {
+			if out, err := run(t, map[string]string{"x.rp": texts[0]}, "x.rp"); len(paths) == 1 && err != nil {
 				t.Fatalf("unbroken, it gives %v and\n%s", err, out)
 			}
 			// noticed counts how many breaks each test about every case finds. The cases are those of the whole program.
@@ -396,12 +396,12 @@ func TestShownCases(t *testing.T) {
 
 // TestBreakOfAChecked opens a right that asks for a check which can fail. Somebody who didn't pass it has to be tried.
 func TestBreakOfAChecked(t *testing.T) {
-	got, err := runs(t, map[string]string{"x.roleplay": paying}, looks{breaks: true}, "x.roleplay")
+	got, err := runs(t, map[string]string{"x.rp": paying}, looks{breaks: true}, "x.rp")
 	if err != nil || !strings.Contains(got, "no test notices when everybody has the right to edit(words)") {
 		t.Errorf("nobody without paying asks, and it gives %v and\n%s", err, got)
 	}
 	more := paying + "\ntest \"Nobody writes without paying\"\n  given note: Note, asker: User\n  given !paid(asker)\n\n  const answer = asker asks write(note.id, \"b\")\n\n  expect answer == Refused\n"
-	got, err = runs(t, map[string]string{"x.roleplay": more}, looks{breaks: true}, "x.roleplay")
+	got, err = runs(t, map[string]string{"x.rp": more}, looks{breaks: true}, "x.rp")
 	if err != nil || strings.Contains(got, "everybody has the right to edit(words)") {
 		t.Errorf("somebody without paying asks, and it gives %v and\n%s", err, got)
 	}
@@ -440,7 +440,7 @@ test "A member writes"
 
 // TestBreaksWithLittleWork lets the work run out in the middle of a break. Then it isn't called noticed or unnoticed.
 func TestBreaksWithLittleWork(t *testing.T) {
-	got, err := runs(t, map[string]string{"x.roleplay": paying}, looks{breaks: true, patience: 3000}, "x.roleplay")
+	got, err := runs(t, map[string]string{"x.rp": paying}, looks{breaks: true, patience: 3000}, "x.rp")
 	if err != nil || !strings.Contains(got, "nobody knows whether a test notices when") || !strings.Contains(got, "more ways to break it weren't tried") || strings.Contains(got, "no test notices") {
 		t.Errorf("it gives %v and\n%s", err, got)
 	}
@@ -571,7 +571,7 @@ func TestIfWithRows(t *testing.T) {
 		"label == Nothing": "line 7 isn't true",
 	} {
 		program := "function size(label: optional text(1 to 20))\n  if (label == Nothing) return 0\n  return length(label)\n\ntest \"It is three long\"\n  const label = \"abc\"\n  if (" + condition + ")\n    expect size(label) < 9\n"
-		if got, _ := runs(t, map[string]string{"x.roleplay": program}, looks{}, "x.roleplay"); !strings.Contains(got, want) {
+		if got, _ := runs(t, map[string]string{"x.rp": program}, looks{}, "x.rp"); !strings.Contains(got, want) {
 			t.Errorf("if (%s) gives\n%s", condition, got)
 		}
 	}
@@ -617,7 +617,7 @@ test "T"
 		"asked for each of a list":          {rows + "  expect every (n of [1] limit 0, n > 1 && (ana asks tag(note.id, \"b\")) == Done)\n  expect again == AlreadyDone\n", unknown},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if got, _ := runs(t, map[string]string{"x.roleplay": one.program}, looks{}, "x.roleplay"); !strings.Contains(got, one.want) {
+			if got, _ := runs(t, map[string]string{"x.rp": one.program}, looks{}, "x.rp"); !strings.Contains(got, one.want) {
 				t.Errorf("it gives\n%s", got)
 			}
 		})
@@ -638,7 +638,7 @@ func TestListsOfEveryCase(t *testing.T) {
 		"texts that don't fit in":    {"function size(words: text(0 to 1000000)[0 to 9000000000]) gives number(0 to 9000000000)\n  return length(words)\n\ntest \"T\"\n  given words: text(1000000 to 1000000)[200 to 200]\n\n  expect size(words) == 3\n", "more doesn't fit in"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if got, _ := runs(t, map[string]string{"x.roleplay": one.program}, looks{}, "x.roleplay"); !strings.Contains(got, one.want) {
+			if got, _ := runs(t, map[string]string{"x.rp": one.program}, looks{}, "x.rp"); !strings.Contains(got, one.want) {
 				t.Errorf("it gives\n%s", got)
 			}
 		})
@@ -648,7 +648,7 @@ func TestListsOfEveryCase(t *testing.T) {
 			begins := "function same(one: " + kind + ", n: number(0 to 9)) gives number(0 to 9)\n  return n\n\n"
 			program := begins + "test \"T\"\n  given one: " + kind + ", n: number(0 to 9)\n\n  expect same(one, n) == 10 - 1\n"
 			for range 2 {
-				got, _ := runs(t, map[string]string{"x.roleplay": program}, looks{}, "x.roleplay")
+				got, _ := runs(t, map[string]string{"x.rp": program}, looks{}, "x.rp")
 				if !strings.Contains(got, "isn't true: it is 0, and not 9") {
 					t.Fatalf("it gives\n%s\nfor\n%s", got, program)
 				}
@@ -668,7 +668,7 @@ func TestCaseTooLargeToWrite(t *testing.T) {
 	found := 0
 	for i := range 20 {
 		program := "function many(xs: number(0 to 9)[2000000 to 2000000][0 to 3]) gives number(0 to 3)\n  return length(xs)\n\ntest \"T" + strconv.Itoa(i) + "\"\n  given xs: number(0 to 9)[2000000 to 2000000][0 to 3]\n\n  expect many(xs) == 3\n"
-		got, _ := runs(t, map[string]string{"x.roleplay": program}, looks{}, "x.roleplay")
+		got, _ := runs(t, map[string]string{"x.rp": program}, looks{}, "x.rp")
 		if strings.Contains(got, "line 7 isn't true: it is 0, and not 3\n    case 1 of 500 shows it, and is too large to be written down") {
 			found++
 		} else if !strings.Contains(got, "more doesn't fit in") {
@@ -859,11 +859,11 @@ test "Nobody looks without paying"
     expect answer == Refused
     expect note.madeAt == now
 `
-	got, err := run(t, map[string]string{"x.roleplay": program}, "x.roleplay")
+	got, err := run(t, map[string]string{"x.rp": program}, "x.rp")
 	if err != nil {
 		t.Errorf("it gives %v and\n%s", err, got)
 	}
-	got, _ = run(t, map[string]string{"x.roleplay": changed(t, program, "owner && member", "owner")}, "x.roleplay")
+	got, _ = run(t, map[string]string{"x.rp": changed(t, program, "owner && member", "owner")}, "x.rp")
 	want := `        given now = "2030-02-01"
         const asker = new User { name: "a" }
         save asker
@@ -927,10 +927,10 @@ test "Its owner sees where it ends"
     expect answer == { ends: span.ends }
     expect span.from < span.ends
 `
-	if got, err := run(t, map[string]string{"x.roleplay": program}, "x.roleplay"); err != nil {
+	if got, err := run(t, map[string]string{"x.rp": program}, "x.rp"); err != nil {
 		t.Errorf("it gives %v and\n%s", err, got)
 	}
-	got, err := run(t, map[string]string{"x.roleplay": changed(t, program, "middle < ends", "middle < from")}, "x.roleplay")
+	got, err := run(t, map[string]string{"x.rp": changed(t, program, "middle < ends", "middle < from")}, "x.rp")
 	if !errors.Is(err, ErrFailed) || !strings.Contains(got, "no row of Span could be made up") {
 		t.Errorf("when no row fits, it gives %v and\n%s", err, got)
 	}

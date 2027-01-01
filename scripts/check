@@ -23,7 +23,7 @@ test() {
   # Each example in docs/ keeps to the dictionary, and SQLite does what docs/migrations.md says of it.
   node --test --no-warnings --test-reporter=dot checks/tests/examples.ts checks/tests/columns.ts
   go build -o build/roleplay .
-  build/roleplay test testdata/domain testdata/roles testdata/todo testdata/proven/*.roleplay testdata/engine/bookmarks testdata/engine/drafts testdata/engine/notes testdata/engine/functions testdata/reading/*.roleplay testdata/writing/*.roleplay
+  build/roleplay test testdata/domain testdata/roles testdata/todo testdata/proven/*.rp testdata/engine/bookmarks testdata/engine/drafts testdata/engine/notes testdata/engine/functions testdata/reading/*.rp testdata/writing/*.rp
 }
 
 cov() {

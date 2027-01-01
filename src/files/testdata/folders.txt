@@ -77,9 +77,9 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   passed: The team's people see a note
-= teams.roleplay
+= teams.rp
 =   passed: A team is added
 = 2 passed, 0 failed
 # What is taken has another name here
@@ -161,9 +161,9 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   passed: The team's people see a note
-= teams.roleplay
+= teams.rp
 =   passed: A team is added
 = 2 passed, 0 failed
 # Only the new name can be used
@@ -245,7 +245,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 4
 =     team: Team
 =           ^ no table or enum is called Team. A line on top gets it from another file: from teams take { Team }
@@ -329,7 +329,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 4
 =     team: Team
 =           ^ no table or enum is called Team. A line on top gets it from another file: from teams take { Team }
@@ -413,7 +413,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 6
 =       read: team.owner, reader(team)
 =                         ^ no role is called reader. A line on top gets it from another file: from teams take { reader }
@@ -497,7 +497,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 23
 =     save new Member { team: design.id, user: ana.id, rank: Rank.reader }
 =                                                            ^ nothing is called Rank. A line on top gets it from another file: from teams take { Rank }
@@ -582,7 +582,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 10
 =     const a = same(1)
 =               ^ nothing is called same. A line on top gets it from another file: from teams take { same }
@@ -666,7 +666,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 6
 =       read: signedIn, reader(team)
 =             ^ a field that holds a user has to stand here, or anyone or signedIn. A line on top gets it from another file: from people take { signedIn }
@@ -751,9 +751,9 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   passed: The team's people see a note
-= teams.roleplay
+= teams.rp
 =   passed: A team is added
 = 2 passed, 0 failed
 # A function that is taken
@@ -835,9 +835,9 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   passed: The team's people see a note
-= teams.roleplay
+= teams.rp
 =   passed: A team is added
 = 2 passed, 0 failed
 # Taken and not used
@@ -919,7 +919,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 1
 =   from teams take { Team, reader, Member, Rank, same }
 =                                                 ^ same isn't used in this file, so it isn't taken either
@@ -1003,7 +1003,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 1
 =   from teams take { Team, Group: Team, reader, Member, Rank }
 =                                  ^ Team is taken already
@@ -1088,7 +1088,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 2
 =   from teams take { Member, Rank }
 =        ^ one line says all that comes from teams
@@ -1172,7 +1172,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 1
 =   from groups take { Team, reader, Member, Rank }
 =        ^ no file is called so. Its name has no folder and no ending here, such as from teams
@@ -1256,7 +1256,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 1
 =   from notes take { Team, reader, Member, Rank }
 =        ^ this is the file itself, and what stands in it needs no line
@@ -1340,7 +1340,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 1
 =   from teams take { Team, Club }
 =                           ^ teams has nothing called Club
@@ -1425,7 +1425,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 1
 =   from people take { Team }
 =                      ^ people has nothing called Team
@@ -1509,7 +1509,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 1
 =   from teams take { Team, reader, Member, Rank, addTeam }
 =                                                 ^ addTeam is a procedure, and only tables, roles, enums, callers and functions can be taken
@@ -1594,7 +1594,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 1
 =   from people take { User }
 =                      ^ User is known everywhere, so no line takes it
@@ -1678,7 +1678,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 1
 =   from teams take { Team, can: reader, Member, Rank }
 =                           ^ can means something else here already, so it can't be the name of what is taken
@@ -1762,7 +1762,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 1
 =   from teams take { Note: Team, reader, Member, Rank }
 =                     ^ Note means something else here already, so it can't be the name of what is taken
@@ -1846,7 +1846,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 1
 =   from teams take { team: Team, reader, Member, Rank }
 =                     ^ a table and an enum begin with a capital, and all else with a small letter, under a new name too
@@ -1930,7 +1930,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 6
 =   from teams take { Team, reader, Member, Rank }
 =   ^ what a file takes from others stands at its top
@@ -2014,7 +2014,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 1
 =   from teams take { }
 =                   ^ at least one name has to stand here
@@ -2101,7 +2101,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 23
 =   procedure addTeam()
 =             ^ notes has something called addTeam already, and a name stands once in the whole program
@@ -2191,7 +2191,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 17
 =     const answer = mia asks addTeam()
 =                             ^ addTeam stands in teams, and only a test in that file asks it
@@ -2276,7 +2276,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 10
 =     only: adds Team
 =                ^ Team stands in teams, and only procedures in that file write to it
@@ -2364,7 +2364,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 15
 =     remove team
 =     ^ Team stands in teams, and only procedures in that file write to it
@@ -2454,7 +2454,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 14
 =   procedure other(id: Note.id)
 =             ^ no test in this file asks other
@@ -2513,7 +2513,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= notes.roleplay
+= notes.rp
 =   line 1
 =   test "Nothing"
 =   ^ a test stands in the file of what it tests, and this one has no procedure and no function
@@ -2597,7 +2597,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 9
 =     owner: Userr
 =            ^ no table or enum is called Userr
@@ -2683,7 +2683,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= people.roleplay
+= people.rp
 =   line 1
 =   use memory for read, list, count, save, remove
 =                  ^ disk does the work of read already
@@ -2772,7 +2772,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 8
 =     return second(a)
 =            ^ functions can't use each other in a circle, and second is in one
@@ -2794,7 +2794,7 @@ table User
 from people take { signedIn }
 
 caller member { signedIn }
-= teams.roleplay
+= teams.rp
 =   line 3
 =   caller member { signedIn }
 =                   ^ callers can't be made of each other in a circle, and signedIn is in one
@@ -2878,9 +2878,9 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= a/b/teams.roleplay
+= a/b/teams.rp
 =   passed: A team is added
-= notes.roleplay
+= notes.rp
 =   passed: The team's people see a note
 = 2 passed, 0 failed
 # A role takes one id
@@ -2931,7 +2931,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 3
 =   role reader(t: Team.id, u: User.id) from Member where { team: t, user: u } take user
 =              ^ a role takes the id of one row, such as reader(t: Team.id)
@@ -2984,7 +2984,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 3
 =   role reader(t: Member.rank) from Member where { rank: t } take user
 =                        ^ what goes into a role is the id of a row, such as Team.id
@@ -3037,7 +3037,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 3
 =   role reader(t: Team.id) from Member where { rank: Rank.reader } take user
 =               ^ nothing is held against t, so everybody would come out for every row
@@ -3090,7 +3090,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 3
 =   role reader(team: Team.id) from Member where { team: team } take user
 =               ^ Member has a field team, so what goes in needs another name
@@ -3143,7 +3143,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 3
 =   role reader(t: Team.id) from Member where { team: t, rank: "reader" } take user
 =                                                              ^ behind the colon stands t, a field of Member or a value of an enum
@@ -3196,7 +3196,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 3
 =   role reader(t: Team.id) from Member where { user: t } take user
 =                                                     ^ user is the id of a User, and this is the id of a Team
@@ -3249,7 +3249,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 3
 =   role reader(t: Team.id) from Member where { team: t, team: t } take user
 =                                                        ^ team stands here twice
@@ -3302,7 +3302,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 3
 =   role reader(t: Team.id) from Member where { team: t } take team
 =                                                              ^ team holds no user
@@ -3355,7 +3355,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 3
 =   role reader(t: Team.id) from Member take user
 =                                ^ a table and its where have to stand here, such as TeamMember where { team: t }
@@ -3408,7 +3408,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 3
 =   role reader(t: Team.id) from Member where { club: t } take user
 =                                               ^ Member has no field club
@@ -3461,7 +3461,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 3
 =   role reader(t: Team.id) from Member where { team: t } && Team where { id: t } take user
 =                                                                 ^ behind && a role asks whether a row is there, such as Friend where { owner: t } != Nothing
@@ -3514,7 +3514,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 3
 =   role count(t: Team.id) from Member where { team: t } take user
 =             ^ behind count stands a name, not "("
@@ -3568,7 +3568,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 4
 =   role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
 =        ^ something is called reader already
@@ -3621,7 +3621,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 11
 =       read: owner, reader(owner)
 =                           ^ reader takes the id of a Team, and this is the id of a User
@@ -3674,7 +3674,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 11
 =       read: owner, reader(club)
 =                           ^ Team has no field club
@@ -3727,7 +3727,7 @@ test "A team is added"
   expect answer == Done
   const all = list Team
   expect all pick { owner } == [{ owner: mia.id }]
-= teams.roleplay
+= teams.rp
 =   line 11
 =       read: owner, writer(id)
 =                    ^ no role is called writer
@@ -3784,7 +3784,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   passed: A friend sees what was shared
 = 1 passed, 0 failed
 # A role asks whether a row of another table is missing
@@ -3839,7 +3839,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   passed: A friend sees what was shared
 = 1 passed, 0 failed
 # A role finds no row of the same write
@@ -3889,7 +3889,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   passed: Nobody lets themselves in
 = 1 passed, 0 failed
 # A role finds no row of the same write for its own right
@@ -3941,7 +3941,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   passed: Nobody lets themselves in
 = 1 passed, 0 failed
 # Secrets
@@ -4034,7 +4034,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   passed: Whoever has the key
 =   passed: A limit counts who has the key
 = 2 passed, 0 failed
@@ -4128,7 +4128,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 25
 =     return found pick { label, key }
 =                  ^ a secret never goes out
@@ -4224,7 +4224,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 26
 =     return { all: [all] }
 =            ^ a secret never goes out
@@ -4320,7 +4320,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 39
 =     save new Door { owner: me, name: "", label: "", key }
 =                                                     ^ key is a secret, and a new row gets a new one: key: newSecret
@@ -4416,7 +4416,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 25
 =     const more = newSecret
 =                  ^ newSecret stands only behind the secret of a new row
@@ -4511,7 +4511,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 47
 =     const door = new Door { owner: mia.id, name: "Hers", label: "Front", key: newSecret }
 =                                                                               ^ a secret is drawn by itself here, so a test doesn't name it
@@ -4606,7 +4606,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 39
 =     save found with { key: newSecret }
 =                     ^ a row keeps its secret as long as it is there
@@ -4702,7 +4702,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 6
 =     other: secret
 =     ^ Door has a secret already, which is key
@@ -4797,7 +4797,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 21
 =   procedure seen(key: secret)
 =                       ^ secret stands only behind a field of a table
@@ -4892,7 +4892,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 21
 =   procedure seen(key: Door.key[0 to 2])
 =                  ^ a secret comes in by itself, and in nothing else
@@ -4987,7 +4987,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 14
 =     note: Door.key
 =     ^ a secret stands only in the table it opens
@@ -5082,7 +5082,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 25
 =     return { long: length(key) }
 =                           ^ length takes a text or a list, and this is the secret of a Door
@@ -5177,7 +5177,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 25
 =     return { long: "Key: " + key }
 =                            ^ + doesn't work between a text of 5 characters and the secret of a Door
@@ -5272,7 +5272,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   passed: Whoever has the key
 =   passed: A limit counts who has the key
 = 2 passed, 0 failed
@@ -5365,7 +5365,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 23
 =     const found = count Door where { key }
 =                                      ^ key is a secret and belongs to one row, so only the where of a read compares it
@@ -5459,7 +5459,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 23
 =     const found = list Door where { key } limit 2 pick { label }
 =                                     ^ key is a secret and belongs to one row, so only the where of a read compares it
@@ -5555,7 +5555,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 26
 =     return { more: length(all where { key }) }
 =                                       ^ key is a secret and belongs to one row, so only the where of a read compares it
@@ -5650,7 +5650,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   passed: Whoever has the key
 =   passed: A limit counts who has the key
 = 2 passed, 0 failed
@@ -5744,7 +5744,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 33
 =   procedure leave(key: Door.key, other: Door.key)
 =   ^ atMost: counts somebody without an account by the secret they send, and leave takes 2 of them
@@ -5839,7 +5839,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 5
 =     key: private secret
 =     ^ a secret never goes out, so it needs no private
@@ -5934,7 +5934,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 5
 =     key: optional secret
 =                   ^ secret stands only behind a field of a table
@@ -6029,7 +6029,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 21
 =   procedure seen(key: private number(0 to 1))
 =                       ^ private stands only behind a field of a table, in front of all else
@@ -6124,7 +6124,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 16
 =       read: holder
 =             ^ Visit has no secret, so nobody holds one
@@ -6219,7 +6219,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 19
 =   role knock(d: Door.id) from Visit where { door: d } take holder
 =                                                            ^ Visit has no secret, so nobody holds one
@@ -6322,7 +6322,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   passed: Whoever has the key
 =   passed: A limit counts who has the key
 = 2 passed, 0 failed
@@ -6417,7 +6417,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   passed: Whoever has the key
 =   passed: A limit counts who has the key
 = 2 passed, 0 failed
@@ -6512,7 +6512,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 32
 =     return all
 =            ^ name in this is private, so the return has to name it, such as pick { name }
@@ -6608,7 +6608,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 32
 =     return { all }
 =              ^ name in this is private, so the return has to name it, such as pick { name }
@@ -6704,7 +6704,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 32
 =     return { all: all limit 1 }
 =                       ^ name in this is private, so the return has to name it, such as pick { name }
@@ -6800,7 +6800,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 32
 =     return all
 =            ^ more in this is private, so the return has to name it, such as pick { more }
@@ -6899,7 +6899,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 35
 =     return all
 =            ^ more in this is private, so the return has to name it, such as pick { more }
@@ -6995,7 +6995,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   passed: Whoever has the key
 =   passed: A limit counts who has the key
 = 2 passed, 0 failed
@@ -7090,7 +7090,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   passed: Whoever has the key
 =   passed: A limit counts who has the key
 = 2 passed, 0 failed
@@ -7187,7 +7187,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   line 33
 =     save found with { label: found.name }
 =                                   ^ this is private, and label of Door isn't, so it can't be stored there
@@ -7286,7 +7286,7 @@ table User
   name: text(1 to 50)
   can
     read: signedIn
-= notes.roleplay
+= notes.rp
 =   passed: Whoever has the key
 =   passed: A limit counts who has the key
 = 2 passed, 0 failed

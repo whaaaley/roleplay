@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "roleplay",
-  "scopeName": "source.roleplay",
-  "fileTypes": ["roleplay"],
+  "scopeName": "source.rp",
+  "fileTypes": ["rp"],
   "patterns": [{ "include": "#all" }],
   "repository": {
     "all": {
@@ -22,32 +22,32 @@
       ]
     },
     "comment": {
-      "name": "comment.line.double-slash.roleplay",
+      "name": "comment.line.double-slash.rp",
       "match": "//.*$"
     },
     "text": {
-      "name": "string.quoted.double.roleplay",
+      "name": "string.quoted.double.rp",
       "begin": "\"",
       "end": "\"|$",
-      "patterns": [{ "name": "constant.character.escape.roleplay", "match": "\\\\." }]
+      "patterns": [{ "name": "constant.character.escape.rp", "match": "\\\\." }]
     },
     "heading": {
       "patterns": [
         {
           "match": "^(table|enum|change)\\s+([A-Za-z]\\w*)",
           "captures": {
-            "1": { "name": "storage.type.roleplay" },
-            "2": { "name": "entity.name.type.roleplay" }
+            "1": { "name": "storage.type.rp" },
+            "2": { "name": "entity.name.type.rp" }
           }
         },
         {
           "match": "^(procedure|function|query|role|caller)\\s+([A-Za-z]\\w*)",
           "captures": {
-            "1": { "name": "storage.type.roleplay" },
-            "2": { "name": "entity.name.function.roleplay" }
+            "1": { "name": "storage.type.rp" },
+            "2": { "name": "entity.name.function.rp" }
           }
         },
-        { "name": "storage.type.roleplay", "match": "^test\\b" }
+        { "name": "storage.type.rp", "match": "^test\\b" }
       ]
     },
     "label": {
@@ -55,16 +55,16 @@
         {
           "match": "^\\s+(fails|only|who|atMost|reads|loses|keeps)(:)",
           "captures": {
-            "1": { "name": "keyword.other.roleplay" },
-            "2": { "name": "punctuation.separator.roleplay" }
+            "1": { "name": "keyword.other.rp" },
+            "2": { "name": "punctuation.separator.rp" }
           }
         },
-        { "name": "keyword.other.roleplay", "match": "^\\s+(read|add|edit|remove|attach)(?=(\\([^)]*\\))?:)" },
+        { "name": "keyword.other.rp", "match": "^\\s+(read|add|edit|remove|attach)(?=(\\([^)]*\\))?:)" },
         {
           "match": "\\b([a-z]\\w*)(:)",
           "captures": {
-            "1": { "name": "variable.other.property.roleplay" },
-            "2": { "name": "punctuation.separator.roleplay" }
+            "1": { "name": "variable.other.property.rp" },
+            "2": { "name": "punctuation.separator.rp" }
           }
         }
       ]
@@ -72,43 +72,43 @@
     "field": {
       "match": "(\\.)([a-z]\\w*)",
       "captures": {
-        "1": { "name": "punctuation.accessor.roleplay" },
-        "2": { "name": "variable.other.property.roleplay" }
+        "1": { "name": "punctuation.accessor.rp" },
+        "2": { "name": "variable.other.property.rp" }
       }
     },
     "fixed": {
-      "name": "constant.language.roleplay",
+      "name": "constant.language.rp",
       "match": "\\b(Nothing|true|false|me|now|newSecret|Done|NotFound|Refused|SignedOut|AlreadyDone|Worked|visitor|someone|nobody|again)\\b"
     },
     "type": {
       "patterns": [
-        { "name": "storage.modifier.roleplay", "match": "\\b(partOf|optional|private|unique)\\b" },
-        { "name": "support.type.roleplay", "match": "\\b(text|number|boolean|time|secret|address)\\b" },
-        { "name": "entity.name.type.roleplay", "match": "\\b[A-Z]\\w*" }
+        { "name": "storage.modifier.rp", "match": "\\b(partOf|optional|private|unique)\\b" },
+        { "name": "support.type.rp", "match": "\\b(text|number|boolean|time|secret|address)\\b" },
+        { "name": "entity.name.type.rp", "match": "\\b[A-Z]\\w*" }
       ]
     },
     "word": {
       "patterns": [
-        { "name": "keyword.control.roleplay", "match": "\\b(if|for|return|expect|given|together|always|can|gives|from|take|use|of)\\b" },
-        { "name": "storage.type.roleplay", "match": "\\b(const|test|table|enum|caller|role|function|procedure|query|change)\\b" },
-        { "name": "keyword.other.roleplay", "match": "\\b(read|list|stream|count|new|save|saveOnce|remove|where|with|pick|limit|newest|adds|edits|removes|sends|notify|about|log|copyFiles|asks|print)\\b" },
-        { "name": "keyword.operator.word.roleplay", "match": "\\b(in|to|each)\\b" }
+        { "name": "keyword.control.rp", "match": "\\b(if|for|return|expect|given|together|always|can|gives|from|take|use|of)\\b" },
+        { "name": "storage.type.rp", "match": "\\b(const|test|table|enum|caller|role|function|procedure|query|change)\\b" },
+        { "name": "keyword.other.rp", "match": "\\b(read|list|stream|count|new|save|saveOnce|remove|where|with|pick|limit|newest|adds|edits|removes|sends|notify|about|log|copyFiles|asks|print)\\b" },
+        { "name": "keyword.operator.word.rp", "match": "\\b(in|to|each)\\b" }
       ]
     },
     "call": {
-      "name": "entity.name.function.roleplay",
+      "name": "entity.name.function.rp",
       "match": "\\b[a-z]\\w*(?=\\s?\\()"
     },
     "number": {
-      "name": "constant.numeric.roleplay",
+      "name": "constant.numeric.rp",
       "match": "\\b\\d[\\d_]*\\b"
     },
     "operator": {
-      "name": "keyword.operator.roleplay",
+      "name": "keyword.operator.rp",
       "match": "==|!=|<=|>=|&&|\\|\\||[<>=!+*/%-]"
     },
     "punctuation": {
-      "name": "punctuation.roleplay",
+      "name": "punctuation.rp",
       "match": "[{}()\\[\\],]"
     }
   }

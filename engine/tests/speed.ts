@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { ask, start } from '../hooks/drive.ts'
 
 const here = (path: string) => readFileSync(new URL(path, import.meta.url))
-const bytes = here('../build/bookmarks.program')
+const bytes = here('../build/bookmarks.rpb')
 const app = start(new WebAssembly.Module(here('../build/engine.wasm')), new Uint8Array(bytes).buffer)
 const { engine, file } = app
 const trial = new WebAssembly.Instance(new WebAssembly.Module(here('../build/updateBookmark.wasm'))).exports as unknown as {

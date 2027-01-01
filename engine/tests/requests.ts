@@ -19,7 +19,7 @@ export type Place = Readonly<{
 }>
 
 const here = (path: string) => new URL(path, import.meta.url)
-export const built = (name: string): ArrayBuffer => new Uint8Array(readFileSync(here(`../build/${name}.program`))).buffer
+export const built = (name: string): ArrayBuffer => new Uint8Array(readFileSync(here(`../build/${name}.rpb`))).buffer
 export const engine = () => new WebAssembly.Module(readFileSync(here('../build/engine.wasm')))
 // Which program each procedure stands in.
 export const home: Readonly<Record<string, string>> = {
@@ -85,7 +85,7 @@ const written = (text: string) => ({ title, id, rows, asker, asks, came, holds }
 const roleplay = (...words: string[]) => spawnSync(here('../../build/roleplay').pathname, words, { encoding: 'utf8' })
 const agree = (program: string, shared: Shared[]) => {
   const folder = here(`../build/agree/${program}/`)
-  const file = new URL(`${program}.roleplay`, folder)
+  const file = new URL(`${program}.rp`, folder)
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(folder, { recursive: true })
   cpSync(here(`../../testdata/engine/${program}`), folder, { recursive: true })
@@ -100,7 +100,7 @@ export const wide = async ({ put, drop, rows, make, hooks }: World, table: strin
   const folder = here('../build/agree/wide/')
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(folder, { recursive: true })
-  for (const name of ['people', 'teams']) cpSync(here(`../../testdata/engine/bookmarks/${name}.roleplay`), new URL(`${name}.roleplay`, folder))
+  for (const name of ['people', 'teams']) cpSync(here(`../../testdata/engine/bookmarks/${name}.rp`), new URL(`${name}.rp`, folder))
   const all = Array.from({ length: count }, (_, i) => ({ text: named('t', i), team: named('g', i) }))
   const half = count / 2
   const editors = (i: number, from: number) => [i % half, ...(i < half || half === 1 ? [] : [(i + 1) % half])].map((at) => `editor(${all[from + at].team})`).join(', ')
@@ -108,7 +108,7 @@ export const wide = async ({ put, drop, rows, make, hooks }: World, table: strin
   const each = (value: string) => texts.map((text) => `${text}: ${value}`).join(', ')
   // In the first one, ana edits all the teams. In each other one, a single team is missing, and with it the right to read one text, or to edit one that can still be read.
   const cases = [-1, ...all.keys()]
-  writeFileSync(new URL('wide.roleplay', folder), `// a table as wide as it gets
+  writeFileSync(new URL('wide.rp', folder), `// a table as wide as it gets
 
 from teams take { Team, TeamMember, TeamRole, editor }
 
@@ -146,7 +146,7 @@ ${cases.map((missing) => `test "Without team ${missing}"
   expect answer == ${missing < 0 ? `{ ${each('"Old"')} }` : missing < half ? 'NotFound' : 'Refused "You may not do this."'}
   expect read ${table} where { id: row.id } == row${missing < 0 ? ` with { ${each('"New"')} }` : ''}`).join('\n\n')}
 `)
-  const file = here('../build/wide.program')
+  const file = here('../build/wide.rpb')
   const made = roleplay('build', folder.pathname, file.pathname)
   assert.equal(made.status, 0, made.stdout.slice(0, 2000) + made.stderr.slice(0, 2000))
   assert.match(roleplay('test', folder.pathname).stdout, new RegExp(`\\n${cases.length} passed, 0 failed`))
@@ -540,7 +540,7 @@ export const comparesRightly = () => {
   agree('bookmarks', [right])
   const fails = { asks: 'updateBookmark(row.id, "")', came: failed as Answer, holds: ['expect read Bookmark where { id: row.id } == row'] }
   // No test in roleplay can hold a text that is too short, so no failure goes through the runner. Its text is compared all the same.
-  const source = written(readFileSync(here('../../testdata/engine/bookmarks/bookmarks.roleplay'), 'utf8'))
+  const source = written(readFileSync(here('../../testdata/engine/bookmarks/bookmarks.rp'), 'utf8'))
   assert.ok(source({ ...right, ...fails }).includes('expect answer == Failed'))
   assert.throws(() => source({ ...right, ...fails, came: { kind: 'Failed', says: 'Failed to read the bookmark.' } }), assert.AssertionError)
   for (const wrong of [{ came: workedWith({ id: 21 }) as Answer }, { came: workedWith({ title: 'Old' }) as Answer }, { came: notFound as Answer }, { holds: ['expect read Bookmark where { id: row.id } == row'] }]) {

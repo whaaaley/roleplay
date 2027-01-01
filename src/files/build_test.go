@@ -55,7 +55,7 @@ test "It answers"
 func built(t *testing.T, program string) ([]uint32, string) {
 	t.Helper()
 	folder := t.TempDir()
-	from, to := filepath.Join(folder, "notes.roleplay"), filepath.Join(folder, "program")
+	from, to := filepath.Join(folder, "notes.rp"), filepath.Join(folder, "program")
 	if err := os.WriteFile(from, []byte(program), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +257,7 @@ table Note
 // The to-do app in the docs is part of the one that runs.
 func TestDocsShowTheToDoAppThatRuns(t *testing.T) {
 	shown := strings.TrimSuffix(shownIn(t, "todo.md"), "\n")
-	runs, err := os.ReadFile(filepath.Join("..", "..", "testdata", "todo", "todos.roleplay"))
+	runs, err := os.ReadFile(filepath.Join("..", "..", "testdata", "todo", "todos.rp"))
 	if err != nil {
 		t.Fatal(err)
 	}

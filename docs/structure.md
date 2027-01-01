@@ -257,7 +257,7 @@ A program reaches outside only through words such as `read`, `save` or `notify`.
 
 #### Files, and the tool for each word
 
-**A program is a file** whose name ends in `.roleplay`. `roleplay test <files, folders>` checks each one and runs its tests. What stands in it can have any order, so a table can point to one further down. What is different from the REPL:
+**A program is a file** whose name ends in `.rp`. `roleplay test <files, folders>` checks each one and runs its tests. What stands in it can have any order, so a table can point to one further down. What is different from the REPL:
 
 - Each word and each check needs a tool, from a line such as `use memory for read, list`. No word has two, and one for a check that no caller is made of is refused, since that is most likely a slip of the pen.
 - A program that asks who somebody is says what `signedIn` means, as in `caller signedIn { knownUser }`. In the REPL it is there from the start.

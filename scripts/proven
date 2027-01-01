@@ -13,8 +13,8 @@ out=$(mktemp -d "$PWD/engine/build/proven.XXXXXX")
 trap 'gio trash "$out"' EXIT
 mkdir "$out/source"
 # A link is followed here and nowhere later, so what it leads to can change without harm.
-for program in testdata/proven/*.roleplay; do cat "$program" > "$out/source/$(basename "$program")"; done
-right=$out/source/bookmarks.roleplay
+for program in testdata/proven/*.rp; do cat "$program" > "$out/source/$(basename "$program")"; done
+right=$out/source/bookmarks.rp
 owner="The owner changes the title, and nothing else"
 others="Nobody else changes anything"
 beside="Every other bookmark stays as it was"
@@ -23,8 +23,8 @@ beside="Every other bookmark stays as it was"
 names=()
 files=()
 add() {
-  "$out/roleplay" build "$2" "$out/$1.program" "$out/$1.tests"
-  files+=("$out/$1.program" "$out/$1.tests")
+  "$out/roleplay" build "$2" "$out/$1.rpb" "$out/$1.rpt"
+  files+=("$out/$1.rpb" "$out/$1.rpt")
   names+=("$1")
   { nice -n 19 "$out/roleplay" test "$2" > "$out/$1.tried" 2>&1 && echo passed > "$out/$1.ended"; } || echo failed > "$out/$1.ended" &
 }
@@ -32,9 +32,9 @@ add() {
 # wrong <name> <test that is wrong then> <sed script> changes the program in one way.
 tests=()
 wrong() {
-  sed "$3" "$right" > "$out/$1.roleplay"
-  ! cmp -s "$right" "$out/$1.roleplay" || { echo "$1 changes nothing"; exit 1; }
-  add "$1" "$out/$1.roleplay"
+  sed "$3" "$right" > "$out/$1.rp"
+  ! cmp -s "$right" "$out/$1.rp" || { echo "$1 changes nothing"; exit 1; }
+  add "$1" "$out/$1.rp"
   tests+=("$2")
 }
 
@@ -55,8 +55,8 @@ verdicts() {
 go build -o "$out/roleplay" .
 # Each file in testdata/proven is a program of its own.
 programs=()
-for program in "$out"/source/*.roleplay; do
-  name=right-$(basename "$program" .roleplay)
+for program in "$out"/source/*.rp; do
+  name=right-$(basename "$program" .rp)
   programs+=("$name")
   add "$name" "$program"
 done
@@ -77,10 +77,10 @@ cd engine/proofs
 lake build --quiet Engine.Tests > "$out/build" 2>&1 || { cat "$out/build"; exit 1; }
 lake env lean --run Prove.lean "${files[@]}" > "$out/all.lean"
 for name in "${names[@]}"; do
-  awk -v head="$out/$name.program with $out/$name.tests" '/^[^ ]/ { mine = $0 == head; next } mine' "$out/all.lean" > "$out/$name.lean"
+  awk -v head="$out/$name.rpb with $out/$name.rpt" '/^[^ ]/ { mine = $0 == head; next } mine' "$out/all.lean" > "$out/$name.lean"
 done
 # The tests of one program can't be held against another, also when both would fit.
-swapped=$(lake env lean --run Prove.lean "$out/right-bookmarks.program" "$out/owner-may-not-edit.tests" 2>&1) && { echo "the tests of another program are taken"; exit 1; }
+swapped=$(lake env lean --run Prove.lean "$out/right-bookmarks.rpb" "$out/owner-may-not-edit.rpt" 2>&1) && { echo "the tests of another program are taken"; exit 1; }
 [[ $swapped = *"these are no tests of"* ]] || { echo "$swapped"; exit 1; }
 
 failed=0

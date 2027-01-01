@@ -20,7 +20,7 @@ import (
 )
 
 // ending is how the name of a program ends.
-const ending = ".roleplay"
+const ending = ".rp"
 
 // ErrFailed says that a program doesn't compile or that a test failed. What was wrong has been written out already.
 var ErrFailed = errors.New("not all is right")

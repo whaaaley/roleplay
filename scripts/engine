@@ -20,26 +20,26 @@ file() {
   local name files=()
   for name in "${programs[@]}"; do
     build/roleplay test "testdata/engine/$name"
-    build/roleplay build "testdata/engine/$name" "engine/build/$name.program"
-    files+=("../engine/build/$name.program")
+    build/roleplay build "testdata/engine/$name" "engine/build/$name.rpb"
+    files+=("../engine/build/$name.rpb")
   done
   build/roleplay test "testdata/engine/$forms"
-  build/roleplay build "testdata/engine/$forms" "engine/build/$forms.program"
+  build/roleplay build "testdata/engine/$forms" "engine/build/$forms.rpb"
   build/roleplay test "testdata/engine/$functions"
-  build/roleplay build "testdata/engine/$functions" "engine/build/$functions.program"
+  build/roleplay build "testdata/engine/$functions" "engine/build/$functions.rpb"
   # Each example of a function or a list that the runner takes, as a program.
   node --no-warnings engine/tests/examples.ts
   build/roleplay test engine/build/examples
   cd proofs
   lake build --quiet --wfail
-  lake env lean --run Check.lean "${files[@]}" "../engine/build/$forms.program" "../engine/build/$functions.program" ../engine/build/examples.program
+  lake env lean --run Check.lean "${files[@]}" "../engine/build/$forms.rpb" "../engine/build/$functions.rpb" ../engine/build/examples.rpb
   lake env lean --run Broken.lean "${files[@]}"
-  lake env lean --run Refused.lean "../engine/build/$functions.program"
+  lake env lean --run Refused.lean "../engine/build/$functions.rpb"
   cd ..
   # Lean can't know that a file is the one of this program, so it is built once more and compared.
   for name in "${programs[@]}" "$forms" "$functions"; do
-    build/roleplay build "testdata/engine/$name" engine/build/again.program
-    cmp "engine/build/$name.program" engine/build/again.program
+    build/roleplay build "testdata/engine/$name" engine/build/again.rpb
+    cmp "engine/build/$name.rpb" engine/build/again.rpb
   done
 }
 
@@ -72,7 +72,7 @@ build() {
   mkdir -p engine/build
   go build -o build/roleplay .
   local name
-  for name in "${programs[@]}" "$forms" "$functions"; do build/roleplay build "testdata/engine/$name" "engine/build/$name.program"; done
+  for name in "${programs[@]}" "$forms" "$functions"; do build/roleplay build "testdata/engine/$name" "engine/build/$name.rpb"; done
   wasm engine/engine.wat engine/build/engine.wasm
 }
 

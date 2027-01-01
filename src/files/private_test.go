@@ -65,7 +65,7 @@ test "It works"
 		"return { rows: page.rows pick { title }, more: [all] }":                "few in this is private, so the return has to name it, such as pick { few }",
 	} {
 		t.Run(gives, func(t *testing.T) {
-			_, _, mistake := check([]string{"x.roleplay"}, []string{strings.Replace(program, "RETURN", gives, 1)})
+			_, _, mistake := check([]string{"x.rp"}, []string{strings.Replace(program, "RETURN", gives, 1)})
 			got := ""
 			if mistake != nil {
 				got = mistake.Says
@@ -172,7 +172,7 @@ test "It works"
 		"save found with { memo: start(found.memo, 2), hidden: every (n of sets, n.hidden) }":                                                                false,
 	} {
 		t.Run(steps, func(t *testing.T) {
-			_, _, mistake := check([]string{"x.roleplay"}, []string{strings.Replace(program, "STEPS", steps, 1)})
+			_, _, mistake := check([]string{"x.rp"}, []string{strings.Replace(program, "STEPS", steps, 1)})
 			if mistake != nil && !strings.HasPrefix(mistake.Says, "this is private, and ") {
 				t.Fatalf("line %d: %s", mistake.Place.Line, mistake.Says)
 			}
@@ -264,7 +264,7 @@ test "It works"
 		"const all = found pick { box { title, memo } }\n  return all pick { box }": why,
 	} {
 		t.Run(gives, func(t *testing.T) {
-			_, _, mistake := check([]string{"x.roleplay"}, []string{strings.Replace(program, "RETURN", gives, 1)})
+			_, _, mistake := check([]string{"x.rp"}, []string{strings.Replace(program, "RETURN", gives, 1)})
 			got := ""
 			if mistake != nil {
 				got = mistake.Says
