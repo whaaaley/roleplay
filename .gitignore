@@ -3,6 +3,7 @@ build/
 /PLAN.md
 /archive/
 /.saga/
+/.notes/
 node_modules/
 .lake/
 .wrangler/
