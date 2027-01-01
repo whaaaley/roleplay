@@ -65,7 +65,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           go build -o build/roleplay .
-          build/roleplay test testdata/domain testdata/roles testdata/reading/*.roleplay testdata/writing/*.roleplay
+          build/roleplay test testdata/domain testdata/roles testdata/engine/bookmarks testdata/engine/drafts testdata/engine/notes testdata/reading/*.roleplay testdata/writing/*.roleplay
 
       - name: Picture in the README
         if: ${{ !cancelled() }}

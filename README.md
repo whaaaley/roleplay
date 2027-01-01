@@ -74,8 +74,9 @@ A test fails when a request changed something that no `expect` notices.
 It is early, and nothing here is ready for a real app.
 
 - **Works:** a REPL, functions, lists, tables with rights, roles and secrets, programs in one file or several, writes that go through as one or not at all, and tests. A test can be about every case: it is tried with 500 made-up ones, and one that fails is shown as a small test of its own. It names each test that a right still needs, and each way to break the program that no test notices. Rows are kept in memory.
-- **Not built yet:** proofs of tests about every case, calling on other code, the engine in WebAssembly, and everything that connects it to a real database or puts it online.
-- **Proven in Lean:** the rules for one table, and two procedures written as WebAssembly by hand. The runner here is tested, not proven.
+- **Begun:** the engine, one small WebAssembly file that runs a program as data. So far it knows a procedure that reads one row, changes it and answers, and it runs here with Cloudflare's runtime and a local database.
+- **Not built yet:** proofs of tests about every case, calling on other code, and everything that puts a program online.
+- **Proven in Lean:** the rules for one table, and that the engine does what a program means, for every program it knows. The runner here is tested, not proven, and so is the glue around the engine.
 
 [docs/pieces.md](docs/pieces.md) has the order in which the rest gets built.
 
@@ -100,6 +101,7 @@ build/roleplay test testdata/roles   # runs the tests of a program in three file
 - [Migrations](docs/migrations.md): what happens to old rows when tables change
 - [Structure](docs/structure.md): the few constructs all of it is written with, and the modules
 - [Pieces](docs/pieces.md): the order in which it gets built
+- [The file of a program](docs/file.md): how a program looks as data, and what is proven about the engine that runs it
 - [Proof](docs/proof.md): what is proven in Lean and what isn't
 - [First trial](docs/trial.md) and [second trial](docs/trial-share.md): two procedures as WebAssembly, run on D1 and proven
 - [Languages like it](docs/others.md)
@@ -110,6 +112,7 @@ build/roleplay test testdata/roles   # runs the tests of a program in three file
 
 - `scripts/repl --test` checks the Go code.
 - `scripts/check` holds each example in `docs/` to the dictionary, and `scripts/tries` breaks the rules on purpose to see whether that notices.
+- `scripts/engine` checks the engine and its proofs. It needs Lean and the tools of [watertight](https://github.com/whaaaley/watertight) next door.
 - `scripts/fuzz` makes up programs, entries and keys, and looks whether one of them crashes it or never ends.
 
 ## License

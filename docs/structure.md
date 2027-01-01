@@ -169,12 +169,13 @@ Each stands in a folder of its own in `src/`, and knows only those named in its 
 | tree | | the types all others share: how a file looks once it is read, and what a row in the table of words holds | nothing |
 | words | | the table of words | tree |
 | reader | the text of a file, and a table of words | a tree, or a mistake with its line | tree |
-| program | | how a checked program looks: each name, type, limit and right is known, and each thing it wants from outside is named. Also how it is written to a file, and read again | nothing |
+| program | | how a checked program looks: each name, type, limit and right is known, and each thing it wants from outside is named. | nothing |
+| packed | a checked program | the numbers of its [file](file.md), or what in it the engine doesn't know yet | program |
 | checker | the trees of all files, and what the tools promise | a checked program, or mistakes | tree, program |
 | needed | a checked program | the tests it has to have, and which of them nothing has shown yet | program |
 | breaks | a checked program | small ways to break it, each with a way to mend it again | program, needed |
 | runner | a checked program, and the tools | what it does, step by step. It also makes up the cases for a test about every case | program, needed |
-| files | the names of files and folders | the tests of the programs in them: passed, failed or missing, and the breaks that none of them notices | all above but repl |
+| files | the names of files and folders | the tests of the programs in them: passed, failed or missing, and the breaks that none of them notices. Or a file for the engine | all above but repl |
 | repl | what is typed | what comes out | all above but files |
 | engine | the file of a checked program, a request, and what the tools answered | what it wants from the tools next, or the answer | nothing. It is one WebAssembly file, in `engine/` |
 
@@ -186,7 +187,7 @@ text -> reader -> checker -> program -> runner   runs it here, for the REPL and 
 
 - **The reader knows no word.** A row in the table says all it needs: where the word stands, what belongs to it and where that ends, how tightly it binds, how several in a row go together, and whether a block follows, may follow, or is a `return` on the same line. The type of such a row belongs to `tree`, so `words` and `reader` don't know each other. A word that is written like one we have takes a row and nothing in the reader.
 - **A program is data.** What comes out of the checker is a file that says which tables, rights and procedures there are, and each step of a procedure. No WebAssembly is made for it. A new version of an app is a new file, and the engine stays as it is.
-- **The runner and the engine get the same file,** and nothing before them knows which one it is for.
+- **The runner and the engine get the same checked program,** and nothing before them knows which one it is for. The engine gets it as a [file](file.md). The runner takes it as it is, since it is in the same program as the checker.
 
 ### The engine
 
@@ -198,7 +199,7 @@ One small program in WebAssembly runs every app. It is written by hand, as both 
 - **The tools need no code for each app either.** The engine says what it wants, such as this row with these fields, and the glue carries it out for any table. In the first trial, both mistakes that would have let somebody write without the right were in hooks written for that one procedure.
 - **It grows with the pieces.** Each piece teaches it some words, and its proof covers all programs made of the words so far.
 
-**What it costs.** The proof of the engine is larger than that of a single procedure, and nobody has done one here yet. The engine also has to look up each step as it goes, so it is slower than WebAssembly made for one app. How much hasn't been measured. [Piece 9](pieces.md#piece-9-the-engine-and-its-proof) finds out both, with the smallest program there is. If the engine turns out too slow, a compiler that makes WebAssembly for each app can take its place. It would get the same file.
+**What it costs.** [Piece 9](pieces.md#piece-9-the-engine-and-its-proof) found out both with the smallest program there is. The proof could be done, and it is about four times as long as that of a single procedure. A request takes about 4 microseconds more than with WebAssembly made for one procedure, which is little beside a database. [file.md](file.md) has the numbers, and how a program looks as data. If the engine turns out too slow with more words, a compiler that makes WebAssembly for each app can take its place. It would get the same file.
 
 **What stays trusted:** that the checker understood the text as it is meant. A mistake there is in the file, and then the engine and the proofs both have it. The tests of the program find such things, and the runner and the engine have to come out the same in all of them. Lean itself, the decoder that reads the WebAssembly, and the machine that runs it are trusted, and the hooks are tested, as before.
 
