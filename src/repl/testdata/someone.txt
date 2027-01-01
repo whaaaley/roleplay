@@ -8,7 +8,7 @@ table Note
 
 procedure rename(id: Note.id, title: Note.title)
   fails: "No."
-  only: edits Note where { id }
+  only: edit Note where { id }
   const found = read Note where { id } pick { title }
   if (found == Nothing) return NotFound
   save found with { title: title }
@@ -16,7 +16,7 @@ procedure rename(id: Note.id, title: Note.title)
 
 procedure half(id: Note.id, title: Note.title)
   fails: "No."
-  only: edits Note where { id }
+  only: edit Note where { id }
   const found = read Note where { id } pick { title, owner }
   if (found == Nothing) return NotFound
   if (found.owner != me) return Done

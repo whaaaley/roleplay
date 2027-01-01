@@ -17,19 +17,19 @@ table Note
 
 procedure addNote()
   fails: "No."
-  only: adds Note
+  only: add Note
   save new Note { title: "New", body: "" }
   return Done
 
 procedure attach(team: Team.id)
   fails: "No."
-  only: adds Note
+  only: add Note
   save new Note { title: "New", body: "", team }
   return Done
 
 procedure touch(id: Note.id)
   fails: "No."
-  only: edits Note where { id }
+  only: edit Note where { id }
   const found = read Note where { id } pick { title }
   if (found == Nothing) return NotFound
   save found with { title: "Mine" }

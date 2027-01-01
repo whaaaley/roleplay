@@ -34,7 +34,7 @@ table Member
 
 procedure addMember(team: Team.id, user: User.id, rank: Rank, paid: boolean)
   fails: "Failed to add the member."
-  only: adds Member
+  only: add Member
 
   const made = new Member { team, user, rank, paid }
   save made
@@ -42,7 +42,7 @@ procedure addMember(team: Team.id, user: User.id, rank: Rank, paid: boolean)
 
 procedure setRank(id: Member.id, rank: Rank)
   fails: "Failed to save the member."
-  only: edits Member where { id }
+  only: edit Member where { id }
 
   const found = read Member where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -51,7 +51,7 @@ procedure setRank(id: Member.id, rank: Rank)
 
 procedure leave(id: Member.id, at: Member.left)
   fails: "Failed to save the member."
-  only: edits Member where { id }
+  only: edit Member where { id }
 
   const found = read Member where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -60,7 +60,7 @@ procedure leave(id: Member.id, at: Member.left)
 
 procedure leaveNow(id: Member.id)
   fails: "Failed to save the member."
-  only: edits Member where { id }
+  only: edit Member where { id }
 
   const found = read Member where { id } pick { id }
   if (found == Nothing) return NotFound

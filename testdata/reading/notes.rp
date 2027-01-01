@@ -26,7 +26,7 @@ procedure latestTitles()
 
 procedure addNote(title: Note.title)
   fails: "Failed to save the note."
-  only: adds Note
+  only: add Note
 
   save new Note { owner: me, title, body: "", shelf: Shelf.open }
   return Done

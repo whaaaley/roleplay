@@ -49,7 +49,7 @@ table Member
 
 procedure rename(id: Board.id, newTitle: Board.title)
   fails: "Failed to rename the board."
-  only: edits Board where { id }
+  only: edit Board where { id }
 
   const found = read Board where { id } pick { title }
   if (found == Nothing) return NotFound
@@ -59,7 +59,7 @@ procedure rename(id: Board.id, newTitle: Board.title)
 
 procedure take(id: Board.id, seats: Board.taken)
   fails: "Failed to take the seats."
-  only: edits Board where { id }
+  only: edit Board where { id }
 
   const found = read Board where { id } pick { seats }
   if (found == Nothing) return NotFound
@@ -422,7 +422,7 @@ table Note
 
 procedure write(id: Note.id, newWords: Note.words)
   fails: "Failed to save the note."
-  only: edits Note where { id }
+  only: edit Note where { id }
 
   const found = read Note where { id } pick { words }
   if (found == Nothing) return NotFound
@@ -534,7 +534,7 @@ function size(label: optional text(1 to 20))
 
 procedure tag(id: Note.id, newLabel: Note.label)
   fails: "Failed to save the note."
-  only: edits Note where { id }
+  only: edit Note where { id }
 
   const found = read Note where { id } pick { label }
   if (found == Nothing) return NotFound
@@ -764,7 +764,7 @@ procedure openPage(token: Link.token)
 
 procedure putFirst(id: Page.id, link: Link.id, words: Page.words)
   fails: "Failed to save the page."
-  only: edits Page where { id }
+  only: edit Page where { id }
 
   const found = read Page where { id } pick { words }
   if (found == Nothing) return NotFound
@@ -773,7 +773,7 @@ procedure putFirst(id: Page.id, link: Link.id, words: Page.words)
 
 procedure dropLink(id: Link.id)
   fails: "Failed to remove the link."
-  only: removes Link where { id }
+  only: remove Link where { id }
 
   const found = read Link where { id } pick { page }
   if (found == Nothing) return NotFound
@@ -841,7 +841,7 @@ table Note
 
 procedure look(id: Note.id)
   fails: "Failed to save the note."
-  only: edits Note where { id }
+  only: edit Note where { id }
 
   const found = read Note where { id } pick { words }
   if (found == Nothing) return NotFound

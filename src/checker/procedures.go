@@ -102,7 +102,7 @@ func (s *scope) describes(line *tree.Node, made *program.Procedure) {
 }
 
 func (s *scope) promise(node *tree.Node) program.Promise {
-	verbs := map[string]program.Verb{"adds": program.Add, "edits": program.Edit, "removes": program.Remove}
+	verbs := map[string]program.Verb{"add": program.Add, "edit": program.Edit, "remove": program.Remove}
 	made := program.Promise{Most: 1}
 	at := node
 	if at.Kind == tree.Phrase && at.Word == "limit" {
@@ -118,7 +118,7 @@ func (s *scope) promise(node *tree.Node) program.Promise {
 		where, at = at.Parts[0], at.Of
 	}
 	if at.Kind != tree.Phrase || verbs[at.Word] == "" {
-		fail(at, "a promise begins with adds, edits or removes")
+		fail(at, "a promise begins with add, edit or remove")
 	}
 	made.Verb, made.Table = verbs[at.Word], s.table(at.Parts[0])
 	s.own(at.Parts[0], made.Table)
@@ -367,7 +367,7 @@ func (s *scope) promised(line *tree.Node, verb program.Verb, table *program.Tabl
 			return
 		}
 	}
-	fail(line, "only: has no %ss %s", verb, table.Name)
+	fail(line, "only: has no %s %s", verb, table.Name)
 }
 
 // open says whether a visitor could have this right. With secrets, one who sends a secret counts as well.

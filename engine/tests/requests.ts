@@ -121,7 +121,7 @@ ${all.map(({ text }, i) => `    read(${text}): ${editors(i, 0)}\n    edit(${text
 
 procedure widen(id: ${table}.id, one: ${table}.${texts[0]})
   fails: "Failed to widen it."
-  only: edits ${table} where { id }
+  only: edit ${table} where { id }
 
   const found = read ${table} where { id } pick { ${texts.join(', ')} }
   if (found == Nothing) return NotFound

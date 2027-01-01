@@ -51,14 +51,14 @@ table Pass
 
 procedure addRoom(owner: User.id, keeper: User.id, state: State, clean: boolean)
   fails: "Failed to add the room."
-  only: adds Room
+  only: add Room
 
   save new Room { owner, keeper, state, clean }
   return Done
 
 procedure giveAway(id: Room.id, to: User.id)
   fails: "Failed to give the room away."
-  only: edits Room where { id }
+  only: edit Room where { id }
 
   const found = read Room where { id } pick { owner }
   if (found == Nothing) return NotFound
@@ -68,7 +68,7 @@ procedure giveAway(id: Room.id, to: User.id)
 
 procedure setState(id: Room.id, state: State)
   fails: "Failed to change the room."
-  only: edits Room where { id }
+  only: edit Room where { id }
 
   const found = read Room where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -77,7 +77,7 @@ procedure setState(id: Room.id, state: State)
 
 procedure removeRoom(id: Room.id)
   fails: "Failed to remove the room."
-  only: removes Room where { id }
+  only: remove Room where { id }
 
   const found = read Room where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -86,7 +86,7 @@ procedure removeRoom(id: Room.id)
 
 procedure addHelp(room: Room.id, user: User.id)
   fails: "Failed to add the help."
-  only: adds Help
+  only: add Help
 
   save new Help { room, user }
   return Done

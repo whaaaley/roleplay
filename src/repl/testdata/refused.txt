@@ -48,10 +48,10 @@ procedure a(id: Note.id, title: Note.title)
   return Done
 
 =     save found with { title: title }
-=     ^ only: has no edits Note
+=     ^ only: has no edit Note
 procedure a()
   fails: "No."
-  only: adds Note where { owner: me }
+  only: add Note where { owner: me }
   for (n of 1 to 3)
     save new Note { owner: me, title: "Milk" }
   return Done

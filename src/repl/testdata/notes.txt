@@ -23,7 +23,7 @@ count Note where { owner: ana }
 = 1
 procedure renameNote(id: Note.id, title: Note.title)
   fails: "Failed to rename the note."
-  only: edits Note where { id }
+  only: edit Note where { id }
   const found = read Note where { id } pick { title }
   if (found == Nothing) return NotFound
   save found with { title: title }
@@ -41,13 +41,13 @@ procedure titles()
 
 procedure addNote(owner: User.id, title: Note.title)
   fails: "Failed to add the note."
-  only: adds Note where { owner }
+  only: add Note where { owner }
   save new Note { owner, title, body: "" }
   return Done
 
 procedure removeNote(id: Note.id)
   fails: "Failed to remove the note."
-  only: removes Note where { id }
+  only: remove Note where { id }
   const found = read Note where { id } pick { title }
   if (found == Nothing) return NotFound
   remove found

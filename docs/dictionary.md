@@ -39,9 +39,6 @@ A word gets in when three real procedures need it, except for the basics under N
 | Word | What it means |
 | --- | --- |
 | `only` | What the procedure does to the database at most, one line for each promise. Has to be proven, or it doesn't compile. Without it, nothing is written. |
-| `adds` | Behind only: at most this many new rows of a table. |
-| `edits` | Behind only: at most these rows are changed. |
-| `removes` | Behind only: at most these rows, and their parts. |
 | `loses` | On top of a `change`: every old field that might not be kept whole, and `rows` if a row can go. |
 | `atMost` | How often one person may do what this procedure writes: a number, `each`, and a stretch of time. Counted by the database with the write. |
 | `minute` | The last 60 seconds, behind `atMost`. |
@@ -110,9 +107,9 @@ Each contract says what the proofs may rely on. Each plug is tested against it.
 | `save` | Stores a row made by new or with. Of a changed row only the changed fields. |
 | `saveOnce` | Stores a new row, but where one with the same unique fields is there, nothing happens. The rights are asked either way, and the new row has no name to be used by. Only for a table with exactly one `unique`. |
 | `to` | Stands between the smallest and the largest. In a right: between a field and the one value it may be set to. |
-| `remove` | Deletes a row and its parts. In can the right to do so. |
-| `add` | The right to save a new row. In parentheses: only with these values. |
-| `edit` | The right to change the fields behind it in parentheses, to any value or only to the one behind `to`. |
+| `remove` | Deletes a row and its parts. In can the right to do so, and behind only: at most these rows, and their parts. |
+| `add` | The right to save a new row. In parentheses: only with these values. Behind only: at most this many new rows of a table. |
+| `edit` | The right to change the fields behind it in parentheses, to any value or only to the one behind `to`. Behind only: at most these rows are changed. |
 | `attach` | The right to make another row point to this one. |
 
 ### Everything else outside

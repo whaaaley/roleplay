@@ -22,7 +22,7 @@ table Bookmark
 
 procedure updateBookmark(id: Bookmark.id, newTitle: Bookmark.title)
   fails: "Failed to save the bookmark."
-  only: edits Bookmark where { id }
+  only: edit Bookmark where { id }
 
   const found = read Bookmark where { id } pick { id, title, url }
   if (found == Nothing) return NotFound

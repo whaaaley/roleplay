@@ -375,7 +375,7 @@ var around = map[string]string{
 	"file":      "%s\n",
 	"table":     "table Other\n  owner: User\n  size: number(0 to 9)\n  %s\n\n  can\n    read: owner\n",
 	"role":      "role helper(n: Note.id) from Note where { id: n } take owner\n  %s\n",
-	"procedure": "procedure look(id: Note.id)\n  fails: \"No.\"\n  only:\n    edits Note where { id }\n    adds Note where { owner: me }\n    adds Mark where { owner: me }\n\n  const found = read Note where { id } pick { title }\n  if (found == Nothing) return NotFound\n\n  %s\n  return Done\n\ntest \"Somebody looks\"\n  const mia = new User { name: \"Mia\" }\n  save mia\n  const note = new Note { owner: mia.id, title: \"a\" }\n  save note\n  expect mia asks look(note.id) == Done\n",
+	"procedure": "procedure look(id: Note.id)\n  fails: \"No.\"\n  only:\n    edit Note where { id }\n    add Note where { owner: me }\n    add Mark where { owner: me }\n\n  const found = read Note where { id } pick { title }\n  if (found == Nothing) return NotFound\n\n  %s\n  return Done\n\ntest \"Somebody looks\"\n  const mia = new User { name: \"Mia\" }\n  save mia\n  const note = new Note { owner: mia.id, title: \"a\" }\n  save note\n  expect mia asks look(note.id) == Done\n",
 	"function":  "function work(id: number(0 to 9))\n  %s\n  return 1\n",
 	"test":      "procedure look(id: Note.id)\n  fails: \"No.\"\n\n  const found = read Note where { id } pick { title }\n  if (found == Nothing) return NotFound\n  return Done\n\ntest \"Somebody looks\"\n  const mia = new User { name: \"Mia\" }\n  save mia\n  const note = new Note { owner: mia.id, title: \"a\" }\n  save note\n  const id = note.id\n\n  %s\n  expect mia asks look(id) == Done\n",
 }
@@ -393,7 +393,7 @@ var pieces = map[string]string{
 	"together": "together\n  save new Note { owner: me, title: \"a\" }", "const": "const x = 1", "save": "save new User { name: \"Ana\" }", "saveOnce": "saveOnce new Mark { owner: me, note: id }",
 	"remove": "remove note", "return": "if (1 == one()) return Done", "read": "const x = read Note where { id } pick { title }", "list": "const x = list Note limit 1 pick { title }", "count": "const x = count Note",
 	"new": "const x = new User { name: \"Ana\" }", "partOf": "note: partOf Note", "optional": "note: optional Note", "private": "note: private text(0 to 9)", "in": "const x = 1 in [1, 2]",
-	"edits": "only: edits Note where { id }", "removes": "only: removes Note where { id }", "adds": "only: adds Note where { owner: me }",
+	"edit": "only: edit Note where { id }", "add": "only: add Note where { owner: me }",
 	"Refused": "const x = Refused \"No.\"", "AlreadyDone": "const x = AlreadyDone []", "where": "const x = [{ a: 1 }] where { a: 1 }", "with": "const x = { a: 1 } with { a: 2 }", "pick": "const x = { a: 1, b: 2 } pick { a }",
 	"*": "const x = 1 * 2", "/": "const x = 1 / 2", "%": "const x = 1 % 2", "+": "const x = 1 + 2", "-": "const x = 2 - 1", "to": "more: number(1 to 2)", "asks": "const x = mia asks look(id)\nexpect x == Done",
 	"each": "const x = each (item of [1, 2], item + 1)", "==": "const x = 1 == 2", "!=": "const x = 1 != 2", "<": "const x = 1 < 2", "<=": "const x = 1 <= 2", ">": "const x = 1 > 2", ">=": "const x = 1 >= 2",
@@ -411,7 +411,7 @@ func refusal(block, piece string) *tree.Mistake {
 }
 
 // heads stand only in the first lines of a block or of a file, and "around" has room further down.
-var heads = []string{"from", "take", "gives", "edits", "removes", "adds"}
+var heads = []string{"from", "take", "gives", "edit", "remove", "add"}
 
 func TestSpecHoldsForTheChecker(t *testing.T) {
 	for block, filler := range fillers {

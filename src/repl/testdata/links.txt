@@ -20,19 +20,19 @@ table Mark
 
 procedure addNote(team: Team.id, title: Note.title)
   fails: "Failed to add the note."
-  only: adds Note
+  only: add Note
   save new Note { team, title }
   return Done
 
 procedure addLoose(title: Note.title)
   fails: "Failed to add the note."
-  only: adds Note
+  only: add Note
   save new Note { title }
   return Done
 
 procedure leave(id: Team.id)
   fails: "Failed to remove the team."
-  only: removes Team where { id }
+  only: remove Team where { id }
   const found = read Team where { id } pick { id }
   if (found == Nothing) return NotFound
   remove found

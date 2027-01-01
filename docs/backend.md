@@ -32,7 +32,7 @@ table Note
 
 procedure updateNote(id: Note.id, newTitle: Note.title, newBody: Note.body)
   fails: "Failed to save the note."
-  only: edits Note where { id }
+  only: edit Note where { id }
 
   const found = read Note where { id } pick { id, title, body }
   if (found == Nothing) return NotFound
@@ -58,7 +58,7 @@ procedure updateNote(id: Note.id, newTitle: Note.title, newBody: Note.body)
 
 - Curly braces hold names, and never a step: the values of an `enum`, the checks of a `caller`, what a file takes from another one, and above all fields: `where { id }`, `with { title: newTitle }`, `pick { id, title }`, `return { url: Nothing }`. As in TypeScript, `{ id }` is short for `{ id: id }`, where the second id is a name in the procedure. `pick` is different: it lists fields of the row before it, so `kept pick { id }` is always the id of kept, whatever else is called id. A colon can't stand in a `pick`. Who wants another name for a field writes `return { bookmark: kept.id }`.
 - A line that begins with a word and a colon describes, and never does anything. Inside braces there are no such lines, only fields, also when they are written one below the other. There a word like `count` before a colon is the name of a field, as long as it isn't one that is a value itself, such as `me` or `Done`. There are two kinds:
-  - **A word of the language** decides what can stand behind it, and those words mean something only there: a text behind `fails:`, a number and a time behind `atMost:`, `adds`, `edits` and `removes` behind `only:`, a caller behind `who:`, and people behind each right under `can`, such as `read:`.
+  - **A word of the language** decides what can stand behind it, and those words mean something only there: a text behind `fails:`, a number and a time behind `atMost:`, `add`, `edit` and `remove` behind `only:`, a caller behind `who:`, and people behind each right under `can`, such as `read:`.
   - **A name of our own** stands for what is behind it: a type in a table or for a parameter, a value inside braces.
 
 ### Promises and steps
@@ -79,7 +79,7 @@ procedure updateNote(id: Note.id, newTitle: Note.title, newBody: Note.body)
 ### Nothing, and fields that are unique
 
 - A comparison with `Nothing`, by `==` or `!=`, stands alone: it is the whole condition of an `if`, an `every` or an `expect`. It is no part of a `&&`, `||` or `!(…)`, and has no name. Two of them are two lines. So one line alone tells what is ruled out: below `if (found == Nothing) return NotFound` found is there, inside the block of `if (found != Nothing)` too, and in a test below `expect found != Nothing`. Nothing else rules it out. `!every (…)` is fine, since the `!` stands before the `every` and not in it. There are two places without an `if` where it may stand beside something else: in a `role`, behind `&&`, where it only asks whether a row is there, and in an `always`, in the one form that [tests.md](tests.md#assertions) shows.
-- Behind `read`, `edits` and `removes`, the fields of the `where` are either `id` or all fields of one `unique`, each compared with "is equal to" and never with `in`. A field in a `unique` can't be `optional`. So it is one row at most. Behind `list`, `count` and `adds` they can be any.
+- Behind `read`, `edit` and `remove`, the fields of the `where` are either `id` or all fields of one `unique`, each compared with "is equal to" and never with `in`. A field in a `unique` can't be `optional`. So it is one row at most. Behind `list`, `count` and `add` they can be any.
 
 ### Names and symbols
 
@@ -240,7 +240,7 @@ A procedure that writes can say how often one person may do it:
 procedure addNote(title: Note.title)
   fails: "Failed to add the note."
   atMost: 20 each hour
-  only: adds Note where { owner: me }
+  only: add Note where { owner: me }
 
   const made = new Note { owner: me, title, body: "" }
   save made
@@ -682,7 +682,7 @@ These are properties of the language. Once they are proven for the language, no 
 
 ## What is proven for each procedure
 
-What stands under `only`, and all of it means at most: `adds Bookmark` allows one or none, `adds Share limit 50` up to 50, `edits Note where { id }` allows this one and no other. A `where` in this line reads nothing and asks for no right. It is only a description that the proof holds the writes against, and it can use the parameters, `me` and the values of an enum. It speaks about the rows as they were before, and for `adds` about the new ones. A row that isn't named stays as it is, apart from what `partOf` and `optional` do. The language's own records aren't meant: request numbers, notes for the screens and messages on their way.
+What stands under `only`, and all of it means at most: `add Bookmark` allows one or none, `add Share limit 50` up to 50, `edit Note where { id }` allows this one and no other. A `where` in this line reads nothing and asks for no right. It is only a description that the proof holds the writes against, and it can use the parameters, `me` and the values of an enum. It speaks about the rows as they were before, and for `add` about the new ones. A row that isn't named stays as it is, apart from what `partOf` and `optional` do. The language's own records aren't meant: request numbers, notes for the screens and messages on their way.
 
 A solver tries first. Where it gives up, the program itself helps, in this language: a test about every case says what holds on the way there, one `expect` after the other. The compiler proves each of them, and may then use it for the next, and for what it couldn't prove. Nobody writes Lean for a program, and a message of the compiler is about a line of the program.
 

@@ -33,7 +33,7 @@ table Note
 
 procedure go(id: Note.id, newTitle: Note.title)
   fails: "No."
-  only: edits Note where { id }
+  only: edit Note where { id }
 
   const found = read Note where { id } pick { id, title }
   if (found == Nothing) return NotFound
@@ -124,7 +124,7 @@ func TestBuildRefusesWhatTheEngineDoesNotKnow(t *testing.T) {
 		{"a private field", "  title: text(1 to 256)\n", "  title: text(1 to 256)\n  secret: private optional text(0 to 9)\n", "the engine doesn't know private yet, and Note.secret is"},
 		{"a caller as a right", "    read: owner\n", "    read: owner, signedIn\n", "the right in line 17 asks for signedIn, and the engine knows only an owner, the owner of a row it points to, a reader and an editor"},
 		{"two rights with &&", "    read: owner\n", "    read: owner && signedIn\n", "the right in line 17 has &&, and the engine doesn't know that yet"},
-		{"a limit on how often", "  only: edits Note where { id }\n", "  atMost: 20 each hour\n  only: edits Note where { id }\n", "go: the engine doesn't know atMost yet"},
+		{"a limit on how often", "  only: edit Note where { id }\n", "  atMost: 20 each hour\n  only: edit Note where { id }\n", "go: the engine doesn't know atMost yet"},
 		{"Done", "  return found pick { title }\n", "  return Done\n", "go: the engine doesn't know Done yet"},
 		{"another condition", "  if (found == Nothing) return NotFound\n", "  if (found == Nothing) return NotFound\n  if (found.title == newTitle) return NotFound\n", "go: line 26 has an if that the engine doesn't know yet. It knows if (found == Nothing) return NotFound"},
 		{"a fixed value", "with { title: newTitle }", "with { title: \"x\" }", "go: the engine can set a field only to an input yet, and title gets something else"},
@@ -207,7 +207,7 @@ func TestBuildHoldsToWhatADatabaseTakes(t *testing.T) {
 }
 
 func TestBuildShowsAMistake(t *testing.T) {
-	_, wrong := built(t, strings.Replace(tiny, "only: edits Note where { id }", "only: adds Note", 1))
+	_, wrong := built(t, strings.Replace(tiny, "only: edit Note where { id }", "only: add Note", 1))
 	if !strings.Contains(wrong, "line 27") || !strings.Contains(wrong, ErrFailed.Error()) {
 		t.Errorf("got %q", wrong)
 	}

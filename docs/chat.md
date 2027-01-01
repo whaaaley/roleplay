@@ -96,7 +96,7 @@ table Friend
 procedure askFriend(handle: User.handle)
   fails: "Failed to send the request."
   atMost: 20 each hour
-  only: adds FriendRequest where { sender: me }
+  only: add FriendRequest where { sender: me }
 
   const person = read User where { handle } pick { id }
   if (person == Nothing) return NotFound
@@ -118,8 +118,8 @@ procedure listRequests()
 procedure acceptFriend(id: FriendRequest.id)
   fails: "Failed to accept the request."
   only:
-    adds Friend limit 2
-    removes FriendRequest where { id }
+    add Friend limit 2
+    remove FriendRequest where { id }
 
   const request = read FriendRequest where { id } pick { sender, receiver }
   if (request == Nothing) return NotFound
@@ -133,7 +133,7 @@ procedure acceptFriend(id: FriendRequest.id)
 
 procedure dropRequest(id: FriendRequest.id)
   fails: "Failed to take the request away."
-  only: removes FriendRequest where { id }
+  only: remove FriendRequest where { id }
 
   const request = read FriendRequest where { id } pick { id }
   if (request == Nothing) return NotFound
@@ -153,8 +153,8 @@ procedure listFriends()
 procedure removeFriend(person: User.id)
   fails: "Failed to end the friendship."
   only:
-    removes Friend where { owner: me, other: person }
-    removes Friend where { owner: person, other: me }
+    remove Friend where { owner: me, other: person }
+    remove Friend where { owner: person, other: me }
 
   const mine = read Friend where { owner: me, other: person } pick { id }
   const theirs = read Friend where { owner: person, other: me } pick { id }
@@ -283,8 +283,8 @@ procedure createChat(name: Chat.name, open: Chat.open)
   fails: "Failed to make the chat."
   atMost: 10 each day
   only:
-    adds Chat
-    adds ChatMember where { user: me }
+    add Chat
+    add ChatMember where { user: me }
 
   const made = new Chat { owner: me, name, open }
   together
@@ -294,7 +294,7 @@ procedure createChat(name: Chat.name, open: Chat.open)
 
 procedure editChat(id: Chat.id, name: Chat.name, open: Chat.open)
   fails: "Failed to change the chat."
-  only: edits Chat where { id }
+  only: edit Chat where { id }
 
   const found = read Chat where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -304,7 +304,7 @@ procedure editChat(id: Chat.id, name: Chat.name, open: Chat.open)
 
 procedure deleteChat(id: Chat.id)
   fails: "Failed to delete the chat."
-  only: removes Chat where { id }
+  only: remove Chat where { id }
 
   const found = read Chat where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -329,8 +329,8 @@ procedure listOpenChats()
 procedure joinChat(id: Chat.id)
   fails: "Failed to join the chat."
   only:
-    adds ChatMember where { chat: id, user: me }
-    removes Invite where { chat: id, receiver: me }
+    add ChatMember where { chat: id, user: me }
+    remove Invite where { chat: id, receiver: me }
 
   const found = read Chat where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -357,7 +357,7 @@ procedure listPeople(chat: Chat.id)
 
 procedure removePerson(chat: Chat.id, user: User.id)
   fails: "Failed to take this person out of the chat."
-  only: removes ChatMember where { chat, user }
+  only: remove ChatMember where { chat, user }
 
   const room = read Chat where { id: chat } pick { owner }
   if (room == Nothing) return NotFound
@@ -376,7 +376,7 @@ procedure removePerson(chat: Chat.id, user: User.id)
 procedure inviteFriend(chat: Chat.id, friend: User.id)
   fails: "Failed to invite your friend."
   atMost: 20 each hour
-  only: adds Invite where { chat, sender: me, receiver: friend }
+  only: add Invite where { chat, sender: me, receiver: friend }
 
   if (read ChatMember where { chat, user: friend } pick { id } != Nothing)
     return Refused "Your friend is in this chat already."
@@ -396,7 +396,7 @@ procedure listInvited(chat: Chat.id)
 
 procedure dropInvite(id: Invite.id)
   fails: "Failed to take the invitation away."
-  only: removes Invite where { id }
+  only: remove Invite where { id }
 
   const found = read Invite where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -416,7 +416,7 @@ procedure followMessages(chat: Chat.id)
 procedure sendMessage(chat: Chat.id, body: Message.body)
   fails: "Failed to send the message."
   atMost: 30 each minute
-  only: adds Message where { chat, author: me }
+  only: add Message where { chat, author: me }
 
   const made = new Message { chat, author: me, body }
   save made
@@ -424,7 +424,7 @@ procedure sendMessage(chat: Chat.id, body: Message.body)
 
 procedure deleteMessage(id: Message.id)
   fails: "Failed to delete the message."
-  only: removes Message where { id }
+  only: remove Message where { id }
 
   const found = read Message where { id } pick { id }
   if (found == Nothing) return NotFound

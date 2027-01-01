@@ -254,7 +254,7 @@ function twice(title: Note.title)
 =                          ^ owner takes the id of a User, and this is a text(1 to 9)
 procedure addNote(title: Note.title)
   fails: "Failed to add the note."
-  only: adds Note
+  only: add Note
   const full = greeting(title)
   if (length(full) > 9) return Refused "That is too long."
   save new Note { owner: me, title: full }
@@ -264,7 +264,7 @@ procedure addNote(title: Note.title)
 =                                       ^ title takes a text(1 to 9), and this is a text(8 to 207)
 procedure addNote(title: Note.title)
   fails: "Failed to add the note."
-  only: adds Note
+  only: add Note
   const full = greeting(title)
   if (length(title) > 2) return Refused "That is too long."
   save new Note { owner: me, title: start(full, 9) }

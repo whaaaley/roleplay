@@ -23,7 +23,7 @@ table Draft
 
 procedure updateDraft(id: Draft.id, newTitle: Draft.title)
   fails: "Failed to save the draft."
-  only: edits Draft where { id }
+  only: edit Draft where { id }
 
   const found = read Draft where { id } pick { title }
   if (found == Nothing) return NotFound

@@ -57,7 +57,7 @@ A program is a file from here on, and `roleplay test` runs its tests. The rows a
 ### Piece 5: writing
 
 - **Needs:** piece 4.
-- **Words:** `only`, `adds`, `edits`, `removes`, `atMost`, `each`, `minute`, `hour`, `day`, `add`, `edit`, `remove`, `attach`, `unique`, `partOf`, `always`, `together`, `saveOnce`, `now`, `again`, `AlreadyDone`. `new`, `save` and `with` in a procedure, and what `optional` does when a row goes.
+- **Words:** `only`, `atMost`, `each`, `minute`, `hour`, `day`, `add`, `edit`, `remove`, `attach`, `unique`, `partOf`, `always`, `together`, `saveOnce`, `now`, `again`, `AlreadyDone`. `new`, `save` and `with` in a procedure, and what `optional` does when a row goes.
 - **Shown by:** `updateNote` and `takeSeats` with their tests. When something changes between the read and the write, nothing goes wrong. A write that `only` doesn't name is refused. So is a value that a right doesn't allow, a new row that fits two `add` lines only when they are mixed, and one request more than `atMost` says. A test sets the time with `given now = "2030-02-01"`. That is the first `given` that stands in for something from outside, and the ones in later pieces use the same way.
 
 ### Piece 6: several files, and roles

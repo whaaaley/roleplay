@@ -16,7 +16,7 @@ An engine runs the program, and asks for everything else through a few hooks, su
 
 You can write a whole application in it, or let its procedures call on more complex code elsewhere. It does for back ends what [cosplay](https://github.com/whaaaley/cosplay) does for front ends, and works with it.
 
-<img src="assets/example.svg?v=e6f47863" alt="A program in roleplay: a note that only its owner can rename, with the test that shows it">
+<img src="assets/example.svg?v=e4aa0f46" alt="A program in roleplay: a note that only its owner can rename, with the test that shows it">
 
 <details>
 <summary>The same code as text</summary>
@@ -44,7 +44,7 @@ table Note
 
 procedure renameNote(id: Note.id, newTitle: Note.title)
   fails: "Failed to rename the note."
-  only: edits Note where { id }
+  only: edit Note where { id }
 
   const found = read Note where { id } pick { title }
   if (found == Nothing) return NotFound

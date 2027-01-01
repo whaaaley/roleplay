@@ -39,7 +39,7 @@ table TeamMember
 ```lang
 procedure createTeam(name: Team.name)
   fails: "Failed to create the team."
-  only: adds Team
+  only: add Team
 
   const made = new Team { owner: me, name }
   save made
@@ -48,8 +48,8 @@ procedure createTeam(name: Team.name)
 procedure setRole(team: Team.id, user: User.id, role: TeamRole)
   fails: "Failed to change the role."
   only:
-    adds TeamMember where { team, user }
-    edits TeamMember where { team, user }
+    add TeamMember where { team, user }
+    edit TeamMember where { team, user }
 
   const found = read TeamMember where { team, user } pick { id }
   if (found == Nothing)
@@ -61,7 +61,7 @@ procedure setRole(team: Team.id, user: User.id, role: TeamRole)
 
 procedure deleteTeam(id: Team.id)
   fails: "Failed to delete the team."
-  only: removes Team where { id }
+  only: remove Team where { id }
 
   const found = read Team where { id } pick { id }
   if (found == Nothing) return NotFound

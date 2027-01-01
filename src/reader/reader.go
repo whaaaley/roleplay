@@ -331,6 +331,9 @@ func (r *reader) part(row tree.Row, take tree.Take) []*tree.Node {
 			missing("a name")
 		}
 		if before, ours := r.rows[stand{t.text, tree.Before}]; ours && !r.bare(1) {
+			if before.Takes[0].Part == tree.AName && r.isNext("(") {
+				fail(t.place, "%s is a word of the language, so it can't be a name", t.text)
+			}
 			return []*tree.Node{r.phrase(before)}
 		}
 		return []*tree.Node{r.tight()}

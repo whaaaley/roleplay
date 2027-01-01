@@ -123,7 +123,7 @@ Four things keep strangers out, for every procedure over these tables:
 ```lang
 procedure sendShare(id: Bookmark.id, friends: User.id[1 to 50], message: Share.message)
   fails: "Failed to share the bookmark."
-  only: adds Share where { bookmark: id, receiver: in friends } limit 50
+  only: add Share where { bookmark: id, receiver: in friends } limit 50
 
   const saved = read Bookmark where { id } pick { owner, title, url }
   if (saved == Nothing) return NotFound
@@ -140,7 +140,7 @@ procedure sendShare(id: Bookmark.id, friends: User.id[1 to 50], message: Share.m
 
 procedure unshare(id: Share.id)
   fails: "Failed to stop sharing."
-  only: removes Share where { id }
+  only: remove Share where { id }
 
   const sent = read Share where { id } pick { sender }
   if (sent == Nothing) return NotFound
@@ -151,7 +151,7 @@ procedure unshare(id: Share.id)
 
 procedure dismissShare(id: Share.id)
   fails: "Failed to remove the shared bookmark."
-  only: removes Share where { id }
+  only: remove Share where { id }
 
   const received = read Share where { id } pick { receiver }
   if (received == Nothing) return NotFound
@@ -187,7 +187,7 @@ procedure listReceivers(id: Bookmark.id)
 
 procedure markShareRead(id: Share.id)
   fails: "Failed to mark the share as seen."
-  only: edits Share where { id }
+  only: edit Share where { id }
 
   const received = read Share where { id } pick { receiver, readAt }
   if (received == Nothing) return NotFound
@@ -239,8 +239,8 @@ query myUsage()
 procedure keepShare(id: Share.id)
   fails: "Failed to save the shared bookmark to your library."
   only:
-    adds Bookmark
-    adds Capture
+    add Bookmark
+    add Capture
 
   const received = read Share where { id } pick { receiver, bookmark }
   if (received == Nothing) return NotFound
@@ -301,7 +301,7 @@ procedure readLink(id: Bookmark.id)
 
 procedure createLink(id: Bookmark.id)
   fails: "Failed to make a link."
-  only: adds ShareLink
+  only: add ShareLink
 
   const saved = read Bookmark where { id } pick { owner }
   if (saved == Nothing) return NotFound
@@ -320,7 +320,7 @@ procedure createLink(id: Bookmark.id)
 ```lang
 procedure deleteLink(id: Bookmark.id)
   fails: "Failed to turn the link off."
-  only: removes ShareLink where { bookmark: id }
+  only: remove ShareLink where { bookmark: id }
 
   const saved = read Bookmark where { id } pick { owner }
   if (saved == Nothing) return NotFound

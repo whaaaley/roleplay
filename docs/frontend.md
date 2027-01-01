@@ -108,7 +108,7 @@ procedure listNotes()
 
 procedure createNote(title: Note.title, body: Note.body)
   fails: "Failed to create the note."
-  only: adds Note
+  only: add Note
 
   const made = new Note { owner: me, title, body }
   save made
@@ -116,7 +116,7 @@ procedure createNote(title: Note.title, body: Note.body)
 
 procedure deleteNote(id: Note.id)
   fails: "Failed to delete the note."
-  only: removes Note where { id }
+  only: remove Note where { id }
 
   const found = read Note where { id } pick { id }
   if (found == Nothing) return NotFound

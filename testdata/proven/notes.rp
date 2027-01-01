@@ -21,7 +21,7 @@ table Note
 
 procedure renameNote(id: Note.id, newTitle: Note.title)
   fails: "Failed to rename the note."
-  only: edits Note where { id }
+  only: edit Note where { id }
 
   const found = read Note where { id } pick { id }
   if (found == Nothing) return NotFound

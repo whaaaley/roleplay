@@ -28,7 +28,7 @@ const booking = `table Booking
 const takeSeats = `procedure takeSeats(id: Booking.id, taken: Booking.taken)
   fails: "Failed to take the seats."
   atMost: 2 each hour
-  only: edits Booking where { id }
+  only: edit Booking where { id }
   const found = read Booking where { id } pick { seats }
   if (found == Nothing) return NotFound
   if (taken > found.seats) return Refused "There aren't that many seats."
@@ -37,7 +37,7 @@ const takeSeats = `procedure takeSeats(id: Booking.id, taken: Booking.taken)
 
 const open = `procedure open(name: Booking.name)
   fails: "Failed to add the booking."
-  only: adds Booking
+  only: add Booking
   const found = read Booking where { name } pick { id }
   if (found != Nothing) return Refused "There is one."
   save new Booking { owner: me, name, seats: 1, taken: 0, note: "" }
@@ -177,7 +177,7 @@ func TestRowsAndRequestsShareTheRoom(t *testing.T) {
 		s := start(t)
 		for _, entry := range []string{
 			"table Page\n  body: text(0 to 60000)\n\n  can\n    read: anyone\n    add: signedIn",
-			"procedure fill()\n  fails: \"No.\"\n  atMost: 1000 each day\n  only: adds Page\n  save new Page { body: \"" + strings.Repeat("a", 5000) + "\" }\n  return Done",
+			"procedure fill()\n  fails: \"No.\"\n  atMost: 1000 each day\n  only: add Page\n  save new Page { body: \"" + strings.Repeat("a", 5000) + "\" }\n  return Done",
 			`const mia = new User { name: "Mia" }`, "save mia", "mia asks fill()",
 		} {
 			if err := s.run(entry); err != nil {
@@ -199,7 +199,7 @@ func TestRowsAndRequestsShareTheRoom(t *testing.T) {
 func TestThePlanCountsAsMemory(t *testing.T) {
 	s := start(t)
 	for _, entry := range []string{longest,
-		"procedure fill(body: text(0 to 50000))\n  fails: \"No.\"\n  only: adds Page limit 3\n  const found = count Page where { body }\n" +
+		"procedure fill(body: text(0 to 50000))\n  fails: \"No.\"\n  only: add Page limit 3\n  const found = count Page where { body }\n" +
 			"  together\n    for (n of [1, 2, 3])\n      save new Page { body: body + asText(n) }\n  return Done",
 	} {
 		if err := s.run(entry); err != nil {
@@ -310,7 +310,7 @@ func TestCopiesForAReplayNeedRoom(t *testing.T) {
 
 func TestWhatWasThereBeforeIsLetGo(t *testing.T) {
 	s := booked(t)
-	drop := strings.NewReplacer("takeSeats", "drop", ", taken: Booking.taken", "", "edits", "removes", "  if (taken > found.seats) return Refused \"There aren't that many seats.\"\n", "", "save found with { taken: taken }", "remove found").Replace(takeSeats)
+	drop := strings.NewReplacer("takeSeats", "drop", ", taken: Booking.taken", "", "edit", "remove", "  if (taken > found.seats) return Refused \"There aren't that many seats.\"\n", "", "save found with { taken: taken }", "remove found").Replace(takeSeats)
 	if err := s.run(drop); err != nil {
 		t.Fatal(err)
 	}
@@ -374,7 +374,7 @@ func TestACaseIsHeldWhileItRuns(t *testing.T) {
 		for _, entry := range []string{
 			"use memory for read, save",
 			"table Page\n  words: text(20000 to 20001)\n\n  can\n    read: anyone\n    edit(words): anyone",
-			"procedure rewrite(id: Page.id, newWords: Page.words)\n  fails: \"No.\"\n  only: edits Page where { id }\n\n  const found = read Page where { id } pick { words }\n  if (found == Nothing) return NotFound\n  save found with { words: newWords }\n  return Done",
+			"procedure rewrite(id: Page.id, newWords: Page.words)\n  fails: \"No.\"\n  only: edit Page where { id }\n\n  const found = read Page where { id } pick { words }\n  if (found == Nothing) return NotFound\n  save found with { words: newWords }\n  return Done",
 		} {
 			if err := s.run(entry); err != nil {
 				t.Fatal(err)
@@ -650,7 +650,7 @@ func TestWhatTheNextRequestSendsCountsWhileTheOneBeforeIsLookedAt(t *testing.T) 
 		if err := s.run("table Note\n  title: text(1 to 60000)\n\n  can\n    read: anyone\n    add: anyone"); err != nil {
 			t.Fatal(err)
 		}
-		if err := s.run("procedure short(title: text(1 to 60000))\n  fails: \"No.\"\n  only: adds Note\n  save new Note { title }\n  return Done"); err != nil {
+		if err := s.run("procedure short(title: text(1 to 60000))\n  fails: \"No.\"\n  only: add Note\n  save new Note { title }\n  return Done"); err != nil {
 			t.Fatal(err)
 		}
 		if err := s.run("procedure long(body: text(0 to 60000))\n  who: signedIn\n  fails: \"No.\"\n  return { body }"); err != nil {

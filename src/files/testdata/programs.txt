@@ -1405,9 +1405,9 @@ table Note
     read(parent): owner
     add: owner
 
-procedure add(title: Note.title)
+procedure write(title: Note.title)
   fails: "Failed."
-  only: adds Note
+  only: add Note
   save new Note { owner: me, title }
   return Done
 =   line 18
@@ -2608,7 +2608,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -2657,7 +2657,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -2706,7 +2706,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -2755,7 +2755,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -2804,7 +2804,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -2853,7 +2853,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -2902,7 +2902,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -2951,7 +2951,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -3000,7 +3000,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -3049,7 +3049,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -3098,7 +3098,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -3150,7 +3150,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -3204,7 +3204,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -3256,7 +3256,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -3308,7 +3308,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -3355,7 +3355,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   atMost: 2 each hour
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
@@ -3446,7 +3446,7 @@ table Seat
 procedure go(name: Seat.name)
   fails: "Failed to go."
   atMost: 0 each hour
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -3492,7 +3492,7 @@ table Seat
 procedure go(name: Seat.name)
   fails: "Failed to go."
   atMost: 1001 each hour
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -3538,7 +3538,7 @@ table Seat
 procedure go(name: Seat.name)
   fails: "Failed to go."
   atMost: 2 each week
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -3584,7 +3584,7 @@ table Seat
 procedure go(name: Seat.name)
   fails: "Failed to go."
   atMost: 2
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -3629,7 +3629,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   save new Seat { owner: me, name: "B", kind: Kind.plain, row: 1 }
@@ -3675,7 +3675,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat limit 3
+  only: add Seat limit 3
   
   for (n of [1, 2, 3])
     save new Seat { owner: me, name: asText(n), kind: Kind.plain, row: n }
@@ -3721,7 +3721,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   together
     save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
@@ -3769,7 +3769,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   together
     const seat = new Seat { owner: me, name, kind: Kind.plain, row: 1 }
@@ -3816,7 +3816,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   together
     for (n of [1, 2, 3])
@@ -3863,7 +3863,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -3912,7 +3912,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   const seat = new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   saveOnce seat
@@ -3958,7 +3958,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Room
+  only: add Room
   
   saveOnce new Room { owner: me, name }
   return Done
@@ -4003,7 +4003,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: removes Seat where { owner: me, name }
+  only: remove Seat where { owner: me, name }
   
   const all = list Seat limit 3 pick { id }
   together
@@ -4051,15 +4051,15 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat
+  only: edit Seat
   
   return Done
 
 test "It holds"
   expect visitor asks go("A") == SignedOut
 =   line 34
-=     only: edits Seat
-=           ^ edits is about one row, so its where has the id or all fields of a unique
+=     only: edit Seat
+=           ^ edit is about one row, so its where has the id or all fields of a unique
 = 0 passed, 1 failed
 # removes with a where for several
 use memory for read, list, count, save, saveOnce, remove, together
@@ -4095,15 +4095,15 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: removes Seat where { owner: me }
+  only: remove Seat where { owner: me }
   
   return Done
 
 test "It holds"
   expect visitor asks go("A") == SignedOut
 =   line 34
-=     only: removes Seat where { owner: me }
-=           ^ removes is about one row, so its where has the id or all fields of a unique
+=     only: remove Seat where { owner: me }
+=           ^ remove is about one row, so its where has the id or all fields of a unique
 = 0 passed, 1 failed
 # A for that makes more than only: says
 use memory for read, list, count, save, saveOnce, remove, together
@@ -4139,7 +4139,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat limit 2
+  only: add Seat limit 2
   
   together
     for (n of [1, 2, 3])
@@ -4189,8 +4189,8 @@ table Seat
 procedure go(name: Seat.name)
   fails: "Failed to go."
   only:
-    adds Seat where { owner: me, name }
-    adds Seat limit 2
+    add Seat where { owner: me, name }
+    add Seat limit 2
   
   together
     for (n of [1, 2, 3])
@@ -4241,7 +4241,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id }
   if (seat == Nothing) return NotFound
@@ -4294,8 +4294,8 @@ table Seat
 procedure go(name: Seat.name)
   fails: "Failed to go."
   only:
-    edits Seat where { owner: me, name }
-    removes Seat where { owner: me, name }
+    edit Seat where { owner: me, name }
+    remove Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id }
   if (seat == Nothing) return NotFound
@@ -4348,8 +4348,8 @@ table Seat
 procedure go(name: Seat.name)
   fails: "Failed to go."
   only:
-    adds Seat
-    adds Room
+    add Seat
+    add Room
   
   const room = new Room { owner: me, name }
   together
@@ -4401,7 +4401,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -4449,7 +4449,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   if (name == "B") return Refused "No B."
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
@@ -4497,7 +4497,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -4545,7 +4545,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -4595,7 +4595,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -4643,7 +4643,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return AlreadyDone
@@ -4688,7 +4688,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id }
   if (seat == Nothing) return NotFound
@@ -4741,7 +4741,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id }
   if (seat == Nothing) return NotFound
@@ -4793,7 +4793,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id }
   if (seat == Nothing) return NotFound
@@ -4848,7 +4848,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id }
   if (seat == Nothing) return NotFound
@@ -4902,7 +4902,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id }
   if (seat == Nothing) return NotFound
@@ -4957,7 +4957,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id }
   if (seat == Nothing) return NotFound
@@ -5012,7 +5012,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id }
   if (seat == Nothing) return NotFound
@@ -5067,7 +5067,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: removes Seat where { owner: me, name }
+  only: remove Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id }
   if (seat == Nothing) return NotFound
@@ -5117,7 +5117,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -5163,7 +5163,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name: "A" } pick { id }
   if (seat == Nothing) return NotFound
@@ -5213,7 +5213,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name: "A" } pick { id }
   if (seat == Nothing) return NotFound
@@ -5264,7 +5264,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id }
   if (seat == Nothing) return NotFound
@@ -5317,7 +5317,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id, paid }
   if (seat == Nothing) return NotFound
@@ -5372,7 +5372,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id, paid }
   if (seat == Nothing) return NotFound
@@ -5428,7 +5428,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id, paid }
   if (seat == Nothing) return NotFound
@@ -5483,7 +5483,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id, paid }
   if (seat == Nothing) return NotFound
@@ -5539,7 +5539,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: adds Seat
+  only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
   return Done
@@ -5589,7 +5589,7 @@ table Seat
 
 procedure go(name: Seat.name)
   fails: "Failed to go."
-  only: edits Seat where { owner: me, name }
+  only: edit Seat where { owner: me, name }
   
   const seat = read Seat where { owner: me, name } pick { id, paid }
   if (seat == Nothing) return NotFound
@@ -5657,7 +5657,7 @@ procedure seen(id: Note.id)
 
 procedure share(id: Box.id, team: Team.id)
   fails: "No."
-  only: edits Box where { id }
+  only: edit Box where { id }
   const found = read Box where { id } pick { id }
   if (found == Nothing) return NotFound
   save found with { team: team }
@@ -5734,7 +5734,7 @@ procedure seen(id: Note.id)
 
 procedure share(id: Box.id, team: Team.id)
   fails: "No."
-  only: edits Box where { id }
+  only: edit Box where { id }
   const found = read Box where { id } pick { id }
   if (found == Nothing) return NotFound
   save found with { team: team }
@@ -5813,7 +5813,7 @@ procedure seen(id: Note.id)
 
 procedure share(id: Box.id, team: Team.id)
   fails: "No."
-  only: edits Box where { id }
+  only: edit Box where { id }
   const found = read Box where { id } pick { id }
   if (found == Nothing) return NotFound
   save found with { team: team }
@@ -5892,7 +5892,7 @@ procedure seen(id: Note.id)
 
 procedure share(id: Box.id, team: Team.id)
   fails: "No."
-  only: edits Box where { id }
+  only: edit Box where { id }
   const found = read Box where { id } pick { id }
   if (found == Nothing) return NotFound
   save found with { team: team }
@@ -5971,7 +5971,7 @@ procedure seen(id: Note.id)
 
 procedure share(id: Box.id, team: Team.id)
   fails: "No."
-  only: edits Box where { id }
+  only: edit Box where { id }
   const found = read Box where { id } pick { id }
   if (found == Nothing) return NotFound
   save found with { team: team }
@@ -6050,7 +6050,7 @@ procedure seen(id: Note.id)
 
 procedure share(id: Box.id, team: Team.id)
   fails: "No."
-  only: edits Box where { id }
+  only: edit Box where { id }
   const found = read Box where { id } pick { id }
   if (found == Nothing) return NotFound
   save found with { team: team }
@@ -6152,10 +6152,10 @@ function one(a: number(0 to 9))
   return a
 
 test "One"
-  only: edits Note
+  only: edit Note
   expect one(1) == 1
 =   line 5
-=     only: edits Note
+=     only: edit Note
 =     ^ only: stands only in a procedure, above its first step
 = 0 passed, 1 failed
 # Limits of two fields, a right that needs both, and a value that may be missing

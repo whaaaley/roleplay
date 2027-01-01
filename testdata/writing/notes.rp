@@ -22,7 +22,7 @@ table Note
 
 procedure updateNote(id: Note.id, newTitle: Note.title, newBody: Note.body)
   fails: "Failed to save the note."
-  only: edits Note where { id }
+  only: edit Note where { id }
 
   const found = read Note where { id } pick { id, title, body }
   if (found == Nothing) return NotFound

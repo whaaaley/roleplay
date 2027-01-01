@@ -17,7 +17,7 @@ Everything is made of five constructs. They are put together from names, numbers
 ```lang
 procedure updateNote(id: Note.id, newTitle: Note.title)
   fails: "Failed to save the note."
-  only: edits Note where { id }
+  only: edit Note where { id }
 
   const found = read Note where { id } pick { id, title }
   if (found == Nothing) return NotFound
@@ -98,7 +98,7 @@ A word is no part of the reader. It is a row in one table, which says where the 
 | Parentheses, block, or a single `return` on the same line | `if` |
 | Parentheses, block | `for` |
 | A value, which is a name, `=` and what it stands for | `const` |
-| Value | `save`, `saveOnce`, `remove`, `return`, `log` |
+| Value | `save`, `saveOnce`, `return`, `log` |
 | Value, `about` braces | `notify` |
 | Value, and a block behind `someone` `asks` | `expect` |
 | Several things with commas. Each is a label or a value | `given` |
@@ -113,7 +113,7 @@ A word is no part of the reader. It is a row in one table, which says where the 
 | A type | `optional`, `private` |
 | Value | `address`, `copyFiles` |
 | Value | `in`, inside `where` |
-| The name of a table | `edits`, `removes`, `adds` |
+| The name of a table, or of a row behind `remove` | `add`, `edit`, `remove` |
 | Name with braces | `sends` |
 | A text or a list, where there is one | `Refused`, `AlreadyDone` |
 
@@ -166,10 +166,10 @@ Three things were written in a way nothing else was, or were missing. All three 
 | Where | Before | Now | What it saves |
 | --- | --- | --- | --- |
 | A tool that fails, in a test | a word behind its name | `given !copyFiles` | a second meaning of `fails`. `!` already stands before a check that doesn't pass |
-| Several new rows | a number before the table | `adds Share where { … } limit 50` | the only number right before a name. Without a limit it is one row |
+| Several new rows | a number before the table | `add Share where { … } limit 50` | the only number right before a name. Without a limit it is one row |
 | A test of a function | only through a procedure that uses it | `expect largest([3, 9]) == 9`, without any `asks` in the test | a procedure that is there for a test alone |
 
-The `limit` behind `adds` is about this one line under `only`: at most so many new rows of this table. It has nothing to do with the limit of a `list`.
+The `limit` behind `add` is about this one line under `only`: at most so many new rows of this table. It has nothing to do with the limit of a `list`.
 
 One exception stays: the `return` on the same line as its `if`. It stands in almost every procedure.
 

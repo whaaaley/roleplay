@@ -46,7 +46,7 @@ procedure listLists()
 
 procedure createList(name: TodoList.name)
   fails: "Failed to create the list."
-  only: adds TodoList
+  only: add TodoList
 
   const made = new TodoList { owner: me, name }
   save made
@@ -54,7 +54,7 @@ procedure createList(name: TodoList.name)
 
 procedure renameList(id: TodoList.id, newName: TodoList.name)
   fails: "Failed to rename the list."
-  only: edits TodoList where { id }
+  only: edit TodoList where { id }
 
   const found = read TodoList where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -64,7 +64,7 @@ procedure renameList(id: TodoList.id, newName: TodoList.name)
 
 procedure shareList(id: TodoList.id, newTeam: TodoList.team)
   fails: "Failed to share the list."
-  only: edits TodoList where { id }
+  only: edit TodoList where { id }
 
   const found = read TodoList where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -74,7 +74,7 @@ procedure shareList(id: TodoList.id, newTeam: TodoList.team)
 
 procedure deleteList(id: TodoList.id)
   fails: "Failed to delete the list."
-  only: removes TodoList where { id }
+  only: remove TodoList where { id }
 
   const found = read TodoList where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -93,7 +93,7 @@ procedure listTodos(inside: TodoList.id)
 
 procedure addTodo(inside: TodoList.id, title: Todo.title)
   fails: "Failed to add the to-do."
-  only: adds Todo where { inside }
+  only: add Todo where { inside }
 
   const made = new Todo { inside, title, finished: false }
   save made
@@ -101,7 +101,7 @@ procedure addTodo(inside: TodoList.id, title: Todo.title)
 
 procedure renameTodo(id: Todo.id, newTitle: Todo.title)
   fails: "Failed to rename the to-do."
-  only: edits Todo where { id }
+  only: edit Todo where { id }
 
   const found = read Todo where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -111,7 +111,7 @@ procedure renameTodo(id: Todo.id, newTitle: Todo.title)
 
 procedure finishTodo(id: Todo.id, finished: boolean)
   fails: "Failed to save the to-do."
-  only: edits Todo where { id }
+  only: edit Todo where { id }
 
   const found = read Todo where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -121,7 +121,7 @@ procedure finishTodo(id: Todo.id, finished: boolean)
 
 procedure deleteTodo(id: Todo.id)
   fails: "Failed to delete the to-do."
-  only: removes Todo where { id }
+  only: remove Todo where { id }
 
   const found = read Todo where { id } pick { id }
   if (found == Nothing) return NotFound

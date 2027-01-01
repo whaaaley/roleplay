@@ -111,7 +111,7 @@ function same(is: boolean)
 
 procedure try(id: Note.id, by: Note.title)
   fails: "Failed."
-  only: edits Note where { id }
+  only: edit Note where { id }
 
   const found = read Note where { id } pick { title, done, memo, hidden, many }
   if (found == Nothing) return NotFound

@@ -65,7 +65,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -149,7 +149,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -233,7 +233,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -317,7 +317,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -401,7 +401,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -485,7 +485,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -570,7 +570,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -654,7 +654,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -739,7 +739,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -823,7 +823,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -907,7 +907,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -991,7 +991,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -1076,7 +1076,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -1160,7 +1160,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -1244,7 +1244,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -1328,7 +1328,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -1413,7 +1413,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -1497,7 +1497,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -1582,7 +1582,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -1666,7 +1666,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -1750,7 +1750,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -1834,7 +1834,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -1918,7 +1918,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -2002,7 +2002,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -2089,7 +2089,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -2179,7 +2179,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -2207,7 +2207,7 @@ table Note
 
 procedure seen(id: Note.id)
   fails: "No."
-  only: adds Team
+  only: add Team
   const found = read Note where { id } pick { id }
   if (found == Nothing) return NotFound
   return Done
@@ -2264,7 +2264,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -2278,8 +2278,8 @@ test "A team is added"
   expect all pick { owner } == [{ owner: mia.id }]
 = notes.rp
 =   line 10
-=     only: adds Team
-=                ^ Team stands in teams, and only procedures in that file write to it
+=     only: add Team
+=               ^ Team stands in teams, and only procedures in that file write to it
 = 0 passed, 1 failed
 # A procedure removes what another file has
 @ notes
@@ -2292,7 +2292,7 @@ table Note
 
 procedure seen(id: Note.id)
   fails: "No."
-  only: removes Note where { id }
+  only: remove Note where { id }
   const found = read Note where { id } pick { team }
   if (found == Nothing) return NotFound
   const team = read Team where { id: found.team } pick { id }
@@ -2352,7 +2352,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -2442,7 +2442,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -2501,7 +2501,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -2585,7 +2585,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -2671,7 +2671,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -2760,7 +2760,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -2825,7 +2825,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -2919,7 +2919,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -2972,7 +2972,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3025,7 +3025,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3078,7 +3078,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3131,7 +3131,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3184,7 +3184,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3237,7 +3237,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3290,7 +3290,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3343,7 +3343,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3396,7 +3396,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3449,7 +3449,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3502,7 +3502,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3517,7 +3517,7 @@ test "A team is added"
 = teams.rp
 =   line 3
 =   role count(t: Team.id) from Member where { team: t } take user
-=             ^ behind count stands a name, not "("
+=        ^ count is a word of the language, so it can't be a name
 = 0 passed, 1 failed
 # A role twice
 @ people
@@ -3556,7 +3556,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3609,7 +3609,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3662,7 +3662,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3715,7 +3715,7 @@ table Member
 
 procedure addTeam()
   fails: "No."
-  only: adds Team
+  only: add Team
   const made = new Team { owner: me }
   save made
   return Done
@@ -3866,7 +3866,7 @@ table Member
 
 procedure join(team: Team.id)
   fails: "No."
-  only: adds Member
+  only: add Member
   save new Member { team, user: me, rank: Rank.editor }
   return Done
 
@@ -3918,7 +3918,7 @@ table Member
 
 procedure join(team: Team.id)
   fails: "No."
-  only: adds Member
+  only: add Member
   save new Member { team, user: me, rank: Rank.editor }
   return Done
 
@@ -3981,7 +3981,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -4075,7 +4075,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -4171,7 +4171,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -4266,7 +4266,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Door { owner: me, name: "", label: "", key }
@@ -4363,7 +4363,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -4458,7 +4458,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -4553,7 +4553,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save found with { key: newSecret }
@@ -4649,7 +4649,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -4744,7 +4744,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -4839,7 +4839,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -4934,7 +4934,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -5029,7 +5029,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -5124,7 +5124,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -5219,7 +5219,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -5312,7 +5312,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -5406,7 +5406,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -5502,7 +5502,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -5597,7 +5597,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -5691,7 +5691,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key, other: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -5786,7 +5786,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -5881,7 +5881,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -5976,7 +5976,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -6071,7 +6071,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -6166,7 +6166,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -6267,7 +6267,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -6364,7 +6364,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -6459,7 +6459,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -6555,7 +6555,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -6651,7 +6651,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -6747,7 +6747,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -6846,7 +6846,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -6942,7 +6942,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -7037,7 +7037,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -7125,7 +7125,7 @@ procedure seen(key: Door.key)
 
 procedure own(id: Door.id)
   fails: "No."
-  only: edits Door where { id }
+  only: edit Door where { id }
   const found = read Door where { id } pick { owner, name, label }
   if (found == Nothing) return NotFound
   save found with { label: found.name }
@@ -7134,7 +7134,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }
@@ -7223,7 +7223,7 @@ procedure seen(key: Door.key)
 
 procedure own(id: Door.id)
   fails: "No."
-  only: edits Door where { id }
+  only: edit Door where { id }
   const found = read Door where { id } pick { owner, name, label }
   if (found == Nothing) return NotFound
   save found with { name: start(found.name, 1) }
@@ -7232,7 +7232,7 @@ procedure own(id: Door.id)
 procedure leave(key: Door.key)
   fails: "No."
   atMost: 2 each hour
-  only: adds Visit
+  only: add Visit
   const found = read Door where { key } pick { id }
   if (found == Nothing) return NotFound
   save new Visit { door: found.id, note: "" }

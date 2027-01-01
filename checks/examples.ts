@@ -7,7 +7,7 @@ export type Report = Readonly<{ wrong: string[]; used: Map<string, number>; exam
 
 const BLOCK_IN_BRACES = /^\s*(?:table|can|procedure|function|if|for|together|always|test|expect|query|offers|screen)\b.*\{$/m
 const TAKES = /^from (\w+) take \{([^{}]*)\}/
-const TABLE = /(?<![.\w])(?:read|list|stream|count|new|partOf|adds|edits|removes) +(?!of\b)[a-z]\w*(?![\w:])/
+const TABLE = /(?<![.\w])(?:read|list|stream|count|new|partOf|add|edit|(?<=only: )remove) +(?!of\b)[a-z]\w*(?![\w:])/
 const RIGHT = /^    (?:read|add|edit|remove|attach)(?:\([^()]*\))?: .*\b[A-Z]/
 
 const isCapital = (name: string) => name[0] !== name[0].toLowerCase()

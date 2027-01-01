@@ -11,7 +11,7 @@ const [IF, FRIENDS] = ['if (found == Nothing) return NotFound', '(person of frie
 const DESIGN = '  const design = read Team where { id: article.team }\n'
 const [ALONE, TOP, KNOWN] = ["doesn't stand alone", "doesn't stand on top", 'against something known']
 const STREAM = '  return stream Message where { chat } limit 50 pick { id, author { id, name }, body, madeAt }\n'
-const ROLE = '  only:\n    adds TeamMember where { team, user }\n    edits TeamMember where { team, user }\n'
+const ROLE = '  only:\n    add TeamMember where { team, user }\n    edit TeamMember where { team, user }\n'
 const [OFTEN, BACKEND] = ['  atMost: 20 each hour\n', 'backend.md']
 const POSITIVE = '\nfunction isPositive(amount: number(0 to 9)) gives boolean\n  return amount > 0\n'
 export const WRONG: Case[] = [
@@ -27,8 +27,8 @@ export const WRONG: Case[] = [
   ['functions.md', '  expect every (item of numbers, item <= largest(numbers))\n', '  if (false)\n    expect every (item of numbers, item <= largest(numbers))\n', 'true or false of its own'],
   ['functions.md', '  expect largest([3, 9, 4]) == 9\n  expect largest([]) == 0\n', '  saveOnce largest([3, 9, 4])\n  expect largest([3, 9, 4]) == 9\n  expect largest([]) == 0\n', 'is about a function and has'],
   [DOMAIN, 'from teams take', 'from misspelled take', 'to take'],
-  [SHARES, '} limit 50\n', '} limit 1\n', "isn't adds, edits or removes"],
-  [TEAMS, '  only: edits Bookmark where { id }\n', '  only: edits Bookmark where { id } limit 2\n', "isn't adds, edits or removes"],
+  [SHARES, '} limit 50\n', '} limit 1\n', "isn't add, edit or remove"],
+  [TEAMS, '  only: edit Bookmark where { id }\n', '  only: edit Bookmark where { id } limit 2\n', "isn't add, edit or remove"],
   ['chat.md', '  given !fullAccount(ana), !fullAccount(dan)\n', '  given fullAccount(ana) fails\n', 'written with ! before it'],
   ['functions.md', '  expect largest([3, 9, 4]) == 9\n  expect largest([]) == 0\n', '  expect 9 == 9\n', 'asks nothing'],
   ['functions.md', '  expect largest([3, 9, 4]) == 9\n  expect largest([]) == 0\n', '  expect largest([3]) == largest([3])\n', 'asks nothing'],
@@ -45,7 +45,7 @@ export const WRONG: Case[] = [
   ['chat.md', STREAM, STREAM.replaceAll(' limit 50', ''), 'has no limit'],
   ['chat.md', STREAM, STREAM.replaceAll(' pick { id, author { id, name }, body, madeAt }', ''), 'names no fields'],
   ['chat.md', STREAM, STREAM.replaceAll('return', 'const found =') + '  return found\n', 'only behind return'],
-  ['chat.md', STREAM, '  only: removes Message where { chat }\n' + STREAM, 'with a stream writes'],
+  ['chat.md', STREAM, '  only: remove Message where { chat }\n' + STREAM, 'with a stream writes'],
   ['chat.md', '  const messages = ana asks followMessages(room.id)\n', '  const messages = ana asks followMessages(room.id)\n  const all = stream Message limit 5\n', 'only behind return'],
   ['chat.md', 'given !fullAccount(ana)', 'given !fullAcount(ana)', 'is no name'],
   ['chat.md', 'given !fullAccount(ana)', 'given !fullAccount(eve)', 'is no name'],
@@ -56,16 +56,16 @@ export const WRONG: Case[] = [
   [TEAMS, 'read Bookmark where { id } pick { id, title, url }', 'read bookmark where { id } pick { id, title, url }', 'begins with a small letter'],
   [TEAMS, '(id: Bookmark.id, newTitle', '(id: bookmark.id, newTitle', 'begins with a small letter'],
   [TEAMS, 'role: TeamRole.reader }', 'role: teamRole.reader }', 'begins with a small letter'],
-  [TEAMS, '  only: edits Bookmark where { id }\n', '  only: changes Bookmark where { id }\n', "isn't adds, edits or removes"],
-  [TEAMS, '  only: edits Bookmark where { id }\n', '  only: adds 1 Bookmark\n', "isn't adds, edits or removes"],
-  [TEAMS, '  only: edits Bookmark where { id }\n', '  only:\n    edits Bookmark where { id }\n', 'single promise'],
-  [TEAMS, '  only: edits Bookmark where { id }\n', '  only: edits Bookmark where { id }, removes Team where { id }\n', 'several promises on one line'],
-  [TEAMS, ROLE, ROLE.replaceAll('\n    edits', ', edits'), 'several promises on one line'],
+  [TEAMS, '  only: edit Bookmark where { id }\n', '  only: changes Bookmark where { id }\n', "isn't add, edit or remove"],
+  [TEAMS, '  only: edit Bookmark where { id }\n', '  only: add 1 Bookmark\n', "isn't add, edit or remove"],
+  [TEAMS, '  only: edit Bookmark where { id }\n', '  only:\n    edit Bookmark where { id }\n', 'single promise'],
+  [TEAMS, '  only: edit Bookmark where { id }\n', '  only: edit Bookmark where { id }, remove Team where { id }\n', 'several promises on one line'],
+  [TEAMS, ROLE, ROLE.replaceAll('\n    edit', ', edit'), 'several promises on one line'],
   [TEAMS, ROLE, ROLE.replaceAll('only:\n    ', 'only: '), 'further in than it may be'],
   ['chat.md', OFTEN, '  atMost: 20 each week\n', 'how often in the one form'],
   ['chat.md', OFTEN, '  atMost: 0 each hour\n', 'how often in the one form'],
   ['chat.md', OFTEN, '  atMost: 1001 each hour\n', 'how often in the one form'],
-  ['chat.md', OFTEN + '  only: adds FriendRequest where { sender: me }\n', '  only: adds FriendRequest where { sender: me }\n' + OFTEN, 'in this order'],
+  ['chat.md', OFTEN + '  only: add FriendRequest where { sender: me }\n', '  only: add FriendRequest where { sender: me }\n' + OFTEN, 'in this order'],
   ['chat.md', STREAM, '  atMost: 20 each hour\n' + STREAM, 'says how often and writes nothing'],
   [SHARES, 'query myUsage()\n  gives bookmarks: number(0 to 1000000)\n', 'query myUsage() gives { bookmarks: number(0 to 1000000) }\n', 'below its first line'],
   [SHARES, '  gives bookmarks: number(0 to 1000000)\n', '  gives bookmarks: number(0 to 1000000)\n'.repeat(2), 'the same name twice'],

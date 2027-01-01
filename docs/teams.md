@@ -69,7 +69,7 @@ procedure listBookmarks()
 
 procedure updateBookmark(id: Bookmark.id, newTitle: Bookmark.title)
   fails: "Failed to save the bookmark."
-  only: edits Bookmark where { id }
+  only: edit Bookmark where { id }
 
   const found = read Bookmark where { id } pick { id, title, url }
   if (found == Nothing) return NotFound
@@ -80,7 +80,7 @@ procedure updateBookmark(id: Bookmark.id, newTitle: Bookmark.title)
 
 procedure shareWithTeam(id: Bookmark.id, team: Team.id)
   fails: "Failed to share the bookmark."
-  only: edits Bookmark where { id }
+  only: edit Bookmark where { id }
 
   const found = read Bookmark where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -90,7 +90,7 @@ procedure shareWithTeam(id: Bookmark.id, team: Team.id)
 
 procedure deleteBookmark(id: Bookmark.id)
   fails: "Failed to delete the bookmark."
-  only: removes Bookmark where { id }
+  only: remove Bookmark where { id }
 
   const found = read Bookmark where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -104,7 +104,7 @@ procedure deleteBookmark(id: Bookmark.id)
 ```lang
 procedure deleteTeam(id: Team.id)
   fails: "Failed to delete the team."
-  only: removes Team where { id }
+  only: remove Team where { id }
 
   const found = read Team where { id } pick { id }
   if (found == Nothing) return NotFound
@@ -115,8 +115,8 @@ procedure deleteTeam(id: Team.id)
 procedure setRole(team: Team.id, user: User.id, role: TeamRole)
   fails: "Failed to change the role."
   only:
-    adds TeamMember where { team, user }
-    edits TeamMember where { team, user }
+    add TeamMember where { team, user }
+    edit TeamMember where { team, user }
 
   const found = read TeamMember where { team, user } pick { id }
   if (found == Nothing)

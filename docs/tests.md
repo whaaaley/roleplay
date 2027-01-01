@@ -365,7 +365,7 @@ table Booking
 
 procedure takeSeats(id: Booking.id, taken: Booking.taken)
   fails: "Failed to take the seats."
-  only: edits Booking where { id }
+  only: edit Booking where { id }
 
   const found = read Booking where { id } pick { seats }
   if (found == Nothing) return NotFound

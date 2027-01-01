@@ -160,11 +160,11 @@ test "It works"
 		t.Run(test.name, func(t *testing.T) {
 			only := ""
 			if strings.Contains(test.body, "save new") {
-				only = "  only: adds Note\n"
+				only = "  only: add Note\n"
 			} else if strings.Contains(test.body, "save found") {
-				only = "  only: edits Note where { id }\n"
+				only = "  only: edit Note where { id }\n"
 			} else if strings.Contains(test.body, "remove found") {
-				only = "  only: removes Note where { id }\n"
+				only = "  only: remove Note where { id }\n"
 			}
 			check := ""
 			if only != "" && strings.Contains(test.asks, "Worked") {

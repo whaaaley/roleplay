@@ -41,7 +41,7 @@ export const layout = (code: string): string[] => {
 }
 
 const WHERE = String.raw`(?: where \{[^{}]*\})?`
-const PROMISE = String.raw`(?:adds [A-Z]\w*${WHERE}(?: limit (?:[2-9]|[1-9]\d+))?|(?:edits|removes) [A-Z]\w*${WHERE})`
+const PROMISE = String.raw`(?:add [A-Z]\w*${WHERE}(?: limit (?:[2-9]|[1-9]\d+))?|(?:edit|remove) [A-Z]\w*${WHERE})`
 
 // The lines atMost and only on top of a procedure. One promise stands behind only, and several stand below it.
 export const promises = (top: string[]): string[] => {
@@ -59,7 +59,7 @@ export const promises = (top: string[]): string[] => {
   const below = top.slice(only + 1).map((line) => line.trim())
   if (behind && below.length || pieces(behind).length > 1 || below.some((line) => pieces(line).length > 1)) wrong.push('has several promises on one line')
   else if (below.length === 1) wrong.push("has a single promise that doesn't stand behind only")
-  else if (!(below.length ? below : [behind]).every((line) => whole(oneSpace(line), PROMISE))) wrong.push("has a promise that isn't adds, edits or removes and a table, with a limit from 2 on behind adds alone")
+  else if (!(below.length ? below : [behind]).every((line) => whole(oneSpace(line), PROMISE))) wrong.push("has a promise that isn't add, edit or remove and a table, with a limit from 2 on behind add alone")
   return wrong
 }
 

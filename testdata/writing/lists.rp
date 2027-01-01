@@ -42,8 +42,8 @@ table Star
 procedure addList(title: List.title, items: Item.title[1 to 5])
   fails: "Failed to add the list."
   only:
-    adds List where { owner: me }
-    adds Item limit 5
+    add List where { owner: me }
+    add Item limit 5
 
   const made = new List { owner: me, title }
   together
@@ -55,7 +55,7 @@ procedure addList(title: List.title, items: Item.title[1 to 5])
 procedure addStar(id: List.id)
   fails: "Failed to add the star."
   atMost: 2 each hour
-  only: adds Star where { list: id, user: me }
+  only: add Star where { list: id, user: me }
 
   saveOnce new Star { list: id, user: me }
   return Done
@@ -63,8 +63,8 @@ procedure addStar(id: List.id)
 procedure swapLists(old: List.id, title: List.title)
   fails: "Failed to swap the lists."
   only:
-    adds List where { owner: me }
-    removes List where { id: old }
+    add List where { owner: me }
+    remove List where { id: old }
 
   const found = read List where { id: old } pick { id }
   if (found == Nothing) return NotFound
