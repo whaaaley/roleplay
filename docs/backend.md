@@ -151,7 +151,7 @@ A dot to a row that is made in the same write reads its new values. So a new boo
 
 #### When they are asked
 
-The rights for a write are asked first, before the write is tried. That goes for `saveOnce` as well, even if the row turns out to be there already. If one is missing, the database stays as it is, no message goes out, and the caller gets `Refused` with a fixed text, "You may not do this." What came before the write stays: a line in the log, a copied file that is cleaned up later, a check that has counted.
+The rights for a write are asked first, before the write is tried. That goes for `saveOnce` as well, even if the row turns out to be there already. If one is missing, the database stays as it is, no message goes out, and the caller gets `Refused` with a fixed text, "You may not do this." What came before the write stays: a copied file that is cleaned up later, a check that has counted.
 
 `Refused` never tells whether a row is there that the caller can't see. A failed write can: when a `unique` is broken, such as a name that somebody else has, or when a row can't be removed because another one needs it. Nothing hides that, so whoever writes the table has to know it. A procedure that wants a better one checks first and says it.
 
@@ -664,7 +664,7 @@ A function by hand gets values and gives a value. It has to give the same for th
 1. It ends, and each way through it gives an answer, as long as each plug keeps its time limit and each function by hand ends within it.
 2. Each caller check a rule needs has been answered before the body starts.
 3. What a `read`, `list`, `count` or nested field shows, the caller may read. What a write adds, edits, removes or attaches, the caller had the right for before it. Outside of this are queries, the lookups inside a right, and the rows a `partOf` or `optional` changes. How long an answer takes is outside of it too, since a table with many rows takes longer to go through, whoever may read them.
-4. Of the rows, only the fields a `return` names leave in an answer. The language adds a few things itself: which kind of answer it is, `rows` and `next` for a list, and for each row which rights the caller has on it. In a message, only those behind `about`. The texts of `Refused` and `fails` are fixed in the program or the language. `AlreadyDone` holds ids of rows the caller may read.
+4. Of the rows, only the fields a `return` names leave in an answer. The language adds a few things itself: which kind of answer it is, `rows` and `next` for a list, and for each row which rights the caller has on it. In a message, only those in the braces of `notify`. The texts of `Refused` and `fails` are fixed in the program or the language. `AlreadyDone` holds ids of rows the caller may read.
 5. The database writes of one request number all happen, or none, and never twice within its day. This doesn't cover files.
 
 ### Requests, secrets and notes

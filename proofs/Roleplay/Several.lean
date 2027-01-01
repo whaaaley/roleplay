@@ -1,6 +1,6 @@
 import Roleplay.Meaning
 
-/-! What a program over several tables means: `read` by any unique fields, `every` over a list, and a `together` of new rows and messages. This can be run.
+/-! What a program over several tables means: `read` by any unique fields, `every` over a list, and several writes of new rows and messages that stand one behind the other. This can be run.
 
 It stands beside Language.lean and Meaning.lean, which know one table and `save`. What Theorems.lean proves for every program is about that smaller part, and not about this one. -/
 
@@ -17,10 +17,15 @@ structure World where
   rows : Name → List Row
   notes : List Note
 
-/-- Who has a right. A role is what its `take` finds in the other tables, for the value of a field. -/
+/-- Who asks, as in Meaning.lean, and the secrets that came with the request. Somebody without an account can bring one. -/
+structure Caller extends Roleplay.Caller where
+  brings : List Val := []
+
+/-- Who has a right. A role is what its `take` finds in the other tables, for the value of a field. When it takes a secret, whoever brought that secret has the right, signed in or not. -/
 inductive Who where
   | field (f : Field)
   | role (found : World → Val → List Val) (f : Field)
+  | secret (found : World → Val → List Val) (f : Field)
   | caller (name : Name)
   | both (a b : Who)
 
@@ -42,6 +47,7 @@ def me (c : Caller) : Val := match c.id with | some n => .ref n | none => .nothi
 def Who.has (w : World) (c : Caller) (row : Row) : Who → Bool
   | .field f => c.id.isSome && row f == me c
   | .role found f => c.id.isSome && (found w (row f)).contains (me c)
+  | .secret found f => (found w (row f)).any c.brings.contains
   | .caller name => c.is name
   | .both a b => a.has w c row && b.has w c row
 
@@ -68,7 +74,7 @@ inductive Cond where
   /-- `every (x of xs, read table where { … } pick { … } != Nothing)` -/
   | everyFound (x xs : Name) (table : Name) (wher : List (Field × Expr)) (fields : List Field)
 
-/-- What a `together` holds. -/
+/-- One of several writes. -/
 inductive Step where
   /-- `for (x of xs) saveOnce new table { … }` -/
   | addEach (x xs : Name) (table : Name) (sets : List (Field × Expr))
@@ -117,7 +123,7 @@ def Cond.eval (t : Tables) (w : World) (c : Caller) (env : Env) : Cond → Optio
       let found ← (env.lists xs).mapM fun v => do return (w.look t c table (← evalAll c (env.item x v) wher) fields).isSome
       return found.all id
 
-/-- What a `together` will do, ready before the database gets it: the rows to add, each with its table, and the messages. -/
+/-- What all writes of a procedure will do, ready before the database gets it: the rows to add, each with its table, and the messages. -/
 structure Plan where
   adds : List (Name × List (Field × Val))
   notes : List Note

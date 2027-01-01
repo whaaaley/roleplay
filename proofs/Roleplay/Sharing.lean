@@ -12,7 +12,7 @@ def friendOf : Who := .role (fun w u => (rowsWith w "friend" "other" u).map (· 
 /-- `role receiver(b) from share where { bookmark: b } && friend where { owner: receiver, other: sender } != Nothing take receiver` -/
 def receiverOf : Who := .role (fun w b => ((rowsWith w "share" "bookmark" b).filter fun s => isFriend w (s "receiver") (s "sender")).map (· "receiver")) "id"
 /-- `role linked(b) from shareLink where { bookmark: b } take token` -/
-def linkedTo : Who := .role (fun w b => (rowsWith w "shareLink" "bookmark" b).map (· "holder")) "id"
+def linkedTo : Who := .secret (fun w b => (rowsWith w "shareLink" "bookmark" b).map (· "token")) "id"
 /-- `role reader(s) from share where { id: s } && friend where { owner: receiver, other: sender } != Nothing take receiver` -/
 def readerOf : Who := .role (fun w s => ((rowsWith w "share" "id" s).filter fun s => isFriend w (s "receiver") (s "sender")).map (· "receiver")) "id"
 
@@ -69,6 +69,7 @@ def world : World where
     | "friend" => [friends 1 mia ana, friends 2 ana mia, friends 3 mia ben, friends 4 ben mia]
     | "bookmark" => [row [("id", .ref article), ("owner", .ref mia), ("url", .text "https://a.example"), ("title", .text "Old")]]
     | "share" => [row [("id", .ref 30), ("bookmark", .ref article), ("sender", .ref mia), ("receiver", .ref ben), ("message", .text "Before")]]
+    | "shareLink" => [row [("id", .ref 40), ("bookmark", .ref article), ("token", .text "k3")]]
     | _ => []
 
 /-- The answer, who has the article afterwards with which message, and who gets a message. -/
@@ -93,5 +94,18 @@ def unchanged (reply : Reply) : Option (Reply × List (Val × Val) × List Val) 
 #guard asks (some dan) [mia] = unchanged .notFound
 #guard asks none [ana] = unchanged .notFound
 #guard asks (some mia) [ana] (id := 21) = unchanged .notFound
+
+/-- What somebody sees of the article, with the secrets they bring. -/
+def sees (person : Option Nat) (brings : List Val) (fields : List Field) : Bool :=
+  (world.look tables { id := person, is := fun _ => false, brings } "bookmark" [("id", .ref article)] fields).isSome
+
+-- whoever has the link reads the article, without an account too
+#guard sees none [.text "k3"] ["title", "url"]
+#guard sees (some dan) [.text "k3"] ["title", "url"]
+-- but not who owns it, and nobody gets in with another secret, without one, or by being signed in
+#guard !sees none [.text "k3"] ["title", "owner"]
+#guard !sees none [.text "k4"] ["title"]
+#guard !sees none [] ["title"]
+#guard !sees (some dan) [] ["title"]
 
 end Roleplay.Several.Sharing

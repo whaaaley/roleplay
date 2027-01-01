@@ -86,6 +86,7 @@ A reason is never made up afterwards. Where none was written down, the line says
 | Rule | Reason | State |
 | --- | --- | --- |
 | In a procedure the fields in a `where` need the right to read them | Nobody can find out a field by searching for it. [Backend](backend.md#which-fields) | built |
+| A field of a secret or a user that has the name of a caller can't be named in a right | Nothing would say which of the two has it | built |
 | A secret in the `where` of a `read` needs no such right | Who sends it has it already. [Backend](backend.md#which-fields) | built |
 | In a procedure `read` and `list` name their fields with `pick` | The line shows all it asks for, and nothing further down changes that. [Backend](backend.md#which-fields) | built |
 | In a test they can do without, and give whole rows | A test asks for no right, and rows can be compared whole. [Tests](tests.md#looking-at-the-rows) | built |
@@ -108,6 +109,8 @@ A reason is never made up afterwards. Where none was written down, the line says
 | Every procedure has one `fails` text | Who wants two messages has two procedures | built |
 | A `return` stands once at the end of a way | In languages people know it ends the procedure, so a second one would seem never to run | built |
 | A procedure asks no other one | None found | open |
+| No procedure writes a line to the log | Each request is logged by itself, and that is glue | proposed |
+| No procedure keeps a value for a while | The tool that reads can do that, and the program means the same without it | proposed |
 
 ### Requests, and what screens hear
 

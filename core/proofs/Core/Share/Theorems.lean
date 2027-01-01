@@ -6,7 +6,7 @@ import Roleplay.Sharing
 
 namespace Core.Share
 open Wasm Wasm.SmallStep Roleplay.Several Roleplay.Several.Sharing
-open Roleplay (Name Field Val Row Caller Reply Answer.eval)
+open Roleplay (Name Field Val Row Reply Answer.eval)
 
 /-- What the hook for reading brings, as numbers. The friends stand in the memory. -/
 structure Facts where
@@ -153,7 +153,7 @@ theorem share_does_what_the_program_says {α : Type} {module_ : Module} (hm : De
         simp [Answer.eval]
       rw [refused]; simp [decision, start, b, carryOut]
     have all_ : ((lists "friends").map fun v => (w.find "friend" [("owner", me c), ("other", v)]).isSome).all _root_.id = true := by simpa using every_.mpr b
-    -- What the `together` holds.
+    -- What the writes hold.
     have ran : sendShare.run tables w c { input, lists, rows := fun _ => none } = some (.done, some
         { adds := (lists "friends").map fun v => ("share", [("bookmark", .ref id.toNat), ("sender", me c), ("receiver", v), ("message", text message)])
           notes := (lists "friends").map fun v => ⟨v, [("bookmark", .ref id.toNat), ("title", row "title"), ("url", row "url"), ("message", text message)]⟩ }) := by

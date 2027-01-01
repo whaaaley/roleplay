@@ -46,7 +46,7 @@
           (br $for))))
     (i32.const 3) (local.get $title) (local.get $url))
 
-  ;; After the `together`. The outcome is 0 when it is stored, 1 when something it rested on had changed and nothing was written, and else nobody can tell.
+  ;; After the writes. The outcome is 0 when it is stored, 1 when something it rested on had changed and nothing was written, and else nobody can tell.
   ;; Gives 0 to answer, 1 to start again, 2 when it failed, 3 when it is not known.
   (func (export "saved") (param $outcome i32) (param $tries i32) (result i32)
     (if (i32.eqz (local.get $outcome)) (then (return (i32.const 0))))

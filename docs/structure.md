@@ -152,7 +152,7 @@ A label ends the search at its closing parenthesis, so the reader never has to g
 
 ### Call
 
-`call` has one place that is settled. A test can say what a query or another Worker gives, with `given myUsage() = { bookmarks: 3 }` or `given !myUsage()`: a value with `=` and a second one, or `!` and a value. How the two are written inside a procedure stands in no doc yet. Whatever it is, it has to be one of the rows above. `print`, which only the REPL has, would be a row like `log`. `stream` is read like `list`. The words of the [sketch for screens](frontend.md#the-sketch) are left out, since that sketch isn't decided.
+`call` has one place that is settled. A test can say what a query or another Worker gives, with `given myUsage() = { bookmarks: 3 }` or `given !myUsage()`: a value with `=` and a second one, or `!` and a value. How the two are written inside a procedure stands in no doc yet. Whatever it is, it has to be one of the rows above. `stream` is read like `list`. The words of the [sketch for screens](frontend.md#the-sketch) are left out, since that sketch isn't decided.
 
 ### How this was tried
 

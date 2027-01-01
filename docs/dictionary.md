@@ -1,6 +1,8 @@
 # Dictionary
 
-A name is one word. What belongs together is written together, in camel case: `signedIn`, `createNote`. Tables and enums begin with a capital, as in `Note` and `TeamRole`, and so do `Nothing` and the answers, such as `Done` and `NotFound`. A name of our own can't be a word from this list. Only a field and a parameter can, such as `role` in TeamMember, because the place tells which one is meant. That doesn't go for the words that are a value themselves: `me`, `Nothing`, `true`, `false`, `now`, `newSecret`, `Done`, `NotFound`, `Refused`, `SignedOut` and `AlreadyDone` always mean what stands here.
+A name is one word. What belongs together is written together, in camel case: `signedIn`, `createNote`. Tables and enums begin with a capital, as in `Note` and `TeamRole`, and so do `Nothing` and the answers, such as `Done` and `NotFound`. A name of our own can't be a word from this list. Only a field and a parameter can, such as `role` in TeamMember, because the place tells which one is meant. That doesn't go for the words that are a value themselves: `me`, `Nothing`, `true`, `false`, `now`, `Done`, `NotFound`, `Refused`, `SignedOut` and `AlreadyDone` always mean what stands here.
+
+No word makes a secret: a field of the type `secret` gets one by itself with each new row.
 
 A word gets in when three real procedures need it, except for the basics under Numbers, texts and lists. `copyFiles` and `every` are the exceptions: one procedure each needs them, and nothing else can do it.
 

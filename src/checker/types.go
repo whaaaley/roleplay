@@ -555,20 +555,23 @@ func (s *scope) who(node *tree.Node, table *program.Table) []program.Who {
 		if field == nil {
 			fail(at, "a field that holds a user has to stand here, or anyone or signedIn%s", s.elsewhere(at.Word))
 		}
-		kind := field.Kind
-		if optional, ours := kind.(program.Optional); ours {
-			kind = optional.Of
-		}
-		return pointsTo(kind)
+		return pointsTo(sure(field.Kind))
 	}
 	if node.Kind == tree.Name {
-		if node.Word == table.Secret() {
+		caller, field := s.asker(node.Word), table.Field(node.Word)
+		holds := node.Word == table.Secret()
+		if caller != nil && field != nil {
+			if to := pointsTo(sure(field.Kind)); holds || to != nil && to.Name == "User" {
+				fail(node, "%s is a caller and also a field of %s, so nothing says which one has this right. Give one of them another name", node.Word, table.Name)
+			}
+		}
+		if holds {
 			return []program.Who{{Holder: true, Path: []string{node.Word}}}
 		}
-		if caller := s.asker(node.Word); caller != nil {
+		if caller != nil {
 			return []program.Who{{Caller: caller}}
 		}
-		if to := holdsUser(node, table.Field(node.Word)); to == nil || to.Name != "User" {
+		if to := holdsUser(node, field); to == nil || to.Name != "User" {
 			fail(node, "%s holds no user", node.Word)
 		}
 		return []program.Who{{Path: []string{node.Word}}}
