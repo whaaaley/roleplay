@@ -95,13 +95,13 @@ The engine never looks at a value. It says where in the file the list stands, an
 
 `proofs/Check.lean` reads the file, writes what it read once more, and wants the same numbers. So how it reads needs no trust: whatever it understood is exactly what stands there, and the code fits the lines. Then it looks whether each name and each place exists, each input fits the field it goes into, each right is about a fact of the table, each `team.owner` goes through a field that holds a person there, each role is one that the glue can find, nobody uses a row before it was held against `Nothing`, and each `save` is the row that `only` names. Two names of tables, or of fields in one table, have to differ in more than a capital. Each name is a letter with letters and digits behind it, as in the language. No table can be called `Request`.
 
-These rules about names and the limits below belong to the file, and hold for every tool, also for rows in memory. So a program that passes runs on any database we support, and swapping one for another never turns up a program that is suddenly too wide. Each is what the strictest database we know takes, which so far is D1:
+These rules about names and the limits below belong to the file, and hold for every tool, also for rows in memory. They are about the shape of a program: its names, and how many fields, facts and values it has. So a program that passes has a shape that D1 takes, the strictest database we know so far:
 
 - **Names:** many databases take `title` and `Title` for the same.
 - **`Request`:** each tool has to keep the numbers of the requests in the same step as the save, and in most databases that is a table of its own.
 - **Limits:** a database takes only so many columns in a table and so many values in one statement.
 
-A tool that can take less than this has to say so itself and refuse the program. `roleplay build` refuses what is above it, with the reason:
+They promise no more than that. A tool that takes less has to say so itself and refuse the program, and a database may still turn down a single save, such as one with a row that is too big for it. `roleplay build` refuses what is above these limits, with the reason:
 
 | What | At most |
 | --- | --- |
@@ -111,7 +111,7 @@ A tool that can take less than this has to say so itself and refuse the program.
 | facts of a table | 32 |
 | letters of a name | 64 |
 
-A test saves through a procedure that is at all of these limits but the first. What D1 says about the size of a row isn't checked: a row or a text of more than 2 MB can't be stored, and then the answer isn't known. No field can be set that a right rests on.
+A test saves through a procedure that is at all of these limits but the first. How big a row gets isn't checked: D1 stores no row or text of more than 2 MB, and then the save fails and the answer isn't known. No field can be set that a right rests on.
 
 `proofs/Broken.lean` breaks the files of three programs in 44 ways each, and all of them are refused. Where a limit is the reason, the same file passes with one less. It also changes each number by itself. What the engine runs stands in the file twice, as lines and as code, so none of these changes goes unnoticed there.
 
