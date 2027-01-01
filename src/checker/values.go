@@ -72,7 +72,7 @@ func (s *scope) once(node *tree.Node) (program.Value, program.Type) {
 		if s.words[node.Word] {
 			fail(node, "%s doesn't work yet, or not here", node.Word)
 		}
-		fail(node, "nothing is called %s", node.Word)
+		fail(node, "nothing is called %s%s", node.Word, s.elsewhere(node.Word))
 	case tree.Brackets:
 		return s.brackets(node)
 	case tree.Symbol:

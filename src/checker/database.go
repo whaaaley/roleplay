@@ -262,6 +262,7 @@ func (s *scope) dot(node *tree.Node) (program.Value, program.Type) {
 	field := node.Parts[1]
 	if node.Parts[0].Kind == tree.Name && s.enums[node.Parts[0].Word] != nil {
 		enum := s.enums[node.Parts[0].Word]
+		s.home(node.Parts[0].Word)
 		if !contains(enum.Values, field.Word) {
 			fail(field, "%s has no %s", enum.Name, field.Word)
 		}
@@ -376,7 +377,11 @@ func (s *scope) asked(node *tree.Node) (procedure *program.Procedure, given []pr
 	}
 	procedure = s.procedures[node.Of.Word]
 	if procedure == nil {
+		s.foreign(node.Of)
 		fail(node.Of, "no procedure is called %s", node.Of.Word)
+	}
+	if s.waiting != nil {
+		s.waiting.asked[procedure] = true
 	}
 	parts := node.Parts
 	if last := len(parts) - 1; last >= 0 && parts[last].Kind == tree.Label && parts[last].Word == "after" && procedure.Pages != nil {

@@ -1,0 +1,171 @@
+// bookmarks, which can belong to a team
+
+from teams take { Team, TeamMember, TeamRole, reader, editor }
+
+table Bookmark
+  owner: User
+  team: optional Team
+  url: text(1 to 2048)
+  title: text(1 to 512)
+
+  can
+    read: owner, team.owner, reader(team), editor(team)
+    add: owner
+    edit(url, title): owner, editor(team)
+    edit(team): owner
+    remove: owner
+
+procedure addBookmark(url: Bookmark.url, title: Bookmark.title)
+  fails: "Failed to save the bookmark."
+  only: adds Bookmark
+
+  const made = new Bookmark { owner: me, url, title }
+  save made
+  return made pick { id }
+
+procedure listBookmarks()
+  fails: "Failed to list your bookmarks."
+
+  return list Bookmark newest limit 100 pick { id, title }
+
+procedure updateBookmark(id: Bookmark.id, newTitle: Bookmark.title)
+  fails: "Failed to save the bookmark."
+  only: edits Bookmark where { id }
+
+  const found = read Bookmark where { id } pick { id, title, url }
+  if (found == Nothing) return NotFound
+
+  const updated = found with { title: newTitle }
+  save updated
+  return updated pick { id, title, url }
+
+procedure shareWithTeam(id: Bookmark.id, team: Team.id)
+  fails: "Failed to share the bookmark."
+  only: edits Bookmark where { id }
+
+  const found = read Bookmark where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  save found with { team: team }
+  return Done
+
+procedure deleteBookmark(id: Bookmark.id)
+  fails: "Failed to delete the bookmark."
+  only: removes Bookmark where { id }
+
+  const found = read Bookmark where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  remove found
+  return Done
+
+test "A new bookmark belongs to whoever adds it"
+  const mia = new User { name: "Mia" }
+  save mia
+
+  const answer = mia asks addBookmark("https://a.example", "A")
+
+  expect answer == Worked
+  const made = read Bookmark where { id: answer.id }
+  expect made != Nothing
+  expect made pick { owner, team, url, title } == { owner: mia.id, team: Nothing, url: "https://a.example", title: "A" }
+
+test "A list has one's own and the team's"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ben = new User { name: "Ben" }
+  save ben
+  const design = new Team { owner: mia.id, name: "Design" }
+  save design
+  save new TeamMember { team: design.id, user: ben.id, role: TeamRole.reader }
+  save new Bookmark { owner: mia.id, url: "https://a.example", title: "Alone" }
+  const shared = new Bookmark { owner: mia.id, team: design.id, url: "https://b.example", title: "Shared" }
+  save shared
+
+  const answer = ben asks listBookmarks()
+
+  expect answer == { rows: [{ id: shared.id, title: "Shared" }], next: Nothing }
+
+test "Only the owner and the team's editors change a title"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const ben = new User { name: "Ben" }
+  save ben
+  const cleo = new User { name: "Cleo" }
+  save cleo
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: cleo.id, name: "Design" }
+  save design
+  save new TeamMember { team: design.id, user: ana.id, role: TeamRole.editor }
+  save new TeamMember { team: design.id, user: ben.id, role: TeamRole.reader }
+  const article = new Bookmark { owner: mia.id, team: design.id, url: "https://a.example", title: "Old" }
+  save article
+
+  expect someone asks updateBookmark(article.id, "New")
+    mia: Worked
+    ana: Worked
+    ben: Refused
+    cleo: Refused
+    dan: NotFound
+    visitor: SignedOut
+
+  expect read Bookmark where { id: article.id } == article with { title: "New" }
+
+test "An editor of the team doesn't bring a bookmark of somebody else in"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const design = new Team { owner: ana.id, name: "Design" }
+  save design
+  const sales = new Team { owner: mia.id, name: "Sales" }
+  save sales
+  save new TeamMember { team: design.id, user: mia.id, role: TeamRole.editor }
+  save new TeamMember { team: sales.id, user: ana.id, role: TeamRole.editor }
+  const article = new Bookmark { owner: mia.id, team: sales.id, url: "https://a.example", title: "A" }
+  save article
+
+  expect someone asks shareWithTeam(article.id, design.id)
+    mia: Worked
+    ana: Refused
+    visitor: SignedOut
+
+  expect read Bookmark where { id: article.id } == article with { team: design.id }
+
+test "A reader of the team brings nothing in"
+  const mia = new User { name: "Mia" }
+  save mia
+  const cleo = new User { name: "Cleo" }
+  save cleo
+  const design = new Team { owner: cleo.id, name: "Design" }
+  save design
+  save new TeamMember { team: design.id, user: mia.id, role: TeamRole.reader }
+  const article = new Bookmark { owner: mia.id, url: "https://a.example", title: "A" }
+  save article
+
+  const answer = mia asks shareWithTeam(article.id, design.id)
+
+  expect answer == Refused
+
+test "Only the owner deletes a bookmark"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: ana.id, name: "Design" }
+  save design
+  const article = new Bookmark { owner: mia.id, team: design.id, url: "https://a.example", title: "A" }
+  save article
+
+  expect someone asks deleteBookmark(article.id)
+    mia: Worked
+    ana: Refused
+    dan: NotFound
+    visitor: SignedOut
+
+  expect read Bookmark where { id: article.id } == Nothing

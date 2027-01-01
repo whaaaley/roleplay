@@ -46,7 +46,9 @@ func (s *scope) procedure(line *tree.Node) {
 		}
 	}
 	made.SignedIn = s.callers["signedIn"]
-	if s.waiting != nil && !s.fresh["signedIn"] && (made.NeedsUser || made.Uses[s.tables["User"]]) {
+	if s.waiting != nil && s.waiting.signedIn != nil {
+		made.SignedIn = s.waiting.signedIn
+	} else if s.waiting != nil && (made.NeedsUser || made.Uses[s.tables["User"]]) {
 		fail(line, "%s has to know who is signed in, and nothing says so yet. caller signedIn { knownUser } does", title.Word)
 	}
 	s.uses = made.Uses
@@ -116,6 +118,7 @@ func (s *scope) promise(node *tree.Node) program.Promise {
 		fail(at, "a promise begins with adds, edits or removes")
 	}
 	made.Verb, made.Table = verbs[at.Word], s.table(at.Parts[0])
+	s.own(at.Parts[0], made.Table)
 	if where != nil {
 		made.Where = s.pairs(where, made.Table, true)
 	}
@@ -291,6 +294,7 @@ func (s *scope) write(line *tree.Node) program.Step {
 		fail(line, "somebody has asked already, so the test saves and removes nothing any more")
 	}
 	s.tooled(line, line.Word)
+	s.own(line, row.Of)
 	if s.inside != nil {
 		*s.touches = true
 		if s.written && !s.planned {

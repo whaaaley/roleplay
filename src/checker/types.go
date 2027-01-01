@@ -21,6 +21,7 @@ func (s *scope) kind(node *tree.Node) (kind program.Type, partOf bool) {
 			return program.Time{}, false
 		}
 		if enum := s.enums[node.Word]; enum != nil {
+			s.home(node.Word)
 			s.used(enum)
 			return program.Choice{Of: enum}, false
 		}
@@ -30,7 +31,7 @@ func (s *scope) kind(node *tree.Node) (kind program.Type, partOf bool) {
 		if s.words[node.Word] {
 			fail(node, "%s doesn't work yet as a type", node.Word)
 		}
-		fail(node, "no table or enum is called %s", node.Word)
+		fail(node, "no table or enum is called %s%s", node.Word, s.elsewhere(node.Word))
 	case tree.Phrase:
 		if node.Word == "optional" && node.Of == nil {
 			of, part := s.kind(node.Parts[0])
@@ -150,8 +151,9 @@ func (s *scope) table(node *tree.Node) *program.Table {
 	}
 	table := s.tables[node.Word]
 	if table == nil {
-		fail(node, "no table is called %s", node.Word)
+		fail(node, "no table is called %s%s", node.Word, s.elsewhere(node.Word))
 	}
+	s.home(node.Word)
 	s.settle(table)
 	s.used(table)
 	return table
@@ -522,7 +524,7 @@ func (s *scope) who(node *tree.Node, table *program.Table) []program.Who {
 	}
 	holdsUser := func(at *tree.Node, field *program.Field) *program.Table {
 		if field == nil {
-			fail(at, "a field that holds a user has to stand here, or anyone or signedIn")
+			fail(at, "a field that holds a user has to stand here, or anyone or signedIn%s", s.elsewhere(at.Word))
 		}
 		kind := field.Kind
 		if optional, ours := kind.(program.Optional); ours {
@@ -548,6 +550,9 @@ func (s *scope) who(node *tree.Node, table *program.Table) []program.Who {
 			fail(node.Parts[1], "%s holds no user", node.Parts[1].Word)
 		}
 		return []program.Who{{Path: []string{node.Parts[0].Word, node.Parts[1].Word}}}
+	}
+	if node.Kind == tree.Brackets && node.Word == "(" && node.Of != nil && node.Of.Kind == tree.Name {
+		return []program.Who{s.playing(node, table)}
 	}
 	fail(node, "this doesn't work yet as somebody who has a right")
 	return nil

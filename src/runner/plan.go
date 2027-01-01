@@ -108,6 +108,7 @@ func (r *Runner) commit() {
 // rights asks all that the plan needs. A dot finds the rows that the plan makes, and else what is stored.
 func (r *Runner) rights() {
 	asked := r.clone(r.store)
+	asked.roles = r.store
 	for _, one := range r.plan {
 		if one.verb == program.Add {
 			asked.put(one.row.bare())
@@ -279,7 +280,7 @@ func (r *Runner) again() any {
 
 // asker says who asks.
 func (r *Runner) asker(one request) asker {
-	by := asker{who: one.who, fails: r.fails, now: r.now}
+	by := asker{who: one.who, fails: r.fails, now: r.now, spend: r.spend}
 	if by.passes(one.procedure.SignedIn) {
 		by.me = one.who
 	}

@@ -69,10 +69,12 @@ type Right struct {
 	Who [][]Who
 }
 
-// Who is a caller, or a field that holds a user, through at most one other row.
+// Who is a caller, a field that holds a user, through at most one other row, or a role with the field that goes into it.
 type Who struct {
 	Caller *Caller
 	Path   []string
+	Role   *Role
+	Of     string
 }
 
 // Pair is a field with a value.
@@ -316,4 +318,33 @@ type Promise struct {
 	Table *Table
 	Where []Pair
 	Most  int64
+}
+
+// Role is a lookup: the id of a row goes in, and people come out.
+type Role struct {
+	Name string
+	// Of is the table whose id goes in, and From the one that is looked in.
+	Of, From *Table
+	Where    []Match
+	// Also are further tables, in each of which a row has to be, or with Not must not be.
+	Also []Beside
+	// Take is the field that holds the people.
+	Take string
+	Size int
+}
+
+// Match compares a field of a row with what went into the role, with another field of the row in From, or with a fixed value.
+type Match struct {
+	Name string
+	// Given says that it is held against what went in, and Other names a field of the row in From.
+	Given bool
+	Other string
+	Is    Value
+}
+
+// Beside is a condition of a role about another table.
+type Beside struct {
+	Table *Table
+	Where []Match
+	Not   bool
 }

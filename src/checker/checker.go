@@ -32,10 +32,11 @@ type declared struct {
 	checks     map[string]bool
 	procedures map[string]*program.Procedure
 	functions  map[string]*program.Function
+	roles      map[string]*program.Role
 }
 
 func (k declared) clone() declared {
-	return declared{maps.Clone(k.tables), maps.Clone(k.enums), maps.Clone(k.callers), maps.Clone(k.checks), maps.Clone(k.procedures), maps.Clone(k.functions)}
+	return declared{maps.Clone(k.tables), maps.Clone(k.enums), maps.Clone(k.callers), maps.Clone(k.checks), maps.Clone(k.procedures), maps.Clone(k.functions), maps.Clone(k.roles)}
 }
 
 type name struct {
@@ -60,6 +61,7 @@ func New(table []tree.Row, repl bool) *Checker {
 		checks:     map[string]bool{"knownUser": true},
 		procedures: map[string]*program.Procedure{},
 		functions:  map[string]*program.Function{},
+		roles:      map[string]*program.Role{},
 	}}
 	for _, row := range table {
 		c.words[row.Word] = true
@@ -83,7 +85,7 @@ type scope struct {
 	// These stand in front of those the Checker keeps, until the entry has run.
 	declared
 	fresh map[string]bool
-	// waiting is what of a file is still to be read, and root the scope of that file. Both are nil in a REPL.
+	// waiting is what of a file is still to be read, or nil in a REPL, and root the outermost scope of the entry or file.
 	waiting *waiting
 	root    *scope
 	// uses is where the procedure or function that is checked notes what it depends on.
@@ -125,7 +127,9 @@ func caught(then func(*tree.Mistake)) {
 
 // scope begins an entry or a file.
 func (c *Checker) scope() *scope {
-	return &scope{Checker: c, names: maps.Clone(c.names), entry: int(c.slots) + 1, declared: c.declared.clone(), fresh: map[string]bool{}, checked: map[*tree.Node]program.Type{}}
+	s := &scope{Checker: c, names: maps.Clone(c.names), entry: int(c.slots) + 1, declared: c.declared.clone(), fresh: map[string]bool{}, checked: map[*tree.Node]program.Type{}}
+	s.root = s
+	return s
 }
 
 // Check turns lines into steps. Later lines know the names of these only after keep is called.
@@ -231,6 +235,8 @@ func (s *scope) step(line *tree.Node, top bool) program.Step {
 		case "enum":
 			s.enum(line)
 			return nil
+		case "role":
+			fail(line, "a role works only in a file so far, since the tables it is about need each other")
 		case "caller":
 			s.caller(line)
 			return nil

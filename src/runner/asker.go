@@ -28,6 +28,8 @@ type (
 		who, me any
 		fails   map[failing]bool
 		now     moment
+		// spend counts the work of looking somebody up.
+		spend func(int)
 	}
 )
 

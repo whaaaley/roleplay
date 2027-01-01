@@ -37,6 +37,8 @@ type Node struct {
 type Mistake struct {
 	Place Place
 	Says  string
+	// File is the name of the file it stands in, when there are several.
+	File string
 }
 
 func (m *Mistake) Error() string { return fmt.Sprintf("line %d: %s", m.Place.Line, m.Says) }

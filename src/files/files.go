@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/whaaaley/roleplay/src/checker"
@@ -25,89 +26,138 @@ const ending = ".roleplay"
 // ErrFailed says that a program doesn't compile or that a test failed. What was wrong has been written out already.
 var ErrFailed = errors.New("not all is right")
 
-// Test checks these files, and all those in these folders, and runs their tests.
+// Test checks programs and runs their tests. A file is a program of its own, and a folder is one with all the files in it, also those further in.
 func Test(ctx context.Context, out io.Writer, paths []string) error {
-	files, err := find(paths)
-	if err != nil {
-		return err
-	}
-	passed, failed := 0, 0
-	for _, file := range files {
-		text, err := os.ReadFile(file)
+	// All paths are looked at first, so that a wrong one is known before anything runs.
+	programs := make([][]string, len(paths))
+	for i, path := range paths {
+		files, err := find(path)
 		if err != nil {
 			return err
 		}
-		if _, err := fmt.Fprintln(out, file); err != nil {
+		programs[i] = files
+	}
+	all := &result{out: out}
+	for _, program := range programs {
+		if err := all.test(ctx, program); err != nil {
 			return err
 		}
-		tests, mistake := check(string(text))
-		if mistake != nil {
-			failed++
-			if err := show(out, string(text), mistake); err != nil {
-				return err
-			}
-			continue
-		}
-		// Each has a runner of its own, so nothing of one test is there in the next.
-		for _, test := range tests {
-			err := runner.New(paper{out}).Run(ctx, []program.Step{test})
-			var wrong runner.Failed
-			if errors.As(err, &wrong) {
-				failed++
-				if _, err := fmt.Fprintf(out, "  %s\n", strings.ReplaceAll(wrong.Says, "\n", "\n  ")); err != nil {
-					return err
-				}
-				continue
-			}
-			if err != nil {
-				return err
-			}
-			passed++
-		}
 	}
-	if _, err := fmt.Fprintf(out, "%d passed, %d failed\n", passed, failed); err != nil {
+	if _, err := fmt.Fprintf(out, "%d passed, %d failed\n", all.passed, all.failed); err != nil {
 		return err
 	}
-	if failed > 0 {
+	if all.failed > 0 {
 		return ErrFailed
 	}
-	if passed == 0 {
+	if all.passed == 0 {
 		return errors.New("there is no test in these files")
 	}
 	return nil
 }
 
-// find gives the programs at these paths. Of a folder it takes all, also those further in.
-func find(paths []string) ([]string, error) {
-	var files []string
-	for _, path := range paths {
-		before := len(files)
-		err := filepath.WalkDir(path, func(at string, entry fs.DirEntry, err error) error {
-			if err != nil {
+// result counts what came out so far.
+type result struct {
+	out            io.Writer
+	passed, failed int
+}
+
+// test runs the tests of one program.
+func (r *result) test(ctx context.Context, paths []string) error {
+	texts := make([]string, len(paths))
+	for i, path := range paths {
+		text, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		texts[i] = string(text)
+	}
+	tests, at, mistake := check(paths, texts)
+	if mistake != nil {
+		r.failed++
+		if _, err := fmt.Fprintln(r.out, paths[at]); err != nil {
+			return err
+		}
+		return show(r.out, texts[at], mistake)
+	}
+	for i, path := range paths {
+		if len(tests[i]) == 0 {
+			continue
+		}
+		if _, err := fmt.Fprintln(r.out, path); err != nil {
+			return err
+		}
+		for _, test := range tests[i] {
+			if err := r.runs(ctx, test); err != nil {
 				return err
 			}
-			if !entry.IsDir() && strings.HasSuffix(at, ending) {
-				files = append(files, at)
-			}
-			return nil
-		})
+		}
+	}
+	return nil
+}
+
+// runs does one test. It has a runner of its own, so nothing of it is there in the next.
+func (r *result) runs(ctx context.Context, test program.Step) error {
+	err := runner.New(paper{r.out}).Run(ctx, []program.Step{test})
+	var wrong runner.Failed
+	if errors.As(err, &wrong) {
+		r.failed++
+		_, err := fmt.Fprintf(r.out, "  %s\n", strings.ReplaceAll(wrong.Says, "\n", "\n  "))
+		return err
+	}
+	if err != nil {
+		return err
+	}
+	r.passed++
+	return nil
+}
+
+// find gives the files of the program at this path.
+func find(path string) ([]string, error) {
+	var files []string
+	err := filepath.WalkDir(path, func(at string, entry fs.DirEntry, err error) error {
 		if err != nil {
-			return nil, err
+			return err
 		}
-		if len(files) == before {
-			return nil, fmt.Errorf("%s has no file that ends in %s", path, ending)
+		if !entry.IsDir() && strings.HasSuffix(at, ending) {
+			files = append(files, at)
 		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(files) == 0 {
+		return nil, fmt.Errorf("%s has no file that ends in %s", path, ending)
+	}
+	names := map[string]string{}
+	for _, file := range files {
+		if other := names[named(file)]; other != "" {
+			return nil, fmt.Errorf("%s and %s have the same name, and a program has each name once", other, file)
+		}
+		names[named(file)] = file
 	}
 	return files, nil
 }
 
-func check(text string) ([]program.Step, *tree.Mistake) {
+// named gives the name of a file without its folder and ending.
+func named(path string) string { return strings.TrimSuffix(filepath.Base(path), ending) }
+
+// check gives the tests of each file, or a mistake and which file it stands in.
+func check(paths, texts []string) (tests [][]program.Step, at int, mistake *tree.Mistake) {
 	table := words.Table()
-	file, mistake := reader.Read(text, table)
-	if mistake != nil {
-		return nil, mistake
+	sources := make([]checker.Source, len(paths))
+	for i, text := range texts {
+		file, mistake := reader.Read(text, table)
+		if mistake != nil {
+			return nil, i, mistake
+		}
+		sources[i] = checker.Source{Name: named(paths[i]), Lines: file.Lines}
 	}
-	return checker.New(table, false).File(file.Lines)
+	tests, mistake = checker.New(table, false).Files(sources)
+	if mistake != nil {
+		at = slices.IndexFunc(sources, func(one checker.Source) bool { return one.Name == mistake.File })
+	}
+	return tests, at, mistake
 }
 
 // show writes the line with the mistake, and below it what is wrong there.

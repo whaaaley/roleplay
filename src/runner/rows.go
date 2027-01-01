@@ -54,6 +54,8 @@ type store struct {
 	// done is the last request whose write went through, and counted are those that atMost counts.
 	done    *done
 	counted []counted
+	// roles are the rows that a role looks at while a write is asked for its rights, or nil for the ones here. So nobody lets themselves in with the write that needs it.
+	roles *store
 }
 
 func empty() *store {
@@ -165,6 +167,9 @@ func (s *store) is(who program.Who, one row, by asker) bool {
 	if by.me == nil {
 		return false
 	}
+	if who.Role != nil {
+		return s.has(who.Role, one.field(who.Of), by)
+	}
 	at := one
 	for _, name := range who.Path[:len(who.Path)-1] {
 		to, points := at.field(name).(key)
@@ -174,6 +179,51 @@ func (s *store) is(who program.Who, one row, by asker) bool {
 		at = s.rows[to]
 	}
 	return at.field(who.Path[len(who.Path)-1]) == by.me
+}
+
+// has says whether a role gives this person for what goes in. It goes on behind the first one it finds, since rows stand in no order here, and the work has to be the same each time.
+func (s *store) has(role *program.Role, given any, by asker) bool {
+	if s.roles != nil {
+		s = s.roles
+	}
+	if _, points := given.(key); !points {
+		return false
+	}
+	found := false
+	by.spend(len(s.rows))
+	for at, one := range s.rows {
+		if at.of != role.From || one.field(role.Take) != by.me || !fitting(role.Where, one, one, given) {
+			continue
+		}
+		if !slices.ContainsFunc(role.Also, func(also program.Beside) bool { return s.beyond(also, one, given, by) == also.Not }) {
+			found = true
+		}
+	}
+	return found
+}
+
+// beyond says whether a row is there that a role asks for beside the one it has found.
+func (s *store) beyond(also program.Beside, found row, given any, by asker) bool {
+	by.spend(len(s.rows))
+	for at, one := range s.rows {
+		if at.of == also.Table && fitting(also.Where, one, found, given) {
+			return true
+		}
+	}
+	return false
+}
+
+// fitting holds the fields of one row against what a role wants of them.
+func fitting(where []program.Match, one, found row, given any) bool {
+	return !slices.ContainsFunc(where, func(match program.Match) bool {
+		is := given
+		if match.Other != "" {
+			is = found.field(match.Other)
+		} else if !match.Given {
+			is = asker{}.set(match.Is)
+		}
+		return one.field(match.Name) != is
+	})
 }
 
 // readable says whether this person may read all of these fields.

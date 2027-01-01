@@ -66,14 +66,52 @@ func TestPrograms(t *testing.T) {
 const small = "function one(n: number(0 to 1))\n  return n\n\ntest \"It gives it back\"\n  expect one(1) == 1\n"
 
 func TestFolders(t *testing.T) {
-	files := map[string]string{"b.roleplay": small, "a/c.roleplay": small, "a/notes.md": "# Notes", "d.roleplay": "table\n"}
+	other := strings.ReplaceAll(small, "one(", "two(")
+	files := map[string]string{"b.roleplay": small, "a/c.roleplay": small, "a/e/d.roleplay": other, "a/notes.md": "# Notes", "x/wrong.roleplay": "table\n"}
 	got, err := run(t, files, "a", "b.roleplay")
-	if err != nil || strings.Count(got, "passed: ") != 2 || !strings.HasSuffix(got, "\n2 passed, 0 failed\n") {
-		t.Errorf("two programs that are fine give %v and\n%s", err, got)
+	if err != nil || strings.Count(got, "passed: ") != 3 || !strings.HasSuffix(got, "\n3 passed, 0 failed\n") {
+		t.Errorf("two programs, one of them a folder, give %v and\n%s", err, got)
 	}
-	got, err = run(t, files, "")
-	if !errors.Is(err, ErrFailed) || !strings.HasSuffix(got, "\n2 passed, 1 failed\n") {
+	got, err = run(t, files, "x", "b.roleplay", "a")
+	if !errors.Is(err, ErrFailed) || !strings.HasSuffix(got, "\n3 passed, 1 failed\n") {
 		t.Errorf("one that is wrong beside them gives %v and\n%s", err, got)
+	}
+}
+
+func TestTwoFilesOfOneName(t *testing.T) {
+	got, err := run(t, map[string]string{"a/x.roleplay": small, "a/b/x.roleplay": small}, "a")
+	if err == nil || !strings.HasSuffix(err.Error(), "have the same name, and a program has each name once") {
+		t.Errorf("it gives %v and\n%s", err, got)
+	}
+}
+
+// TestFolderPrograms runs each program of testdata/folders.txt. Behind @ stands the name of a file, behind # what the program shows, and behind = what comes out.
+func TestFolderPrograms(t *testing.T) {
+	text, err := os.ReadFile("testdata/folders.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range strings.Split("\n"+string(text), "\n# ")[1:] {
+		title, rest, _ := strings.Cut(entry, "\n")
+		t.Run(title, func(t *testing.T) {
+			files, name, want := map[string]string{}, "", ""
+			for line := range strings.Lines(strings.TrimSuffix(rest, "\n") + "\n") {
+				if is, ours := strings.CutPrefix(line, "= "); ours {
+					want += is
+				} else if is, ours := strings.CutPrefix(line, "@ "); ours {
+					name = strings.TrimSuffix(is, "\n") + ending
+				} else {
+					files[name] += line
+				}
+			}
+			got, err := run(t, files, "")
+			if err != nil && !errors.Is(err, ErrFailed) {
+				got += err.Error() + "\n"
+			}
+			if got != want {
+				t.Errorf("got\n%s\nand not\n%s", got, want)
+			}
+		})
 	}
 }
 

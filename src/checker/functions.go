@@ -139,7 +139,7 @@ func (s *scope) call(node *tree.Node) (program.Value, program.Type) {
 		if s.words[node.Of.Word] {
 			fail(node.Of, "this doesn't work yet")
 		}
-		fail(node.Of, "nothing is called %s", node.Of.Word)
+		fail(node.Of, "nothing is called %s%s", node.Of.Word, s.elsewhere(node.Of.Word))
 	}
 	s.used(function)
 	if len(node.Parts) != len(function.Takes) {

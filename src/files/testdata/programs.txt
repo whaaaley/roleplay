@@ -333,7 +333,7 @@ test "It holds"
 =     const seen = visitor asks latest()
 =                          ^ an expect has to compare the answer to this request with something known before it
 = 0 passed, 1 failed
-# A program without tests is fine
+# A procedure that no test asks
 use memory for read, list, count, save
 use login for knownUser
 
@@ -351,8 +351,10 @@ table Note
 procedure latest()
   fails: "Failed to list."
   return list Note newest limit 2 pick { title }
-= 0 passed, 0 failed
-= there is no test in these files
+=   line 15
+=   procedure latest()
+=             ^ no test in this file asks latest
+= 0 passed, 1 failed
 # Procedures and tables in any order
 procedure latest()
   fails: "Failed to list."
@@ -664,8 +666,18 @@ procedure seen(id: Note.id)
   if (note == Nothing) return NotFound
   if (note.owner == Nothing) return NotFound
   return { name: note.owner.name }
-= 0 passed, 0 failed
-= there is no test in these files
+
+test "It holds"
+  const mia = new User { name: "Mia" }
+  save mia
+  const note = new Note { owner: mia.id, title: "A" }
+  save note
+  const hers = mia asks seen(note.id)
+  expect hers == { name: "Mia" }
+  const other = visitor asks seen(note.id)
+  expect other == NotFound
+=   passed: It holds
+= 1 passed, 0 failed
 # who in a procedure with a table
 use memory for read, list, count, save
 use login for knownUser
@@ -780,9 +792,9 @@ table Note
 procedure latest()
   fails: "Failed to list."
   return list Note newest limit 2 pick { title }
-=   line 4
-=   caller a { b }
-=              ^ no tool does the work of the check b. A line such as use login for b says which one does
+=   line 5
+=   caller b { a }
+=              ^ callers can't be made of each other in a circle, and a is in one
 = 0 passed, 1 failed
 # A caller twice
 use memory for read, list, count, save
@@ -1274,7 +1286,7 @@ test "It is empty"
   expect seen == { rows: [], next: Nothing }
 =   line 1
 =   const a = 3
-=   ^ a file has only use, enum, caller, table, function, procedure and test so far, and this is none of them
+=   ^ a file has only from, use, enum, caller, table, role, function, procedure and test so far, and this is none of them
 = 0 passed, 1 failed
 # A loop outside of everything
 use memory for read, list, count, save

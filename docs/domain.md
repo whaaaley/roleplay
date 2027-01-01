@@ -165,7 +165,7 @@ The table `User` has a file of its own, since every domain uses it. The last fiv
 
 A file is a whole domain, from the roles down to the tests. None of these is advice: a program that breaks one doesn't compile.
 
-- **Tests stand in the file of what they test.** A test asks only procedures of its own file. A file with tests and no procedure doesn't compile, so there are no files just for tests.
+- **Tests stand in the file of what they test.** A test asks only procedures of its own file. A file with tests and neither a procedure nor a function doesn't compile, so there are no files just for tests.
 - **Each procedure has a test,** in the same file.
 - **Only the file with a table writes to it.** A procedure can use `save`, `saveOnce` and `remove` on the tables that stand in its own file, and on no others. So tables that one procedure saves to or removes from stand in one file. What `partOf` and `optional` change along with it is outside of this. `keepShare` in [shares.md](shares.md#keeping-a-copy) adds a bookmark and its archive, so it stands with both of them in the file with the bookmarks, which begins with `from shares take { Share, receiver, linked }`: the table it reads, and the two roles its own tables name under `can`. A procedure can read tables its file has taken, with their permissions. What a table says about rows that point to it, such as `partOf`, works across files as well.
 - **A query and a function by hand don't write at all.** That is their contract. The compiler can't look into them, so for these the rule rests on the person who reads each one, as [backend.md](backend.md#what-is-trusted) says.

@@ -64,7 +64,7 @@ func (s *scope) caller(line *tree.Node) {
 	made := &program.Caller{Size: weight(line)}
 	for i, word := range s.named(head, "caller") {
 		checks := []string{word}
-		if other := s.asker(word); other != nil && word != "anyone" {
+		if other := s.calls(head.Parts[i], word); other != nil && word != "anyone" {
 			checks = other.Checks
 		} else if s.callers[word] != nil {
 			fail(head.Parts[i], "nothing says yet what %s is. A line such as caller %s { knownUser } above this one does", word, word)
@@ -88,6 +88,9 @@ func (s *scope) caller(line *tree.Node) {
 		s.renewed(head.Of, old)
 	}
 	s.callers[made.Name], s.fresh[made.Name] = made, true
+	if made.Name == "signedIn" && s.waiting != nil {
+		s.waiting.signedIn = made
+	}
 	if old := s.tables["User"]; made.Name == "signedIn" && old.Size == 0 {
 		// The table User that is there from the start asks for the new one.
 		s.tables["User"] = everybody(made)
@@ -147,7 +150,7 @@ func (s *scope) needed(lines []*tree.Node) {
 			if !s.checks[part.Word] {
 				continue
 			}
-			if !slices.ContainsFunc(slices.Collect(maps.Values(s.callers)), func(one *program.Caller) bool { return slices.Contains(one.Checks, part.Word) }) {
+			if !s.made(part.Word) {
 				fail(part, "no caller is made of the check %s, so it needs no tool", part.Word)
 			}
 		}
@@ -201,15 +204,35 @@ func (s *scope) clock(node *tree.Node) program.Step {
 	return nil
 }
 
-// asker gives a caller by its name, or nil. A file has only those it says itself, so not the signedIn that the REPL begins with.
-func (s *scope) asker(name string) *program.Caller {
+// asker gives a caller by its name, or nil.
+func (s *scope) asker(name string) *program.Caller { return s.calls(nil, name) }
+
+// calls gives a caller that another one at this place is made of. A file has only those it says itself or takes, so not the signedIn that the REPL begins with.
+func (s *scope) calls(node *tree.Node, name string) *program.Caller {
 	if name == "anyone" {
 		return anyone
 	}
-	if s.waiting != nil && !s.fresh[name] {
+	if s.waiting == nil {
+		return s.callers[name]
+	}
+	home, word := s.home(name)
+	if line := home.waiting.callers[word]; line != nil {
+		s.opens(node, word, "callers can't be made of each other in a circle, and %s is in one", func() {
+			home.at(func() { home.root.caller(line) })
+		})
+		delete(home.waiting.callers, word)
+	}
+	if !home.fresh[word] {
 		return nil
 	}
-	return s.callers[name]
+	return home.callers[word]
+}
+
+// made says whether a caller of the program is made of this check.
+func (s *scope) made(check string) bool {
+	return slices.ContainsFunc(s.waiting.files, func(file *scope) bool {
+		return slices.ContainsFunc(slices.Collect(maps.Values(file.callers)), func(one *program.Caller) bool { return slices.Contains(one.Checks, check) })
+	})
 }
 
 var anyone = &program.Caller{Name: "anyone"}

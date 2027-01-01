@@ -12,7 +12,7 @@ import (
 )
 
 const usage = `roleplay                       opens a REPL
-roleplay test <files, folders>  checks programs and runs their tests`
+roleplay test <files, folders>  checks programs and runs their tests. A file is one program, and so is a folder`
 
 func main() {
 	err := run(os.Args[1:])

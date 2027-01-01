@@ -19,9 +19,9 @@ role self(u: User.id) from User where { id: u } take id
 role friendOf(u: User.id) from Friend where { other: u } take owner
 role sharer(u: User.id) from Share where { receiver: u } take sender
 role linkedTo(u: User.id) from ShareLink where { owner: u } take holder
-role receiver(b: Bookmark.id) from Share where { bookmark: b } && friend where { owner: receiver, other: sender } != Nothing take receiver
+role receiver(b: Bookmark.id) from Share where { bookmark: b } && Friend where { owner: receiver, other: sender } != Nothing take receiver
 role linked(b: Bookmark.id) from ShareLink where { bookmark: b } take holder
-role reader(s: Share.id) from Share where { id: s } && friend where { owner: receiver, other: sender } != Nothing take receiver
+role reader(s: Share.id) from Share where { id: s } && Friend where { owner: receiver, other: sender } != Nothing take receiver
 
 table User
   name: private text(1 to 200)

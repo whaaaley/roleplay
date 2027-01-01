@@ -1,0 +1,3946 @@
+# Three files, one takes from another
+@ notes
+from teams take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   passed: The team's people see a note
+= teams.roleplay
+=   passed: A team is added
+= 2 passed, 0 failed
+# What is taken has another name here
+@ notes
+from teams take { Group: Team, watcher: reader, Person: Member, Kind: Rank }
+
+table Note
+  team: Group
+  can
+    read: team.owner, watcher(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Group { owner: mia.id }
+  save design
+  save new Person { team: design.id, user: ana.id, rank: Kind.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   passed: The team's people see a note
+= teams.roleplay
+=   passed: A team is added
+= 2 passed, 0 failed
+# Only the new name can be used
+@ notes
+from teams take { Group: Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 4
+=     team: Team
+=           ^ no table or enum is called Team. A line on top gets it from another file: from teams take { Team }
+= 0 passed, 1 failed
+# A table that is not taken
+@ notes
+from teams take { reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 4
+=     team: Team
+=           ^ no table or enum is called Team. A line on top gets it from another file: from teams take { Team }
+= 0 passed, 1 failed
+# A role that is not taken
+@ notes
+from teams take { Team, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 6
+=       read: team.owner, reader(team)
+=                         ^ no role is called reader. A line on top gets it from another file: from teams take { reader }
+= 0 passed, 1 failed
+# An enum that is not taken
+@ notes
+from teams take { Team, reader, Member }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 23
+=     save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+=                                                            ^ nothing is called Rank. A line on top gets it from another file: from teams take { Rank }
+= 0 passed, 1 failed
+# A function that is not taken
+@ notes
+from teams take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const a = same(1)
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 10
+=     const a = same(1)
+=               ^ nothing is called same. A line on top gets it from another file: from teams take { same }
+= 0 passed, 1 failed
+# A caller that is not taken
+@ notes
+from teams take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: signedIn, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 6
+=       read: signedIn, reader(team)
+=             ^ a field that holds a user has to stand here, or anyone or signedIn. A line on top gets it from another file: from people take { signedIn }
+= 0 passed, 1 failed
+# A caller that is taken
+@ notes
+from people take { signedIn }
+from teams take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, signedIn, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: Worked
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   passed: The team's people see a note
+= teams.roleplay
+=   passed: A team is added
+= 2 passed, 0 failed
+# A function that is taken
+@ notes
+from teams take { Team, reader, Member, Rank, same }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return { one: same(1) }
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   passed: The team's people see a note
+= teams.roleplay
+=   passed: A team is added
+= 2 passed, 0 failed
+# Taken and not used
+@ notes
+from teams take { Team, reader, Member, Rank, same }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 1
+=   from teams take { Team, reader, Member, Rank, same }
+=                                                 ^ same isn't used in this file, so it isn't taken either
+= 0 passed, 1 failed
+# Taken twice
+@ notes
+from teams take { Team, Group: Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 1
+=   from teams take { Team, Group: Team, reader, Member, Rank }
+=                                  ^ Team is taken already
+= 0 passed, 1 failed
+# Two lines for one file
+@ notes
+from teams take { Team, reader }
+from teams take { Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 2
+=   from teams take { Member, Rank }
+=        ^ one line says all that comes from teams
+= 0 passed, 1 failed
+# A file that is not there
+@ notes
+from groups take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 1
+=   from groups take { Team, reader, Member, Rank }
+=        ^ no file is called so. Its name has no folder and no ending here, such as from teams
+= 0 passed, 1 failed
+# A file takes from itself
+@ notes
+from notes take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 1
+=   from notes take { Team, reader, Member, Rank }
+=        ^ this is the file itself, and what stands in it needs no line
+= 0 passed, 1 failed
+# Something that is not in the file
+@ notes
+from teams take { Team, Club }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 1
+=   from teams take { Team, Club }
+=                           ^ teams has nothing called Club
+= 0 passed, 1 failed
+# A name that only another file took
+@ notes
+from people take { Team }
+from teams take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 1
+=   from people take { Team }
+=                      ^ people has nothing called Team
+= 0 passed, 1 failed
+# A procedure is not taken
+@ notes
+from teams take { Team, reader, Member, Rank, addTeam }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 1
+=   from teams take { Team, reader, Member, Rank, addTeam }
+=                                                 ^ addTeam is a procedure, and only tables, roles, enums, callers and functions can be taken
+= 0 passed, 1 failed
+# User needs no line
+@ notes
+from people take { User }
+from teams take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 1
+=   from people take { User }
+=                      ^ User is known everywhere, so no line takes it
+= 0 passed, 1 failed
+# The new name is a word
+@ notes
+from teams take { Team, can: reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 1
+=   from teams take { Team, can: reader, Member, Rank }
+=                           ^ can means something else here already, so it can't be the name of what is taken
+= 0 passed, 1 failed
+# The new name is here already
+@ notes
+from teams take { Note: Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 1
+=   from teams take { Note: Team, reader, Member, Rank }
+=                     ^ Note means something else here already, so it can't be the name of what is taken
+= 0 passed, 1 failed
+# The new name of a table is small
+@ notes
+from teams take { team: Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 1
+=   from teams take { team: Team, reader, Member, Rank }
+=                     ^ a table and an enum begin with a capital, and all else with a small letter, under a new name too
+= 0 passed, 1 failed
+# from stands at the top
+@ notes
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+from teams take { Team, reader, Member, Rank }
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 6
+=   from teams take { Team, reader, Member, Rank }
+=   ^ what a file takes from others stands at its top
+= 0 passed, 1 failed
+# Nothing in the braces
+@ notes
+from teams take { }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 1
+=   from teams take { }
+=                   ^ at least one name has to stand here
+= 0 passed, 1 failed
+# A name that another file has
+@ notes
+from teams take { Team, reader, Member, Rank }
+
+function addTeam(a: number(0 to 1))
+  return a
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 23
+=   procedure addTeam()
+=             ^ notes has something called addTeam already, and a name stands once in the whole program
+= 0 passed, 1 failed
+# A test asks a procedure of another file
+@ notes
+from teams take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "A team"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 17
+=     const answer = mia asks addTeam()
+=                             ^ addTeam stands in teams, and only a test in that file asks it
+= 0 passed, 1 failed
+# A procedure writes to a table of another file
+@ notes
+from teams take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  only: adds Team
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 10
+=     only: adds Team
+=                ^ Team stands in teams, and only procedures in that file write to it
+= 0 passed, 1 failed
+# A procedure removes what another file has
+@ notes
+from teams take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  only: removes Note where { id }
+  const found = read Note where { id } pick { team }
+  if (found == Nothing) return NotFound
+  const team = read Team where { id: found.team } pick { id }
+  if (team == Nothing) return NotFound
+  remove team
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 15
+=     remove team
+=     ^ Team stands in teams, and only procedures in that file write to it
+= 0 passed, 1 failed
+# A procedure without a test
+@ notes
+from teams take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+procedure other(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 14
+=   procedure other(id: Note.id)
+=             ^ no test in this file asks other
+= 0 passed, 1 failed
+# A file with tests alone
+@ notes
+test "Nothing"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= notes.roleplay
+=   line 1
+=   test "Nothing"
+=   ^ a test stands in the file of what it tests, and this one has no procedure and no function
+= 0 passed, 1 failed
+# A mistake in a table of another file
+@ notes
+from teams take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: Userr
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 9
+=     owner: Userr
+=            ^ no table or enum is called Userr
+= 0 passed, 1 failed
+# A tool twice
+@ notes
+from teams take { Team, reader, Member, Rank }
+
+use disk for read
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= people.roleplay
+=   line 1
+=   use memory for read, list, count, save, remove
+=                  ^ disk does the work of read already
+= 0 passed, 1 failed
+# Two functions in a circle across files
+@ notes
+from teams take { Team, reader, Member, Rank, same }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+
+function second(a: number(0 to 9))
+  return same(a)
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+from notes take { second }
+
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return second(a)
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 8
+=     return second(a)
+=            ^ functions can't use each other in a circle, and second is in one
+= 0 passed, 1 failed
+# Two callers in a circle across files
+@ people
+from teams take { member }
+
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser, member }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+from people take { signedIn }
+
+caller member { signedIn }
+= teams.roleplay
+=   line 3
+=   caller member { signedIn }
+=                   ^ callers can't be made of each other in a circle, and signedIn is in one
+= 0 passed, 1 failed
+# Files in folders are found by their name
+@ a/b/teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+@ notes
+from teams take { Team, reader, Member, Rank }
+
+table Note
+  team: Team
+  can
+    read: team.owner, reader(team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "The team's people see a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: mia.id }
+  save design
+  save new Member { team: design.id, user: ana.id, rank: Rank.reader }
+  const note = new Note { team: design.id }
+  save note
+  expect someone asks seen(note.id)
+    mia: Worked
+    ana: Worked
+    dan: NotFound
+    visitor: SignedOut
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+= a/b/teams.roleplay
+=   passed: A team is added
+= notes.roleplay
+=   passed: The team's people see a note
+= 2 passed, 0 failed
+# A role takes one id
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id, u: User.id) from Member where { team: t, user: u } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 3
+=   role reader(t: Team.id, u: User.id) from Member where { team: t, user: u } take user
+=              ^ a role takes the id of one row, such as reader(t: Team.id)
+= 0 passed, 1 failed
+# A role takes an id and nothing else
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Member.rank) from Member where { rank: t } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 3
+=   role reader(t: Member.rank) from Member where { rank: t } take user
+=                        ^ what goes into a role is the id of a row, such as Team.id
+= 0 passed, 1 failed
+# What goes into a role is used
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 3
+=   role reader(t: Team.id) from Member where { rank: Rank.reader } take user
+=               ^ nothing is held against t, so everybody would come out for every row
+= 0 passed, 1 failed
+# What goes into a role is not named like a field
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(team: Team.id) from Member where { team: team } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 3
+=   role reader(team: Team.id) from Member where { team: team } take user
+=               ^ Member has a field team, so what goes in needs another name
+= 0 passed, 1 failed
+# A role compares with nothing else
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: "reader" } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 3
+=   role reader(t: Team.id) from Member where { team: t, rank: "reader" } take user
+=                                                              ^ behind the colon stands t, a field of Member or a value of an enum
+= 0 passed, 1 failed
+# A role compares what goes together
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { user: t } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 3
+=   role reader(t: Team.id) from Member where { user: t } take user
+=                                                     ^ user is the id of a User, and this is the id of a Team
+= 0 passed, 1 failed
+# A role asks each field once
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, team: t } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 3
+=   role reader(t: Team.id) from Member where { team: t, team: t } take user
+=                                                        ^ team stands here twice
+= 0 passed, 1 failed
+# A role takes people
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t } take team
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 3
+=   role reader(t: Team.id) from Member where { team: t } take team
+=                                                              ^ team holds no user
+= 0 passed, 1 failed
+# A role needs a where
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 3
+=   role reader(t: Team.id) from Member take user
+=                                ^ a table and its where have to stand here, such as TeamMember where { team: t }
+= 0 passed, 1 failed
+# A role with a field that is not there
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { club: t } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 3
+=   role reader(t: Team.id) from Member where { club: t } take user
+=                                               ^ Member has no field club
+= 0 passed, 1 failed
+# A role asks for no more than whether a row is there
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t } && Team where { id: t } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 3
+=   role reader(t: Team.id) from Member where { team: t } && Team where { id: t } take user
+=                                                                 ^ behind && a role asks whether a row is there, such as Friend where { owner: t } != Nothing
+= 0 passed, 1 failed
+# A role named like a word
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role count(t: Team.id) from Member where { team: t } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 3
+=   role count(t: Team.id) from Member where { team: t } take user
+=             ^ behind count stands a name, not "("
+= 0 passed, 1 failed
+# A role twice
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 4
+=   role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+=        ^ something is called reader already
+= 0 passed, 1 failed
+# A role gets another id
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(owner)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 11
+=       read: owner, reader(owner)
+=                           ^ reader takes the id of a Team, and this is the id of a User
+= 0 passed, 1 failed
+# A role gets no field
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, reader(club)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 11
+=       read: owner, reader(club)
+=                           ^ Team has no field club
+= 0 passed, 1 failed
+# A role nobody has made
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+@ teams
+enum Rank { reader, editor }
+
+role reader(t: Team.id) from Member where { team: t, rank: Rank.reader } take user
+
+function same(a: number(0 to 9))
+  return a
+
+table Team
+  owner: User
+  can
+    read: owner, writer(id)
+    attach: owner
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user, team.owner
+
+procedure addTeam()
+  fails: "No."
+  only: adds Team
+  const made = new Team { owner: me }
+  save made
+  return Done
+
+test "A team is added"
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks addTeam()
+  expect answer == Done
+  const all = list Team
+  expect all pick { owner } == [{ owner: mia.id }]
+= teams.roleplay
+=   line 11
+=       read: owner, writer(id)
+=                    ^ no role is called writer
+= 0 passed, 1 failed
+# A role asks whether a row of another table is there
+@ notes
+table Friend
+  owner: User
+  other: User
+  unique(owner, other)
+  can
+    read: owner
+
+table Share
+  sender: User
+  receiver: User
+  can
+    read: sender, reader(id)
+
+role reader(s: Share.id) from Share where { id: s } && Friend where { owner: receiver, other: sender } != Nothing take receiver
+
+procedure seen(id: Share.id)
+  fails: "No."
+  const found = read Share where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "A friend sees what was shared"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const ben = new User { name: "Ben" }
+  save ben
+  save new Friend { owner: ana.id, other: mia.id }
+  save new Friend { owner: mia.id, other: ben.id }
+  const one = new Share { sender: mia.id, receiver: ana.id }
+  save one
+  const two = new Share { sender: mia.id, receiver: ben.id }
+  save two
+  const early = ana asks seen(one.id)
+  expect early == Done
+  const second = ben asks seen(two.id)
+  expect second == NotFound
+  const third = ben asks seen(one.id)
+  expect third == NotFound
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+= notes.roleplay
+=   passed: A friend sees what was shared
+= 1 passed, 0 failed
+# A role asks whether a row of another table is missing
+@ notes
+table Friend
+  owner: User
+  other: User
+  unique(owner, other)
+  can
+    read: owner
+
+table Share
+  sender: User
+  receiver: User
+  can
+    read: sender, reader(id)
+
+role reader(s: Share.id) from Share where { id: s } && Friend where { owner: receiver, other: sender } == Nothing take receiver
+
+procedure seen(id: Share.id)
+  fails: "No."
+  const found = read Share where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+test "A friend sees what was shared"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const ben = new User { name: "Ben" }
+  save ben
+  save new Friend { owner: ana.id, other: mia.id }
+  save new Friend { owner: mia.id, other: ben.id }
+  const one = new Share { sender: mia.id, receiver: ana.id }
+  save one
+  const two = new Share { sender: mia.id, receiver: ben.id }
+  save two
+  const early = ana asks seen(one.id)
+  expect early == NotFound
+  const second = ben asks seen(two.id)
+  expect second == Done
+  const third = ben asks seen(one.id)
+  expect third == NotFound
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+= notes.roleplay
+=   passed: A friend sees what was shared
+= 1 passed, 0 failed
+# A role finds no row of the same write
+@ notes
+enum Rank { reader, editor }
+
+role editor(t: Team.id) from Member where { team: t, rank: Rank.editor } take user
+
+table Team
+  owner: User
+  can
+    read: owner
+    attach: editor(id)
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user
+    add: user
+
+procedure join(team: Team.id)
+  fails: "No."
+  only: adds Member
+  save new Member { team, user: me, rank: Rank.editor }
+  return Done
+
+test "Nobody lets themselves in"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const design = new Team { owner: mia.id }
+  save design
+  const answer = ana asks join(design.id)
+  expect answer == Refused
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+= notes.roleplay
+=   passed: Nobody lets themselves in
+= 1 passed, 0 failed
+# A role finds no row of the same write for its own right
+@ notes
+from people take { signedIn }
+
+enum Rank { reader, editor }
+
+role editor(t: Team.id) from Member where { team: t, rank: Rank.editor } take user
+
+table Team
+  owner: User
+  can
+    read: owner
+    attach: signedIn
+    add: owner
+
+table Member
+  team: partOf Team
+  user: User
+  rank: Rank
+  unique(team, user)
+  can
+    read: user
+    add: editor(team)
+
+procedure join(team: Team.id)
+  fails: "No."
+  only: adds Member
+  save new Member { team, user: me, rank: Rank.editor }
+  return Done
+
+test "Nobody lets themselves in"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const design = new Team { owner: mia.id }
+  save design
+  const answer = ana asks join(design.id)
+  expect answer == Refused
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+= notes.roleplay
+=   passed: Nobody lets themselves in
+= 1 passed, 0 failed
