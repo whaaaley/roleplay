@@ -12,6 +12,8 @@ const here = (path: string) => new URL(path, import.meta.url)
 // How many inputs are made up for each procedure.
 const CASES = 60
 const PAGE = 65536
+// How many calls the runner takes inside each other.
+const DEEPEST = 10000
 
 // The same numbers in each run, so that what fails once can be looked at again.
 const dice = (seed: number) => (below: number): number => {
@@ -47,7 +49,7 @@ const roleplay = (...words: string[]) => spawnSync(here('../../build/roleplay').
 const given = (takes: readonly Field[], roll: (below: number) => number) => Object.fromEntries(takes.map(({ name, shape }) => [name, invent(roll, shape)]))
 
 // Each procedure of a program, asked with made-up inputs.
-const agrees = (program: string, from = `../../testdata/engine/${program}/`, mayStop = 0) => async () => {
+const agrees = (program: string, from = `../../testdata/engine/${program}/`, stops: (name: string, inputs: Record<string, Reckoned>) => boolean = () => false) => async () => {
   const app = start(engine(), built(program))
   const folder = here(`../build/agree/${program}/`)
   rmSync(folder, { recursive: true, force: true })
@@ -55,6 +57,7 @@ const agrees = (program: string, from = `../../testdata/engine/${program}/`, may
   const source = here(from)
   cpSync(source, folder, { recursive: true })
   let asked = 0
+  const tooDeep: string[] = []
   for (const file of readdirSync(source)) {
     const text = readFileSync(new URL(file, source), 'utf8')
     const wrote: string[] = []
@@ -68,6 +71,7 @@ const agrees = (program: string, from = `../../testdata/engine/${program}/`, may
         assert.equal(answer.kind, 'Worked', `${name} with ${JSON.stringify(inputs)}`)
         if (answer.kind !== 'Worked') return
         wrote.push(`test "${name} ${i}"`, `  expect visitor asks ${name}(${one.takes.map(({ name, shape }) => literal(shape, inputs[name])).join(', ')}) == ${literal(one.gives, answer.fields)}`, '')
+        if (stops(name, inputs)) tooDeep.push(`${name} ${i}`)
         asked++
       }
     }
@@ -76,10 +80,11 @@ const agrees = (program: string, from = `../../testdata/engine/${program}/`, may
   const { status, stdout, stderr } = roleplay('test', folder.pathname)
   const said = `${stdout}${stderr}`.split('\n').filter((line) => !line.startsWith('  passed'))
   // The runner stops a function that calls itself more than 10000 times, and the engine goes on as long as it has room.
-  const stopped = said.filter((line, i) => line.endsWith('so it was stopped') && said[i - 1].startsWith('  failed: ')).length
-  const failed = said.filter((line) => line.startsWith('  failed: ')).length
-  assert.ok(status === 0 || (failed > 0 && failed === stopped), said.slice(0, 40).join('\n'))
-  assert.ok(stopped <= mayStop, `${stopped} were stopped`)
+  const failed = said.flatMap((line, i) => line.startsWith('  failed: ') ? [{ name: line.slice('  failed: '.length), why: said[i + 1] }] : [])
+  const others = failed.filter(({ why }) => !why.endsWith('so it was stopped'))
+  assert.deepEqual(others, [])
+  assert.deepEqual(failed.map(({ name }) => name), tooDeep, 'not exactly those that go too deep were stopped')
+  assert.equal(status, tooDeep.length > 0 ? 1 : 0, said.slice(0, 40).join('\n'))
   assert.ok(asked > 0, 'nothing was asked')
 }
 
@@ -91,6 +96,18 @@ const broken = async () => {
   for (const wrong of [{}, { given: 'Mia' }, { given: '', family: 'B' }, { given: 'M'.repeat(101), family: 'B' }, { given: 7, family: 'B' }, { given: null, family: 'B' }]) assert.deepEqual(await asks('greet', wrong), failed)
   const count = { kind: 'Failed', says: 'Failed to count down.' }
   for (const from of [-1, 21, 1.5, '3', NaN, null]) assert.deepEqual(await asks('countDown', { from }), count)
+}
+
+// The memory is used again, so a place in a list that holds nothing would still have what an earlier request put there.
+const holes = async () => {
+  const app = start(engine(), built('functions'))
+  const asks = (numbers: unknown[]) => ask(app, hooks, 'findLargest', 0, { numbers }, 'r')
+  assert.deepEqual(await asks([7, 99, 8]), { kind: 'Worked', fields: { largest: 99 } })
+  const withHole = [7, 99, 8]
+  delete withHole[1]
+  const failed = (await asks([1, 101])).kind
+  assert.equal(failed, 'Failed')
+  for (const wrong of [withHole, new Array(3), [7, undefined, 8], [7, null, 8]]) assert.equal((await asks(wrong)).kind, 'Failed', JSON.stringify(wrong))
 }
 
 // With too little of it, a calculation ends without a result, and never with a wrong one or a trap. With enough it gives what it always does.
@@ -129,7 +146,8 @@ const runsOut = async () => {
 
 export const reckoned: [string, () => Promise<void>][] = [
   ['the runner and the engine agree on functions, numbers, texts and lists', agrees('functions')],
-  ['and on each example of a function or a list that the runner takes', agrees('examples', '../build/examples/', CASES)],
+  ['and on each example of a function or a list that the runner takes', agrees('examples', '../build/examples/', (name, { n }) => /^tries\d+Deep$/.test(name) && Number(n) > DEEPEST)],
   ['an input that its type doesn\'t allow is refused before it is worked with', broken],
+  ['a list with a hole in it is refused, and shows nothing of an earlier request', holes],
   ['a calculation that runs out of room or time has no result, and never a wrong one', runsOut],
 ]

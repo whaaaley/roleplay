@@ -80,7 +80,7 @@ const program = (name: string) => {
     if (NOT_YET.some((word) => word.test(text))) { left.push(first); continue }
     const isFunction = /^function (\w+)/.exec(first)
     if (isFunction) {
-      const one = { as: `${isFunction[1]}${++made}`, tries: `tries${made}`, isText: first.includes(') gives text('), asked: false }
+      const one = { as: `${isFunction[1]}${++made}`, tries: `tries${made}${isFunction[1][0].toUpperCase()}${isFunction[1].slice(1)}`, isText: first.includes(') gives text('), asked: false }
       functions.set(isFunction[1], one)
       const takes = between(first)
       // A name of an input stands at the beginning or behind a comma, outside of any bracket.

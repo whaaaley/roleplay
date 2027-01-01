@@ -91,7 +91,8 @@ const putter = (memory: WebAssembly.Memory, from: number, until: number) => {
     if (kind.of === 'list') {
       if (!Array.isArray(value)) throw new TypeError(`${name} is no list`)
       within(value.length, kind, name)
-      return row(value.map((one) => put(kind.item, one, name)))
+      // Not map, which leaves out a place without a value, and with it what stood there before.
+      return row(Array.from({ length: value.length }, (_, i) => put(kind.item, value[i], name)))
     }
     if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new TypeError(`${name} is no set of fields`)
     return row(kind.fields.map((one) => put(one.shape, (value as Record<string, unknown>)[one.name], `${name}.${one.name}`)))
