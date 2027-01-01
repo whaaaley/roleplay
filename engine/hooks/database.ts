@@ -57,10 +57,23 @@ export const SAVED = 0
 export const CHANGED = 1
 export const UNKNOWN = 2
 
+// The table of the requests, just like this. Without `NOT NULL` a write would go through that had to stop, and without the key a request could write twice.
+export const REQUEST = 'CREATE TABLE request (number TEXT PRIMARY KEY NOT NULL, holds INTEGER NOT NULL)'
+const ready = new WeakSet<D1Database>()
+
+// Looks once for each database. A trigger could change more than the program says, so there may be none.
+const look = async (db: D1Database): Promise<void> => {
+  if (ready.has(db)) return
+  const { results } = await db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'trigger' OR (type = 'table' AND name = 'request')`).all<{ sql: string }>()
+  if (results.length !== 1 || results[0].sql !== REQUEST) throw new Error('the table of the requests is another one, or the database has triggers')
+  ready.add(db)
+}
+
 // Promise: with SAVED these fields are stored, and at that moment the row still held each value that was read, and who asks could still read them and change these fields. With CHANGED it wasn't so, and nothing is written. With UNKNOWN nobody can tell whether it is stored.
 // The first statement looks once more. If something changed, it puts NULL into a column that takes none, and D1 undoes the whole batch.
 // The rights are asked again, and may hold for another reason than before. The rest is compared by the values themselves, also those that are about to go: whoever saves has to have seen what they replace. A column may take `a` and `A` for the same, and this doesn't.
 export const save = async (db: D1Database, file: File, { table, pick }: Procedure, me: number, id: number, sets: [number, Value][], row: Value[], request: string): Promise<number> => {
+  await look(db)
   const one = (rights: number): string => `(${table.facts.filter((_, i) => rights >>> i & 1).map((fact) => asks(file, table, fact)).join(' OR ') || '0'})`
   const still = [
     ...pick.map((field, i) => `r.${quoted(table.fields[field].name)} COLLATE BINARY IS ?${i + 4}`),

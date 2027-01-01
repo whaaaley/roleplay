@@ -1,4 +1,4 @@
-// forms that no app needs, to see that whatever gets built also passes the check in Lean
+// forms that no app needs, to see that whatever gets built passes the check in Lean and runs as it does here
 
 table User
   name: text(1 to 50)
@@ -18,7 +18,7 @@ table Draft
 
   can
     read: owner
-    edit(title): owner, writer
+    edit(title): owner
 
 procedure setsTwoRows(id: Draft.id, one: Draft.title, two: Draft.title)
   fails: "Failed."
@@ -65,49 +65,77 @@ procedure neverLooks(one: Draft.title, id: Draft.id, two: Draft.title)
   const found = read Draft where { id } pick { writer }
   return NotFound
 
-test "setsTwoRows can be asked"
+test "setsTwoRows is for the owner"
   const mia = new User { name: "Mia" }
   save mia
-  const draft = new Draft { owner: mia.id, title: "Old" }
+  const dan = new User { name: "Dan" }
+  save dan
+  const draft = new Draft { owner: mia.id, writer: dan.id, title: "Old" }
   save draft
+
+  const other = dan asks setsTwoRows(draft.id, "One", "Two")
+  expect other == NotFound
 
   const answer = mia asks setsTwoRows(draft.id, "One", "Two")
-  expect answer != Refused
+  expect answer == { title: "Two" }
   expect read Draft where { id: draft.id } == draft with { title: "One" }
 
-test "setsAndForgets can be asked"
+test "setsAndForgets is for the owner"
   const mia = new User { name: "Mia" }
   save mia
-  const draft = new Draft { owner: mia.id, title: "Old" }
+  const dan = new User { name: "Dan" }
+  save dan
+  const draft = new Draft { owner: mia.id, writer: dan.id, title: "Old" }
   save draft
+
+  const other = dan asks setsAndForgets(draft.id, "One", "Two")
+  expect other == NotFound
 
   const answer = mia asks setsAndForgets(draft.id, "One", "Two")
-  expect answer != Refused
+  expect answer == { title: "One" }
+  expect read Draft where { id: draft.id } == draft
 
-test "savesAndHides can be asked"
+test "savesAndHides is for the owner"
   const mia = new User { name: "Mia" }
   save mia
-  const draft = new Draft { owner: mia.id, title: "Old" }
+  const dan = new User { name: "Dan" }
+  save dan
+  const draft = new Draft { owner: mia.id, writer: dan.id, title: "Old" }
   save draft
+
+  const other = dan asks savesAndHides(draft.id, "One", "Two")
+  expect other == NotFound
 
   const answer = mia asks savesAndHides(draft.id, "One", "Two")
-  expect answer != Refused
+  expect answer == NotFound
   expect read Draft where { id: draft.id } == draft with { title: "One" }
 
-test "givesTheId can be asked"
+test "givesTheId is for the owner"
   const mia = new User { name: "Mia" }
   save mia
-  const draft = new Draft { owner: mia.id, title: "Old" }
+  const dan = new User { name: "Dan" }
+  save dan
+  const draft = new Draft { owner: mia.id, writer: dan.id, title: "Old" }
   save draft
+
+  const other = dan asks givesTheId(draft.id, "One", "Two")
+  expect other == NotFound
 
   const answer = mia asks givesTheId(draft.id, "One", "Two")
-  expect answer != Refused
+  expect answer == { id: draft.id }
+  expect read Draft where { id: draft.id } == draft
 
-test "neverLooks can be asked"
+test "neverLooks is for the owner"
   const mia = new User { name: "Mia" }
   save mia
-  const draft = new Draft { owner: mia.id, title: "Old" }
+  const dan = new User { name: "Dan" }
+  save dan
+  const draft = new Draft { owner: mia.id, writer: dan.id, title: "Old" }
   save draft
 
+  const other = dan asks neverLooks("One", draft.id, "Two")
+  expect other == NotFound
+
   const answer = mia asks neverLooks("One", draft.id, "Two")
-  expect answer != Refused
+  expect answer == NotFound
+  expect read Draft where { id: draft.id } == draft

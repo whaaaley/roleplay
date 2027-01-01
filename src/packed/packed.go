@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/whaaaley/roleplay/src/program"
 )
@@ -29,6 +30,7 @@ func Program(tables []*program.Table, procedures []*program.Procedure) (numbers 
 			numbers, err = nil, errors.New(string(says))
 		}
 	}()
+	clear(tables)
 	file := &file{all: tables}
 	wrote := many(procedures, file.procedure)
 	names := many(tables, func(t *program.Table) []uint32 { return word(t.Name) })
@@ -39,6 +41,26 @@ func Program(tables []*program.Table, procedures []*program.Procedure) (numbers 
 		stop("this program takes %d numbers, and a file for the engine has %d at most", len(all), largest)
 	}
 	return all, nil
+}
+
+// clear stops at names that a database takes for the same. It doesn't tell a capital from a small letter, and the glue keeps its requests in a table of its own.
+func clear(tables []*program.Table) {
+	seen := map[string]string{"request": "the table of the requests"}
+	for _, table := range tables {
+		apart(seen, table.Name, table.Name)
+		fields := map[string]string{"id": table.Name + ".id"}
+		for _, field := range table.Fields {
+			apart(fields, field.Name, table.Name+"."+field.Name)
+		}
+	}
+}
+
+func apart(seen map[string]string, name, whole string) {
+	small := strings.ToLower(name)
+	if other, taken := seen[small]; taken {
+		stop("a database can't tell %s from %s, so one of them needs another name", whole, other)
+	}
+	seen[small] = whole
 }
 
 // holding gives the fields of a table that hold a person, so that Lean can check a right such as team.owner.

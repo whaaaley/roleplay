@@ -1,14 +1,19 @@
-// Three programs in a Worker, for run.ts. `meanwhile` is SQL that another request would run between the read and the save, `times` how often.
+// Four programs in a Worker, for run.ts. `meanwhile` is SQL that another request would run between the read and the save, `times` how often.
 // `breaks` says what goes wrong in the database: the read, the save before it is sent, or the reply of a save that was stored.
 import { ask, start, type Hooks } from '../hooks/drive.ts'
 import { read, save } from '../hooks/database.ts'
 import module from './engine.wasm'
 import bookmarks from './bookmarks.program'
 import drafts from './drafts.program'
+import forms from './forms.program'
 import notes from './notes.program'
 
 const others = start(module, drafts)
-const apps = { readDraft: others, updateBookmark: start(module, bookmarks), updateDraft: others, updateNote: start(module, notes) }
+const odd = start(module, forms)
+const apps = {
+  setsTwoRows: odd, setsAndForgets: odd, savesAndHides: odd, givesTheId: odd, neverLooks: odd,
+  readDraft: others, updateBookmark: start(module, bookmarks), updateDraft: others, updateNote: start(module, notes),
+}
 
 type Asked = { procedure?: keyof typeof apps; me: number; id: number; title: string; body?: string; request: string; meanwhile?: string; times?: number; breaks?: 'read' | 'save' | 'reply' }
 
@@ -44,7 +49,7 @@ export default {
       },
     }
     const { procedure = 'updateBookmark', me, id, title, body, request: number } = asked
-    const came = await ask(apps[procedure], hooks, broken(env.DB, asked.breaks), procedure, me, { id, newTitle: title, newBody: body }, number)
+    const came = await ask(apps[procedure], hooks, broken(env.DB, asked.breaks), procedure, me, { id, newTitle: title, newBody: body, one: title, two: body }, number)
     const answer = came.kind === 'Worked' ? { kind: came.kind, ...came.fields } : came
     return Response.json({ answer, reads, saves })
   },

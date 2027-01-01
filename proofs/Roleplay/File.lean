@@ -222,6 +222,17 @@ def Procedure.fits (names : List String) (tables : List Table) (p : Procedure) :
     (p.takes[p.id]?.map (·.kind)) == some { optional := false, of := .row t.name } &&
     !p.pick.isEmpty && distinct p.pick && p.pick.all (· < t.fields.length) && p.steps.fits t p false [[]]
 
+/-- The database takes `title` and `Title` for the same name, so no two may differ only in that. -/
+def clear (names : List String) : Bool := distinct (names.map String.toLower)
+
+/-- The names can stand in a database, where `request` is the table of the glue. And where a table is here in full, it has the same fields with a person as the list of all tables says. -/
+def File.agrees (f : File) : Bool :=
+  clear f.names && !(f.names.map String.toLower).contains "request" &&
+  f.tables.all fun t => clear (t.fields.map (·.name)) &&
+    f.people[t.name]? == some ((t.fields.tail.filter fun c => match c.kind.of with
+      | .row to => f.names[to]? == some "User"
+      | _ => false).map (·.name))
+
 /-- How many numbers a file has at most, which makes one megabyte. -/
 def largest : Nat := 262144
 
@@ -229,7 +240,7 @@ def largest : Nat := 262144
 def File.fits (f : File) : Bool :=
   distinct f.names && f.people.length == f.names.length && distinct (f.tables.map (·.name)) && distinct (f.procedures.map (·.name)) &&
   f.words.length ≤ largest &&
-  f.tables.all (·.fits { names := f.names, people := f.people }) && f.procedures.all (·.fits f.names f.tables) && f.words.all (· < 2 ^ 32)
+  f.tables.all (·.fits { names := f.names, people := f.people }) && f.procedures.all (·.fits f.names f.tables) && f.words.all (· < 2 ^ 32) && f.agrees
 
 /-! ## What it means
 

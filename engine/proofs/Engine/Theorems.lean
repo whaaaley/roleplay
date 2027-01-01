@@ -51,7 +51,7 @@ def rowOf (w : World) (n : Nat) : Row := (w.rows n).getD fun _ => .nothing
 theorem sound {f : File} (ok : f.fits = true) {p : Procedure} (member : p ∈ f.procedures) {t : Table} (reads : f.tables[p.table]? = some t) :
     Sound t p ∧ (∀ fact ∈ t.facts, fact.field < t.fields.length) ∧ (∀ n ∈ f.words, n < 2 ^ 32) := by
   simp only [File.fits, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
-  obtain ⟨⟨⟨_, tables⟩, procedures⟩, small⟩ := ok
+  obtain ⟨⟨⟨⟨_, tables⟩, procedures⟩, small⟩, _⟩ := ok
   have table := tables t (List.mem_of_getElem? reads)
   have procedure := procedures p member
   simp only [Table.fits, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, beq_iff_eq] at table

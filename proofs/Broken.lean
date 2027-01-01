@@ -50,6 +50,10 @@ def breaks : List (String × (File → File)) := [
   ("a field has no rights", onTable fun t => { t with read := t.read.dropLast }),
   ("two fields have one name", onTable fun t => { t with fields := t.fields.map fun c => { c with name := "id" } }),
   ("the first field isn't the id", onTable fun t => { t with fields := t.fields.reverse }),
+  ("two fields differ only in a capital", onTable fun t => { t with fields := t.fields.take 1 ++ (t.fields.drop 1).zipIdx.map fun (c, i) => { c with name := if i = 0 then "same" else if i = 1 then "samE" else c.name } }),
+  ("two tables differ only in a capital", fun f => { f with names := f.names ++ ["useR"], people := f.people ++ [[]] }),
+  ("a table has the name of the one with the requests", fun f => { f with names := f.names ++ ["Request"], people := f.people ++ [[]] }),
+  ("a field holds a person only in one of two places", fun f => { f with people := f.people.map (· ++ ["other"]) }),
   ("two tables have one name", fun f => { f with names := f.names.map fun _ => "User" })]
 
 /-- What the engine runs, and for which table. The names, types and facts are for the glue, and aren't in here. -/
@@ -59,12 +63,13 @@ def runs (f : File) : List (Option (Nat × List Nat)) :=
 def main (arguments : List String) : IO UInt32 := do
   let mut wrong := false
   for path in arguments do
+    let mut noticed := true
     let some words := numbers (← IO.FS.readBinFile path) | throw (.userError s!"{path} isn't made of numbers")
     let some f := read words | throw (.userError s!"{path} doesn't pass as it is")
     for (name, one) in breaks do
       let broken := one f
-      if broken == f then IO.println s!"{path}: this changes nothing: {name}"; wrong := true
-      if (read broken.words).isSome then IO.println s!"{path}: not noticed: {name}"; wrong := true
+      if broken == f then IO.println s!"{path}: this changes nothing: {name}"; noticed := false
+      if (read broken.words).isSome then IO.println s!"{path}: not noticed: {name}"; noticed := false
     let mut tried := 0
     let mut others := 0
     for i in List.range words.length do
@@ -73,6 +78,7 @@ def main (arguments : List String) : IO UInt32 := do
           tried := tried + 1
           if let some g := read (words.set i new) then
             others := others + 1
-            if runs g != runs f then IO.println s!"{path}: number {i} can be {new}, and the engine does something else"; wrong := true
-    IO.println s!"{path}: {breaks.length} mistakes refused. Of {tried} changed numbers, {others} make another program that is right, and none changes the code of the engine"
+            if runs g != runs f then IO.println s!"{path}: number {i} can be {new}, and the engine does something else"; noticed := false
+    if noticed then IO.println s!"{path}: {breaks.length} mistakes refused. Of {tried} changed numbers, {others} make another program that is right, and none changes the code of the engine"
+    else wrong := true
   return if wrong || arguments.isEmpty then 1 else 0

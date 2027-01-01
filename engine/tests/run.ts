@@ -22,6 +22,7 @@ const mf = new Miniflare(convertV4MiniflareOptions({
     { type: 'CompiledWasm', path: 'tests/engine.wasm', contents: readFileSync(here('../build/engine.wasm')) },
     { type: 'Data', path: 'tests/bookmarks.program', contents: readFileSync(here('../build/bookmarks.program')) },
     { type: 'Data', path: 'tests/drafts.program', contents: readFileSync(here('../build/drafts.program')) },
+    { type: 'Data', path: 'tests/forms.program', contents: readFileSync(here('../build/forms.program')) },
     { type: 'Data', path: 'tests/notes.program', contents: readFileSync(here('../build/notes.program')) },
   ],
   compatibilityDate: '2026-12-01',
@@ -314,8 +315,10 @@ const field = (name: string, value: unknown, id: number): string => {
   return literal(value)
 }
 const literal = (value: unknown) => JSON.stringify(value)
-const written = ({ title, id, rows, asker, asks, came, holds }: Shared): string => {
+// A test in roleplay can't ask for the text of a failure, so it is held against the one in the program here.
+const written = (text: string) => ({ title, id, rows, asker, asks, came, holds }: Shared): string => {
   const { kind, ...fields } = came
+  if (kind === 'Failed') assert.equal(fields.says, text.split(`procedure ${asks.split('(')[0]}(`)[1]?.match(/fails: "(.*)"/)?.[1], 'the engine failed with another text')
   const answer = kind !== 'Worked' ? String(kind) : `{ ${Object.entries(fields).map(([name, value]) => `${name}: ${field(name, value, id)}`).join(', ')} }`
   return [`test ${literal(title)}`, ...rows, '', `const answer = ${asker} asks ${asks}`, `expect answer == ${answer}`, ...holds].map((line, n) => (n === 0 || line === '' ? line : `  ${line}`)).join('\n')
 }
@@ -326,13 +329,18 @@ const agree = (program: string, file: string, shared: Shared[]) => {
   mkdirSync(folder, { recursive: true })
   cpSync(here(`../../testdata/engine/${program}`), folder, { recursive: true })
   const text = readFileSync(new URL(file, folder), 'utf8')
-  writeFileSync(new URL(file, folder), `${text}\n${shared.map(written).join('\n\n')}\n`)
+  writeFileSync(new URL(file, folder), `${text}\n${shared.map(written(text)).join('\n\n')}\n`)
   const came = spawnSync(here('../../build/roleplay').pathname, ['test', folder.pathname], { encoding: 'utf8' })
   assert.match(came.stdout, new RegExp(`\\n${shared.length + text.split('\ntest "').length - 1} passed, 0 failed`), came.stdout.split('\n').filter((line) => !line.includes('passed:')).join('\n').slice(0, 3000) + came.stderr)
 }
 test('a wrong id, answer or row is noticed when both are compared', () => {
   const right: Shared = { title: 'Case', id: article, rows: [...person('mia'), 'const row = new Bookmark { owner: mia.id, url: "https://a.example", title: "Old" }', 'save row'], asker: 'mia', asks: 'updateBookmark(row.id, "New")', came: worked, holds: ['expect read Bookmark where { id: row.id } == row with { title: "New" }'] }
   agree('bookmarks', 'bookmarks.roleplay', [right])
+  const fails = { asks: 'updateBookmark(row.id, "")', came: failed, holds: ['expect read Bookmark where { id: row.id } == row'] }
+  // No test in roleplay can hold a text that is too short, so no failure goes through the runner. Its text is compared all the same.
+  const source = written(readFileSync(here('../../testdata/engine/bookmarks/bookmarks.roleplay'), 'utf8'))
+  assert.ok(source({ ...right, ...fails }).includes('expect answer == Failed'))
+  assert.throws(() => source({ ...right, ...fails, came: { kind: 'Failed', says: 'Failed to read the bookmark.' } }), assert.AssertionError)
   for (const wrong of [{ came: { ...worked, id: 21 } }, { came: { ...worked, title: 'Old' } }, { came: { kind: 'NotFound' } }, { holds: ['expect read Bookmark where { id: row.id } == row'] }]) {
     assert.throws(() => agree('bookmarks', 'bookmarks.roleplay', [{ ...right, ...wrong }]), assert.AssertionError, JSON.stringify(wrong))
   }
@@ -427,9 +435,59 @@ test('a stored value of a wrong type never comes out, and only who may read the 
   for (const change of [`title = x'00'`, `title = ''`, `title = '${'x'.repeat(257)}'`, 'reviewer = 9007199254740993', `reviewer = 'mia'`, 'reviewer = -1', 'reviewer = 1.5']) {
     await startDraft(dan, dan)
     await run(`UPDATE draft SET ${change}`)
+    assert.deepEqual((await askDraft(nobody, { procedure: 'readDraft' })).answer, { kind: 'SignedOut' }, change)
     assert.deepEqual((await askDraft(mia, { procedure: 'readDraft' })).answer, wrong, change)
     assert.deepEqual((await askDraft(ben, { procedure: 'readDraft' })).answer, { kind: 'NotFound' }, change)
   }
+})
+
+test('who may read a wrong value and not change it is refused, and who may change it learns that it failed', async () => {
+  await startDraft(ben, dan)
+  await run(`UPDATE draft SET title = ''`)
+  for (const [me, answer] of [[nobody, { kind: 'SignedOut' }], [dan, { kind: 'NotFound' }], [ben, { kind: 'Refused' }], [mia, { kind: 'Failed', says: 'Failed to save the draft.' }]] as const) {
+    assert.deepEqual(await askDraft(me), { answer, reads: me === nobody ? 0 : 1, saves: [] })
+    assert.equal(await draftTitle(), '')
+  }
+})
+
+test('nothing is saved where the table of the requests is another one, or a trigger could change more', async () => {
+  const other = (columns: string) => `DROP TABLE request; CREATE TABLE request (${columns})`
+  const back = other('number TEXT PRIMARY KEY NOT NULL, holds INTEGER NOT NULL')
+  for (const [change, undo] of [
+    [other('number TEXT PRIMARY KEY NOT NULL, holds INTEGER'), back], [other('number TEXT PRIMARY KEY NOT NULL, holds INTEGER NOT NULL ON CONFLICT IGNORE'), back], [other('number TEXT NOT NULL, holds INTEGER NOT NULL'), back],
+    ['CREATE TRIGGER more AFTER UPDATE ON draft BEGIN SELECT 1', 'DROP TRIGGER more'],
+  ]) {
+    await startDraft(dan, dan)
+    if (change.startsWith('CREATE TRIGGER')) await db.prepare(`${change}; END`).run()
+    else await run(change)
+    try {
+      assert.deepEqual(await askDraft(mia), { answer: { kind: 'Failed', says: 'Failed to save the draft.' }, reads: 1, saves: [] }, change)
+      assert.equal(await draftTitle(), 'Old')
+    } finally {
+      await run(undo)
+    }
+  }
+  assert.equal((await askDraft(mia)).answer.kind, 'Worked')
+})
+
+test('the runner and the engine agree on forms that no app needs', async () => {
+  const shared: Shared[] = []
+  const answers = {
+    setsTwoRows: [{ kind: 'Worked', title: 'Two' }, 'One'], setsAndForgets: [{ kind: 'Worked', title: 'One' }, 'Old'], savesAndHides: [{ kind: 'NotFound' }, 'One'],
+    givesTheId: [{ kind: 'Worked', id: draft }, 'Old'], neverLooks: [{ kind: 'NotFound' }, 'Old'],
+  } as const
+  for (const [procedure, [answer, title]] of Object.entries(answers)) for (const me of [mia, ana, nobody]) {
+    await run(`DELETE FROM draft; INSERT INTO draft (id, owner, writer, title) VALUES (${draft}, ${mia}, ${mia}, 'Old')`)
+    const came = await askDraft(me, { procedure, title: 'One', body: 'Two' })
+    assert.deepEqual(came.answer, me === mia ? answer : { kind: me === ana ? 'NotFound' : 'SignedOut' }, procedure)
+    assert.equal(await draftTitle(), me === mia ? title : 'Old', procedure)
+    shared.push({
+      title: `Case ${shared.length + 1}`, id: draft, rows: [...person('mia'), ...person('ana'), 'const row = new Draft { owner: mia.id, writer: mia.id, title: "Old" }', 'save row'],
+      asker: people.get(me)!, asks: procedure === 'neverLooks' ? 'neverLooks("One", row.id, "Two")' : `${procedure}(row.id, "One", "Two")`, came: came.answer,
+      holds: [`expect read Draft where { id: row.id } == row with { title: ${literal(await draftTitle())} }`],
+    })
+  }
+  agree('forms', 'forms.roleplay', shared)
 })
 
 test('a change from small to capital letters in between is noticed, also where the column takes them for the same', async () => {
