@@ -1,13 +1,15 @@
-# A to-do app, as a draft
+# A to-do app
 
-What the first app in roleplay could look like. It is a draft, so nothing of it is decided. Teams and their roles come from [domain.md](domain.md).
+The first whole app in roleplay. It runs in memory, with all its tests: `roleplay test testdata/todo`.
 
-There are three layers: a team has lists, and a list has to-dos. A list without a team is its owner's alone.
+There are three layers: a team has lists, and a list has to-dos. A list without a team is its owner's alone. Teams and their roles are those of [domain.md](domain.md), with two procedures more, for a screen: `listTeams()` gives the teams somebody is in, and `listMembers(team)` its people with their roles.
+
+This is the file with the lists. It has eight tests with rows too, of which one stands here. The others are in [todos.roleplay](../testdata/todo/todos.roleplay), and the other two files beside it.
 
 ```lang
 // todos
 
-from teams take { Team, reader, editor }
+from teams take { Team, TeamMember, TeamRole, reader, editor }
 
 table TodoList
   owner: User
@@ -33,6 +35,49 @@ table Todo
     edit(title, finished): inside.owner, editor(inside.team)
     remove: inside.owner, editor(inside.team)
 
+procedure listLists()
+  fails: "Failed to list the lists."
+
+  return list TodoList newest limit 100 pick { id, name, team }
+
+procedure createList(name: TodoList.name)
+  fails: "Failed to create the list."
+  only: adds TodoList
+
+  const made = new TodoList { owner: me, name }
+  save made
+  return made pick { id, name }
+
+procedure renameList(id: TodoList.id, newName: TodoList.name)
+  fails: "Failed to rename the list."
+  only: edits TodoList where { id }
+
+  const found = read TodoList where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  save found with { name: newName }
+  return Done
+
+procedure shareList(id: TodoList.id, newTeam: TodoList.team)
+  fails: "Failed to share the list."
+  only: edits TodoList where { id }
+
+  const found = read TodoList where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  save found with { team: newTeam }
+  return Done
+
+procedure deleteList(id: TodoList.id)
+  fails: "Failed to delete the list."
+  only: removes TodoList where { id }
+
+  const found = read TodoList where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  remove found
+  return Done
+
 procedure listTodos(inside: TodoList.id)
   fails: "Failed to list the to-dos."
 
@@ -45,6 +90,16 @@ procedure addTodo(inside: TodoList.id, title: Todo.title)
   const made = new Todo { inside, title, finished: false }
   save made
   return made pick { id, title, finished }
+
+procedure renameTodo(id: Todo.id, newTitle: Todo.title)
+  fails: "Failed to rename the to-do."
+  only: edits Todo where { id }
+
+  const found = read Todo where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  save found with { title: newTitle }
+  return Done
 
 procedure finishTodo(id: Todo.id, finished: boolean)
   fails: "Failed to save the to-do."
@@ -65,6 +120,45 @@ procedure deleteTodo(id: Todo.id)
 
   remove found
   return Done
+
+test "Who deletes a to-do"
+  const mia = new User { name: "Mia" }
+  const ana = new User { name: "Ana" }
+  const dan = new User { name: "Dan" }
+  const eva = new User { name: "Eva" }
+  save mia
+  save ana
+  save dan
+  save eva
+  const design = new Team { owner: mia, name: "Design" }
+  save design
+  save new TeamMember { team: design, user: ana, role: TeamRole.editor }
+  save new TeamMember { team: design, user: dan, role: TeamRole.reader }
+  const chores = new TodoList { owner: mia, team: design, name: "Chores" }
+  save chores
+  const plants = new Todo { inside: chores, title: "Water the plants", finished: false }
+  save plants
+
+  expect someone asks deleteTodo(plants.id)
+    mia: Done
+    ana: Done
+    dan: Refused
+    eva: NotFound
+    visitor: SignedOut
+
+  expect read Todo where { id: plants.id } == Nothing
+
+test "A deleted list takes its to-dos with it"
+  given asker: User, chores: TodoList
+
+  const answer = asker asks deleteList(chores.id)
+
+  if (asker.id == chores.owner)
+    expect answer == Done
+    expect list Todo where { inside: chores.id } == []
+  if (asker.id != chores.owner)
+    expect answer != Done
+    expect read TodoList where { id: chores.id } == chores
 
 test "Nobody outside a list sees its to-dos"
   given asker: User, chores: TodoList
@@ -118,6 +212,8 @@ test "Nobody outside a list changes its to-dos"
     expect read Todo where { id: item.id } == item
 ```
 
-Two things keep it from compiling by today's rules. The first is that it has only tests about every case. [What is needed](tests.md#what-is-needed) asks for tests with rows as well, so that a person sees who gets what, and those are left out here.
+**The rights on a to-do come from the list it stands in.** `inside.owner` is a person one dot away, and `editor(inside.team)` takes the team of the list for the role. So a to-do stores no team of its own, and one that moves with its list to another team needs no change. [One dot](backend.md#who-may-do-what) is as far as a right looks.
 
-The second is `editor(inside.team)`. A role takes a field of its own row, as in `editor(team)`, and here the team stands one row further up. A user is found through one dot already, as in `team.owner`, so the suggestion is to allow the same dot in a role.
+**`roleplay test` names two breaks that no test notices:** when everybody may attach to a list, and when everybody may add a to-do. Each alone changes nothing, since whoever adds a to-do needs both rights, and the same people have them.
+
+It isn't online yet. What stands between the program and a browser comes with [piece 11](pieces.md).

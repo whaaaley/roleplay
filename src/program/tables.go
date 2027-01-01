@@ -85,12 +85,12 @@ type Right struct {
 	Line int
 }
 
-// Who is a caller, a field that holds a user, through at most one other row, a role with the field that goes into it, or whoever sent the secret.
+// Who is a caller, a field that holds a user, a role, or whoever sent the secret.
 type Who struct {
 	Caller *Caller
-	Path   []string
-	Role   *Role
-	Of     string
+	// Path is the field that holds the user, or the one that goes into the role. With two names, the first leads to another row, and the second is a field of that one.
+	Path []string
+	Role *Role
 	// Holder is whoever sent the secret of the row.
 	Holder bool
 }

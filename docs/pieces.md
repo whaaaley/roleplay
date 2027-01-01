@@ -72,7 +72,7 @@ A program is a file from here on, and `roleplay test` runs its tests. The rows a
 
 ### Piece 8: the to-do app
 
-- **Needs:** piece 7. And a decision on the one dot in a role, `editor(inside.team)`, which [todo.md](todo.md) needs.
+- **Needs:** piece 7. [todo.md](todo.md) needs one dot in a role, `editor(inside.team)`, and that was decided on December 31.
 - **New:** the missing parts of todo.md: procedures for lists, a new name for a to-do, and the tests with rows. The one dot in a role.
 - **Shown by:** the whole app with its tests, in memory, by `roleplay test`.
 

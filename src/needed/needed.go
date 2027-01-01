@@ -220,7 +220,7 @@ func People(all []program.Who) string {
 		case who.Holder:
 			names[i] = "holder"
 		case who.Role != nil:
-			names[i] = who.Role.Name + "(" + who.Of + ")"
+			names[i] = who.Role.Name + "(" + strings.Join(who.Path, ".") + ")"
 		default:
 			names[i] = strings.Join(who.Path, ".")
 		}

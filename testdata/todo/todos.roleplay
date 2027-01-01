@@ -1,0 +1,372 @@
+// todos
+
+from teams take { Team, TeamMember, TeamRole, reader, editor }
+
+table TodoList
+  owner: User
+  team: optional Team
+  name: text(1 to 100)
+
+  can
+    read: owner, reader(team), editor(team)
+    attach: owner, editor(team)
+    add: owner
+    edit(name): owner, editor(team)
+    edit(team): owner
+    remove: owner
+
+table Todo
+  inside: partOf TodoList
+  title: text(1 to 200)
+  finished: boolean
+
+  can
+    read: inside.owner, reader(inside.team), editor(inside.team)
+    add: inside.owner, editor(inside.team)
+    edit(title, finished): inside.owner, editor(inside.team)
+    remove: inside.owner, editor(inside.team)
+
+procedure listLists()
+  fails: "Failed to list the lists."
+
+  return list TodoList newest limit 100 pick { id, name, team }
+
+procedure createList(name: TodoList.name)
+  fails: "Failed to create the list."
+  only: adds TodoList
+
+  const made = new TodoList { owner: me, name }
+  save made
+  return made pick { id, name }
+
+procedure renameList(id: TodoList.id, newName: TodoList.name)
+  fails: "Failed to rename the list."
+  only: edits TodoList where { id }
+
+  const found = read TodoList where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  save found with { name: newName }
+  return Done
+
+procedure shareList(id: TodoList.id, newTeam: TodoList.team)
+  fails: "Failed to share the list."
+  only: edits TodoList where { id }
+
+  const found = read TodoList where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  save found with { team: newTeam }
+  return Done
+
+procedure deleteList(id: TodoList.id)
+  fails: "Failed to delete the list."
+  only: removes TodoList where { id }
+
+  const found = read TodoList where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  remove found
+  return Done
+
+procedure listTodos(inside: TodoList.id)
+  fails: "Failed to list the to-dos."
+
+  return list Todo where { inside } newest limit 100 pick { id, title, finished }
+
+procedure addTodo(inside: TodoList.id, title: Todo.title)
+  fails: "Failed to add the to-do."
+  only: adds Todo where { inside }
+
+  const made = new Todo { inside, title, finished: false }
+  save made
+  return made pick { id, title, finished }
+
+procedure renameTodo(id: Todo.id, newTitle: Todo.title)
+  fails: "Failed to rename the to-do."
+  only: edits Todo where { id }
+
+  const found = read Todo where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  save found with { title: newTitle }
+  return Done
+
+procedure finishTodo(id: Todo.id, finished: boolean)
+  fails: "Failed to save the to-do."
+  only: edits Todo where { id }
+
+  const found = read Todo where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  save found with { finished: finished }
+  return Done
+
+procedure deleteTodo(id: Todo.id)
+  fails: "Failed to delete the to-do."
+  only: removes Todo where { id }
+
+  const found = read Todo where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  remove found
+  return Done
+
+test "Who sees a list"
+  const mia = new User { name: "Mia" }
+  const ana = new User { name: "Ana" }
+  const dan = new User { name: "Dan" }
+  const eva = new User { name: "Eva" }
+  save mia
+  save ana
+  save dan
+  save eva
+  const design = new Team { owner: mia, name: "Design" }
+  save design
+  save new TeamMember { team: design, user: ana, role: TeamRole.editor }
+  save new TeamMember { team: design, user: dan, role: TeamRole.reader }
+  const chores = new TodoList { owner: mia, team: design, name: "Chores" }
+  save chores
+
+  expect (mia asks listLists()) == { rows: [{ id: chores.id, name: "Chores", team: design.id }], next: Nothing }
+  expect (ana asks listLists()) == { rows: [{ id: chores.id, name: "Chores", team: design.id }], next: Nothing }
+  expect (dan asks listLists()) == { rows: [{ id: chores.id, name: "Chores", team: design.id }], next: Nothing }
+  expect (eva asks listLists()) == { rows: [], next: Nothing }
+  expect (visitor asks listLists()) == SignedOut
+
+test "Who renames a list"
+  const mia = new User { name: "Mia" }
+  const ana = new User { name: "Ana" }
+  const dan = new User { name: "Dan" }
+  const eva = new User { name: "Eva" }
+  save mia
+  save ana
+  save dan
+  save eva
+  const design = new Team { owner: mia, name: "Design" }
+  save design
+  save new TeamMember { team: design, user: ana, role: TeamRole.editor }
+  save new TeamMember { team: design, user: dan, role: TeamRole.reader }
+  const chores = new TodoList { owner: mia, team: design, name: "Chores" }
+  save chores
+
+  expect someone asks renameList(chores.id, "Errands")
+    mia: Done
+    ana: Done
+    dan: Refused
+    eva: NotFound
+    visitor: SignedOut
+
+  expect read TodoList where { id: chores.id } == chores with { name: "Errands" }
+
+test "Who deletes a list"
+  const mia = new User { name: "Mia" }
+  const ana = new User { name: "Ana" }
+  const dan = new User { name: "Dan" }
+  const eva = new User { name: "Eva" }
+  save mia
+  save ana
+  save dan
+  save eva
+  const design = new Team { owner: mia, name: "Design" }
+  save design
+  save new TeamMember { team: design, user: ana, role: TeamRole.editor }
+  save new TeamMember { team: design, user: dan, role: TeamRole.reader }
+  const chores = new TodoList { owner: mia, team: design, name: "Chores" }
+  save chores
+
+  expect someone asks deleteList(chores.id)
+    mia: Done
+    ana: Refused
+    dan: Refused
+    eva: NotFound
+    visitor: SignedOut
+
+  expect read TodoList where { id: chores.id } == Nothing
+
+test "Who adds to a list"
+  const mia = new User { name: "Mia" }
+  const ana = new User { name: "Ana" }
+  const dan = new User { name: "Dan" }
+  const eva = new User { name: "Eva" }
+  save mia
+  save ana
+  save dan
+  save eva
+  const design = new Team { owner: mia, name: "Design" }
+  save design
+  save new TeamMember { team: design, user: ana, role: TeamRole.editor }
+  save new TeamMember { team: design, user: dan, role: TeamRole.reader }
+  const chores = new TodoList { owner: mia, team: design, name: "Chores" }
+  save chores
+
+  expect someone asks addTodo(chores.id, "Water the plants")
+    mia: Worked
+    ana: Worked
+    dan: Refused
+    eva: Refused
+    visitor: SignedOut
+
+  expect count Todo where { inside: chores.id, title: "Water the plants", finished: false } == 1
+
+test "Who sees, renames and finishes a to-do"
+  const mia = new User { name: "Mia" }
+  const ana = new User { name: "Ana" }
+  const dan = new User { name: "Dan" }
+  const eva = new User { name: "Eva" }
+  save mia
+  save ana
+  save dan
+  save eva
+  const design = new Team { owner: mia, name: "Design" }
+  save design
+  save new TeamMember { team: design, user: ana, role: TeamRole.editor }
+  save new TeamMember { team: design, user: dan, role: TeamRole.reader }
+  const chores = new TodoList { owner: mia, team: design, name: "Chores" }
+  save chores
+  const plants = new Todo { inside: chores, title: "Water the plants", finished: false }
+  save plants
+
+  expect (dan asks listTodos(chores.id)) == { rows: [{ id: plants.id, title: "Water the plants", finished: false }], next: Nothing }
+  expect (eva asks listTodos(chores.id)) == { rows: [], next: Nothing }
+  expect (dan asks renameTodo(plants.id, "Water the roses")) == Refused
+  expect (eva asks renameTodo(plants.id, "Water the roses")) == NotFound
+  expect (ana asks renameTodo(plants.id, "Water the roses")) == Done
+  expect read Todo where { id: plants.id } == plants with { title: "Water the roses" }
+  expect (dan asks finishTodo(plants.id, true)) == Refused
+  expect (eva asks finishTodo(plants.id, true)) == NotFound
+  expect (ana asks finishTodo(plants.id, true)) == Done
+  expect read Todo where { id: plants.id } == plants with { title: "Water the roses", finished: true }
+  expect (mia asks renameTodo(plants.id, "Water the plants")) == Done
+  expect read Todo where { id: plants.id } == plants with { finished: true }
+
+test "Who deletes a to-do"
+  const mia = new User { name: "Mia" }
+  const ana = new User { name: "Ana" }
+  const dan = new User { name: "Dan" }
+  const eva = new User { name: "Eva" }
+  save mia
+  save ana
+  save dan
+  save eva
+  const design = new Team { owner: mia, name: "Design" }
+  save design
+  save new TeamMember { team: design, user: ana, role: TeamRole.editor }
+  save new TeamMember { team: design, user: dan, role: TeamRole.reader }
+  const chores = new TodoList { owner: mia, team: design, name: "Chores" }
+  save chores
+  const plants = new Todo { inside: chores, title: "Water the plants", finished: false }
+  save plants
+
+  expect someone asks deleteTodo(plants.id)
+    mia: Done
+    ana: Done
+    dan: Refused
+    eva: NotFound
+    visitor: SignedOut
+
+  expect read Todo where { id: plants.id } == Nothing
+
+test "A new list belongs to whoever makes it, and is theirs alone"
+  const mia = new User { name: "Mia" }
+  save mia
+
+  const answer = mia asks createList("Chores")
+
+  expect answer == Worked
+  const made = read TodoList where { id: answer.id }
+  expect made != Nothing
+  expect made pick { owner, team, name } == { owner: mia.id, team: Nothing, name: "Chores" }
+
+test "Only the owner shares a list, and only with a team they can add to"
+  const mia = new User { name: "Mia" }
+  const ana = new User { name: "Ana" }
+  const dan = new User { name: "Dan" }
+  const eva = new User { name: "Eva" }
+  save mia
+  save ana
+  save dan
+  save eva
+  const design = new Team { owner: mia, name: "Design" }
+  save design
+  save new TeamMember { team: design, user: ana, role: TeamRole.editor }
+  save new TeamMember { team: design, user: dan, role: TeamRole.reader }
+  const chores = new TodoList { owner: mia, name: "Chores" }
+  save chores
+  const groceries = new TodoList { owner: dan, name: "Groceries" }
+  save groceries
+  const packing = new TodoList { owner: ana, name: "Packing" }
+  save packing
+
+  expect (dan asks shareList(groceries.id, design.id)) == Refused
+  expect (ana asks shareList(chores.id, design.id)) == NotFound
+  expect (ana asks shareList(packing.id, design.id)) == Done
+  expect read TodoList where { id: packing.id } == packing with { team: design.id }
+  expect (mia asks shareList(chores.id, design.id)) == Done
+  expect read TodoList where { id: chores.id } == chores with { team: design.id }
+  expect (ana asks shareList(chores.id, Nothing)) == Refused
+  expect (mia asks shareList(chores.id, Nothing)) == Done
+  expect read TodoList where { id: chores.id } == chores
+
+test "A deleted list takes its to-dos with it"
+  given asker: User, chores: TodoList
+
+  const answer = asker asks deleteList(chores.id)
+
+  if (asker.id == chores.owner)
+    expect answer == Done
+    expect list Todo where { inside: chores.id } == []
+  if (asker.id != chores.owner)
+    expect answer != Done
+    expect read TodoList where { id: chores.id } == chores
+
+test "Nobody outside a list sees its to-dos"
+  given asker: User, chores: TodoList
+
+  const answer = asker asks listTodos(chores.id)
+
+  if (asker.id != chores.owner && !(asker.id in reader(chores.team) || asker.id in editor(chores.team)))
+    expect answer == { rows: [], next: Nothing }
+
+test "Only the owner and the editors of a list add to it"
+  given asker: User, chores: TodoList, title: Todo.title
+
+  const before = list Todo
+  const answer = asker asks addTodo(chores.id, title)
+
+  if (asker.id == chores.owner || asker.id in editor(chores.team))
+    expect answer == Worked
+    expect every (old of before, old.id != answer.id)
+    const made = read Todo where { id: answer.id }
+    expect made != Nothing
+    expect made pick { inside, title, finished } == { inside: chores.id, title: title, finished: false }
+  if (asker.id != chores.owner && !(asker.id in editor(chores.team)))
+    expect answer != Worked
+    expect list Todo == before
+
+test "Only the owner and the editors of a list delete its to-dos"
+  given asker: User, item: Todo
+
+  const inside = read TodoList where { id: item.inside }
+  expect inside != Nothing
+  const answer = asker asks deleteTodo(item.id)
+
+  if (asker.id == inside.owner || asker.id in editor(inside.team))
+    expect answer == Done
+    expect read Todo where { id: item.id } == Nothing
+  if (asker.id != inside.owner && !(asker.id in editor(inside.team)))
+    expect answer != Done
+    expect read Todo where { id: item.id } == item
+
+test "Nobody outside a list changes its to-dos"
+  given asker: User, item: Todo, finished: boolean
+  const inside = read TodoList where { id: item.inside }
+  expect inside != Nothing
+  const answer = asker asks finishTodo(item.id, finished)
+
+  if (asker.id == inside.owner || asker.id in editor(inside.team))
+    expect answer == Done
+    expect read Todo where { id: item.id } == item with { finished: finished }
+  if (asker.id != inside.owner && !(asker.id in editor(inside.team)))
+    expect answer != Done
+    expect read Todo where { id: item.id } == item

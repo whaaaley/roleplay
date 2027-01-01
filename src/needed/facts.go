@@ -54,11 +54,12 @@ func (w *walk) fact(who program.Who, name string) string {
 			return ""
 		}
 		return "holds " + id
-	case who.Role != nil:
-		return who.Role.Name + " of " + w.of(name, who.Of)
 	}
 	for _, field := range who.Path {
 		name = w.of(name, field)
+	}
+	if who.Role != nil {
+		return who.Role.Name + " of " + name
 	}
 	if name == "me" {
 		return ""

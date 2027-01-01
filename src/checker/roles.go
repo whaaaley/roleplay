@@ -153,7 +153,7 @@ func (r *role) people(node *tree.Node) string {
 	return node.Word
 }
 
-// playing reads a role behind a right, such as editor(team).
+// playing reads a role behind a right, such as editor(team), or editor(inside.team) through one dot.
 func (s *scope) playing(node *tree.Node, table *program.Table) program.Who {
 	if s.waiting == nil {
 		fail(node, "a role works only in a file so far")
@@ -163,16 +163,39 @@ func (s *scope) playing(node *tree.Node, table *program.Table) program.Who {
 		fail(node.Of, "no role is called %s%s", node.Of.Word, s.elsewhere(node.Of.Word))
 	}
 	s.home(node.Of.Word)
-	if len(node.Parts) != 1 || node.Parts[0].Kind != tree.Name {
+	if len(node.Parts) != 1 {
 		fail(node, "one field of %s stands between ( and ), or id", table.Name)
 	}
 	of := node.Parts[0]
-	kind := field(of, table, of.Word)
+	path, kind := through(of, table)
 	if optional, ours := kind.(program.Optional); ours {
 		kind = optional.Of
 	}
 	if pointsTo(kind) != role.Of {
 		fail(of, "%s takes the id of a %s, and this is %s", role.Name, role.Of.Name, called(kind))
 	}
-	return program.Who{Role: role, Of: of.Word}
+	return program.Who{Role: role, Path: path}
+}
+
+// through reads what a role takes: a field, or a field of the row that one points to. Nothing lies further away, so that a right never costs more than one row on the way.
+func through(of *tree.Node, table *program.Table) ([]string, program.Type) {
+	if of.Kind == tree.Name {
+		return []string{of.Word}, field(of, table, of.Word)
+	}
+	if of.Kind != tree.Symbol || of.Word != "." || of.Parts[0].Kind != tree.Name || of.Parts[1].Kind != tree.Name {
+		fail(of, "one field of %s stands between ( and ), or id, or a field behind one dot", table.Name)
+	}
+	first, second := of.Parts[0], of.Parts[1]
+	if first.Word == "id" || second.Word == "id" {
+		fail(of, "a dot leads to a field of another row, and an id is no such field")
+	}
+	kind := field(first, table, first.Word)
+	if optional, ours := kind.(program.Optional); ours {
+		kind = optional.Of
+	}
+	to := pointsTo(kind)
+	if to == nil {
+		fail(first, "%s points to no row", first.Word)
+	}
+	return []string{first.Word, second.Word}, field(second, to, second.Word)
 }

@@ -169,10 +169,7 @@ func (s *store) is(who program.Who, one row, by asker) bool {
 	if who.Holder {
 		return by.holds[one.key]
 	}
-	if who.Role != nil {
-		return s.has(who.Role, one.field(who.Of), by)
-	}
-	if by.me == nil {
+	if who.Role == nil && by.me == nil {
 		return false
 	}
 	at := one
@@ -183,7 +180,11 @@ func (s *store) is(who program.Who, one row, by asker) bool {
 		}
 		at = s.rows[to]
 	}
-	return at.field(who.Path[len(who.Path)-1]) == by.me
+	last := at.field(who.Path[len(who.Path)-1])
+	if who.Role != nil {
+		return s.has(who.Role, last, by)
+	}
+	return last == by.me
 }
 
 // has says whether a role gives this person for what goes in. It goes on behind the first one it finds, since rows stand in no order here, and the work has to be the same each time.

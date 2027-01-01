@@ -219,6 +219,62 @@ func TestBuildRefusesToSaveAnotherRowThanOnlyNames(t *testing.T) {
 	}
 }
 
+// The glue looks for a role in the row that was read, and not yet behind a dot.
+func TestBuildRefusesARoleBehindADot(t *testing.T) {
+	team := `table Team
+  owner: User
+
+  can
+    read: owner
+
+table Member
+  team: Team
+  user: User
+
+  can
+    read: user
+
+role editor(t: Team.id) from Member where { team: t } take user
+
+table Box
+  team: Team
+
+  can
+    read: team.owner
+
+table Note
+  inside: Box
+`
+	program := strings.NewReplacer("table Note\n", team, "    read: owner\n", "    read: owner, editor(inside.team)\n", "  const note = new Note {", "  const team = new Team { owner: mia.id }\n  save team\n  const box = new Box { team: team.id }\n  save box\n  const note = new Note { inside: box.id,").Replace(tiny)
+	_, wrong := built(t, program)
+	if !strings.Contains(wrong, "asks for editor(inside.team), and the engine knows only") {
+		t.Errorf("got %q", wrong)
+	}
+}
+
+// The to-do app in the docs is part of the one that runs.
+func TestDocsShowTheToDoAppThatRuns(t *testing.T) {
+	docs, err := os.ReadFile(filepath.Join("..", "..", "docs", "todo.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	runs, err := os.ReadFile(filepath.Join("..", "..", "testdata", "todo", "todos.roleplay"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, shown, found := strings.Cut(string(docs), "```lang\n")
+	shown, _, ends := strings.Cut(shown, "\n```")
+	if !found || !ends {
+		t.Fatal("there is no example")
+	}
+	parts := regexp.MustCompile(`\n\n(\S)`).ReplaceAllString("\n\n"+shown, "\x00$1")
+	for _, part := range strings.Split(parts, "\x00")[1:] {
+		if !strings.Contains("\n\n"+string(runs)+"\n", "\n"+part+"\n\n") {
+			t.Errorf("this doesn't run like that:\n%s", part)
+		}
+	}
+}
+
 // How a role is found isn't in the file, so one that is found in another way than the glue knows has to be refused.
 func TestBuildRefusesARoleThatIsFoundInAnotherWay(t *testing.T) {
 	folder := filepath.Join("..", "..", "testdata", "engine", "bookmarks")

@@ -104,7 +104,7 @@ Behind a right stands who has it. That can be one of three things, and each look
 | What | Looks like | Means |
 | --- | --- | --- |
 | A field that holds a user | `owner`, or `team.owner` through one dot | the user written there |
-| A role | `editor(team)`, with parentheses | the users found in another table |
+| A role | `editor(team)`, with parentheses, or `editor(inside.team)` through one dot | the users found in another table for the row that this field points to |
 | A caller | `member` | a fact about who is asking, whatever the row |
 
 A comma means or, `&&` means both: `add: owner && member`.
@@ -168,6 +168,7 @@ A role is a lookup. The id of a row goes in, and people come out. `editor(t: Tea
 - `take` names a field that holds a user, `id` in the table `User`, or `holder` in a table with a secret.
 - A role reads fields and never asks for rights, and no role uses another. So looking it up always ends.
 - If what goes in is nothing, nobody comes out.
+- Under `can`, what goes in is a field of the row or its `id`, or a field one dot away: `editor(inside.team)` takes the `team` of the row that `inside` points to. There is no second dot. Getting there asks for no right, as in `team.owner`.
 
 ### Callers
 

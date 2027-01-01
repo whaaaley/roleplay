@@ -2,6 +2,7 @@ package packed
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/whaaaley/roleplay/src/program"
 )
@@ -104,22 +105,22 @@ func (t *table) asks(right program.Right) uint32 {
 
 func (t *table) fact(who program.Who, line int) fact {
 	switch {
-	case len(who.Path) == 1:
+	case who.Role == nil && len(who.Path) == 1:
 		return fact{holds, t.field(who.Path[0]), ""}
-	case len(who.Path) == 2:
+	case who.Role == nil && len(who.Path) == 2:
 		return fact{through, t.field(who.Path[0]), who.Path[1]}
-	case who.Role != nil && (who.Role.Name == "reader" || who.Role.Name == "editor") && who.Of != "id":
+	case who.Role != nil && (who.Role.Name == "reader" || who.Role.Name == "editor") && len(who.Path) == 1 && who.Path[0] != "id":
 		if !usual(who.Role) {
 			stop("the engine knows the role %s only as %s(t: Team.id) from TeamMember where { team: t, role: TeamRole.%s } take user yet", who.Role.Name, who.Role.Name, who.Role.Name)
 		}
-		return fact{role, t.field(who.Of), who.Role.Name}
+		return fact{role, t.field(who.Path[0]), who.Role.Name}
 	}
 	asks := "a secret"
 	if who.Caller != nil {
 		asks = who.Caller.Name
 	}
 	if who.Role != nil {
-		asks = who.Role.Name + "(" + who.Of + ")"
+		asks = who.Role.Name + "(" + strings.Join(who.Path, ".") + ")"
 	}
 	stop("the right in line %d asks for %s, and the engine knows only an owner, the owner of a row it points to, a reader and an editor", line, asks)
 	return fact{}

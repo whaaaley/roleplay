@@ -5611,3 +5611,475 @@ test "It holds"
 =   failed: It holds
 =     request 1 changes row of Seat 1, and no expect notices that
 = 0 passed, 1 failed
+# A role takes a field through one dot, and looks at the row behind it as it is then
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+role editor(t: Team.id) from Member where { team: t } take user
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+
+table Team
+  owner: User
+  can
+    read: owner
+    attach: owner
+
+table Member
+  team: Team
+  user: User
+  can
+    read: user
+
+table Box
+  owner: User
+  team: optional Team
+  can
+    read: owner
+    edit(team): owner
+
+table Note
+  inside: Box
+  owner: User
+  can
+    read: editor(inside.team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+procedure share(id: Box.id, team: Team.id)
+  fails: "No."
+  only: edits Box where { id }
+  const found = read Box where { id } pick { id }
+  if (found == Nothing) return NotFound
+  save found with { team: team }
+  return Done
+
+test "The team of the box decides"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const team = new Team { owner: mia.id }
+  save team
+  save new Member { team: team.id, user: ana.id }
+  const box = new Box { owner: mia.id, team: Nothing }
+  save box
+  const note = new Note { inside: box.id, owner: mia.id }
+  save note
+  const before = ana asks seen(note.id)
+  expect before == NotFound
+  const other = mia asks seen(note.id)
+  expect other == NotFound
+  const visits = visitor asks seen(note.id)
+  expect visits == SignedOut
+  const shared = mia asks share(box.id, team.id)
+  expect shared == Done
+  expect read Box where { id: box.id } == box with { team: team.id }
+  const later = ana asks seen(note.id)
+  expect later == Done
+=   passed: The team of the box decides
+= 1 passed, 0 failed
+# A dot in a role goes through a field that points to a row
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+role editor(t: Team.id) from Member where { team: t } take user
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+
+table Team
+  owner: User
+  can
+    read: owner
+    attach: owner
+
+table Member
+  team: Team
+  user: User
+  can
+    read: user
+
+table Box
+  owner: User
+  team: optional Team
+  can
+    read: owner
+    edit(team): owner
+
+table Note
+  inside: Box
+  owner: User
+  can
+    read: editor(owner.name)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+procedure share(id: Box.id, team: Team.id)
+  fails: "No."
+  only: edits Box where { id }
+  const found = read Box where { id } pick { id }
+  if (found == Nothing) return NotFound
+  save found with { team: team }
+  return Done
+
+test "The team of the box decides"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const team = new Team { owner: mia.id }
+  save team
+  save new Member { team: team.id, user: ana.id }
+  const box = new Box { owner: mia.id, team: Nothing }
+  save box
+  const note = new Note { inside: box.id, owner: mia.id }
+  save note
+  const before = ana asks seen(note.id)
+  expect before == NotFound
+  const other = mia asks seen(note.id)
+  expect other == NotFound
+  const visits = visitor asks seen(note.id)
+  expect visits == SignedOut
+  const shared = mia asks share(box.id, team.id)
+  expect shared == Done
+  expect read Box where { id: box.id } == box with { team: team.id }
+  const after = ana asks seen(note.id)
+  expect after == Done
+=   line 36
+=       read: editor(owner.name)
+=                         ^ editor takes the id of a Team, and this is a text(1 to 50)
+= 0 passed, 1 failed
+# A dot in a role has a field behind it that fits
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+role editor(t: Team.id) from Member where { team: t } take user
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+
+table Team
+  owner: User
+  can
+    read: owner
+    attach: owner
+
+table Member
+  team: Team
+  user: User
+  can
+    read: user
+
+table Box
+  owner: User
+  team: optional Team
+  can
+    read: owner
+    edit(team): owner
+
+table Note
+  inside: Box
+  owner: User
+  can
+    read: editor(inside.owner)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+procedure share(id: Box.id, team: Team.id)
+  fails: "No."
+  only: edits Box where { id }
+  const found = read Box where { id } pick { id }
+  if (found == Nothing) return NotFound
+  save found with { team: team }
+  return Done
+
+test "The team of the box decides"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const team = new Team { owner: mia.id }
+  save team
+  save new Member { team: team.id, user: ana.id }
+  const box = new Box { owner: mia.id, team: Nothing }
+  save box
+  const note = new Note { inside: box.id, owner: mia.id }
+  save note
+  const before = ana asks seen(note.id)
+  expect before == NotFound
+  const other = mia asks seen(note.id)
+  expect other == NotFound
+  const visits = visitor asks seen(note.id)
+  expect visits == SignedOut
+  const shared = mia asks share(box.id, team.id)
+  expect shared == Done
+  expect read Box where { id: box.id } == box with { team: team.id }
+  const after = ana asks seen(note.id)
+  expect after == Done
+=   line 36
+=       read: editor(inside.owner)
+=                          ^ editor takes the id of a Team, and this is the id of a User
+= 0 passed, 1 failed
+# A dot in a role stands behind a field of this table
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+role editor(t: Team.id) from Member where { team: t } take user
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+
+table Team
+  owner: User
+  can
+    read: owner
+    attach: owner
+
+table Member
+  team: Team
+  user: User
+  can
+    read: user
+
+table Box
+  owner: User
+  team: optional Team
+  can
+    read: owner
+    edit(team): owner
+
+table Note
+  inside: Box
+  owner: User
+  can
+    read: editor(box.team)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+procedure share(id: Box.id, team: Team.id)
+  fails: "No."
+  only: edits Box where { id }
+  const found = read Box where { id } pick { id }
+  if (found == Nothing) return NotFound
+  save found with { team: team }
+  return Done
+
+test "The team of the box decides"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const team = new Team { owner: mia.id }
+  save team
+  save new Member { team: team.id, user: ana.id }
+  const box = new Box { owner: mia.id, team: Nothing }
+  save box
+  const note = new Note { inside: box.id, owner: mia.id }
+  save note
+  const before = ana asks seen(note.id)
+  expect before == NotFound
+  const other = mia asks seen(note.id)
+  expect other == NotFound
+  const visits = visitor asks seen(note.id)
+  expect visits == SignedOut
+  const shared = mia asks share(box.id, team.id)
+  expect shared == Done
+  expect read Box where { id: box.id } == box with { team: team.id }
+  const after = ana asks seen(note.id)
+  expect after == Done
+=   line 36
+=       read: editor(box.team)
+=                    ^ Note has no field box
+= 0 passed, 1 failed
+# A role takes no second dot
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+role editor(t: Team.id) from Member where { team: t } take user
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+
+table Team
+  owner: User
+  can
+    read: owner
+    attach: owner
+
+table Member
+  team: Team
+  user: User
+  can
+    read: user
+
+table Box
+  owner: User
+  team: optional Team
+  can
+    read: owner
+    edit(team): owner
+
+table Note
+  inside: Box
+  owner: User
+  can
+    read: editor(inside.team.owner)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+procedure share(id: Box.id, team: Team.id)
+  fails: "No."
+  only: edits Box where { id }
+  const found = read Box where { id } pick { id }
+  if (found == Nothing) return NotFound
+  save found with { team: team }
+  return Done
+
+test "The team of the box decides"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const team = new Team { owner: mia.id }
+  save team
+  save new Member { team: team.id, user: ana.id }
+  const box = new Box { owner: mia.id, team: Nothing }
+  save box
+  const note = new Note { inside: box.id, owner: mia.id }
+  save note
+  const before = ana asks seen(note.id)
+  expect before == NotFound
+  const other = mia asks seen(note.id)
+  expect other == NotFound
+  const visits = visitor asks seen(note.id)
+  expect visits == SignedOut
+  const shared = mia asks share(box.id, team.id)
+  expect shared == Done
+  expect read Box where { id: box.id } == box with { team: team.id }
+  const after = ana asks seen(note.id)
+  expect after == Done
+=   line 36
+=       read: editor(inside.team.owner)
+=                               ^ one field of Note stands between ( and ), or id, or a field behind one dot
+= 0 passed, 1 failed
+# The id behind a dot is the field itself
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+role editor(t: Team.id) from Member where { team: t } take user
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+
+table Team
+  owner: User
+  can
+    read: owner
+    attach: owner
+
+table Member
+  team: Team
+  user: User
+  can
+    read: user
+
+table Box
+  owner: User
+  team: optional Team
+  can
+    read: owner
+    edit(team): owner
+
+table Note
+  inside: Box
+  owner: User
+  can
+    read: editor(inside.id)
+
+procedure seen(id: Note.id)
+  fails: "No."
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+  return Done
+
+procedure share(id: Box.id, team: Team.id)
+  fails: "No."
+  only: edits Box where { id }
+  const found = read Box where { id } pick { id }
+  if (found == Nothing) return NotFound
+  save found with { team: team }
+  return Done
+
+test "The team of the box decides"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const team = new Team { owner: mia.id }
+  save team
+  save new Member { team: team.id, user: ana.id }
+  const box = new Box { owner: mia.id, team: Nothing }
+  save box
+  const note = new Note { inside: box.id, owner: mia.id }
+  save note
+  const before = ana asks seen(note.id)
+  expect before == NotFound
+  const other = mia asks seen(note.id)
+  expect other == NotFound
+  const visits = visitor asks seen(note.id)
+  expect visits == SignedOut
+  const shared = mia asks share(box.id, team.id)
+  expect shared == Done
+  expect read Box where { id: box.id } == box with { team: team.id }
+  const after = ana asks seen(note.id)
+  expect after == Done
+=   line 36
+=       read: editor(inside.id)
+=                          ^ a dot leads to a field of another row, and an id is no such field
+= 0 passed, 1 failed

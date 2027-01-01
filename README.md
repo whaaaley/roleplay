@@ -106,7 +106,8 @@ build/roleplay test testdata/roles   # runs the tests of a program in three file
 - [First trial](docs/trial.md) and [second trial](docs/trial-share.md): two procedures as WebAssembly, run on D1 and proven
 - [Languages like it](docs/others.md)
 - [Screens](docs/frontend.md): why they aren't part of it for now
-- Drafts of apps: [to-do app](docs/todo.md), [chat room](docs/chat.md), [sharing bookmarks](docs/shares.md)
+- [A to-do app](docs/todo.md), which runs in memory with its tests
+- Drafts of apps: [chat room](docs/chat.md), [sharing bookmarks](docs/shares.md)
 
 ## Work on it
 
