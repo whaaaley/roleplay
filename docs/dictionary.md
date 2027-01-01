@@ -31,15 +31,12 @@ A word gets in when three real procedures need it, except for the basics under N
 | `gives` | What comes back, with its types: from a function by hand or one that calls itself, with a type behind it. In a query one line for each thing, with its name and type. |
 | `fails` | What the user reads when a plug fails. |
 | `reads` | Which tables a query looks at. |
-| `change` | How an old row becomes one of the new table, when a table is different from the last release. Gets the old row and gives the new one, or `Nothing` if the row goes. |
-| `keeps` | In a `change`: which of several rows stays when they are the same now in a `unique`. Always `newest`. |
 
 ### What a procedure promises
 
 | Word | What it means |
 | --- | --- |
 | `only` | What the procedure does to the database at most, one line for each promise. Has to be proven, or it doesn't compile. Without it, nothing is written. |
-| `loses` | On top of a `change`: every old field that might not be kept whole, and `rows` if a row can go. |
 | `atMost` | How often one person may do what this procedure writes: a number, `each`, and a stretch of time. Counted by the database with the write. |
 | `minute` | The last 60 seconds, behind `atMost`. |
 | `hour` | The last 60 minutes, behind `atMost`. |

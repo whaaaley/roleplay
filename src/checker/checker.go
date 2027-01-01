@@ -300,7 +300,7 @@ func (s *scope) step(line *tree.Node, top bool) program.Step {
 	switch line.Word {
 	case "can", "always":
 		fail(line, "%s stands only in a table", line.Word)
-	case "table", "enum", "role", "caller", "use", "from", "procedure", "function", "test", "query", "change":
+	case "table", "enum", "role", "caller", "use", "from", "procedure", "function", "test", "query":
 		fail(line, "%s stands only at the top of a file, and not inside of something", line.Word)
 	}
 	fail(line, "%s doesn't work yet", line.Word)

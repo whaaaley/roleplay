@@ -172,7 +172,6 @@ Each word has one meaning. A word that can stand in several blocks means the sam
 | `enum` | The values something can have | file | TypeScript calls it that, so it is known | built |
 | `use` | Which tool does the work of some words | file | To swap a tool, one line changes. [Backend](backend.md#which-tool-does-the-work) | built |
 | `query` | A search written by hand, which can't write | file | Searches over many tables are no part of the language. [Backend](backend.md#what-it-cant-do) | proposed |
-| `change` | How an old row becomes a new one | file | Old rows can be lost or not fit, and that is a decision for a person. [Migrations](migrations.md#what-can-be-lost) | open |
 
 ### Words with two meanings
 
@@ -180,7 +179,7 @@ Each word has one meaning. A word that can stand in several blocks means the sam
 | --- | --- | --- | --- | --- |
 | `for` | Does its block once for each item | procedure | TypeScript has it, so it is known | open |
 | `for` | Which words a tool does the work of | file | None found | open |
-| `each` | A list with one result for each item | procedure, function, test, change | It belongs to the basics of programming. [Dictionary](dictionary.md#numbers-texts-and-lists) | open |
+| `each` | A list with one result for each item | procedure, function, test | It belongs to the basics of programming. [Dictionary](dictionary.md#numbers-texts-and-lists) | open |
 | `each` | Stands between a number and a stretch of time | procedure | None found | open |
 | `from` | The file that something is taken from | file | The two words of a role do it, so none is added. [Domain](domain.md#what-can-be-taken) | open |
 | `from` | The table a role looks in | role | None found | open |
@@ -193,7 +192,7 @@ Each word has one meaning. A word that can stand in several blocks means the sam
 | --- | --- | --- | --- | --- |
 | `given` | Any row or value of a type, so a test is about every case | test | A proof can start from the same lines, so nothing is written twice. [Proof](proof.md#tests-about-every-case-proven) | open |
 | `given` | Sets what no row can say, such as the time | test | The rest of a test is rows, and these things are none. [Tests](tests.md#time-and-tools) | open |
-| `to` | Stands between the smallest and the largest | table, procedure, function, test, query, change | None found | open |
+| `to` | Stands between the smallest and the largest | table, procedure, function, test, query | None found | open |
 | `to` | The value a right allows for a field | table | Without a value, a right to lower a role would be one to raise it. [Backend](backend.md#which-value) | open |
 
 ### In a table
@@ -203,16 +202,16 @@ Each word has one meaning. A word that can stand in several blocks means the sam
 | `can` | Each right, and who has it | table | Rights have one place. [Backend](backend.md#who-may-do-what) | built |
 | `always` | What is true for each row | table | It holds for each row, whatever wrote it. [Tests](tests.md#assertions) | built |
 | `partOf` | Points to a row and is removed with it | table | It changes rows without a right, so it stands where a person sees it. [Backend](backend.md#rows-that-point-to-rows) Its name is still being decided | open |
-| `optional` | The value, or nothing | table, procedure, function, test, query, change | A bookmark outlives its team. [Backend](backend.md#rows-that-point-to-rows) | built |
+| `optional` | The value, or nothing | table, procedure, function, test, query | A bookmark outlives its team. [Backend](backend.md#rows-that-point-to-rows) | built |
 | `private` | It gets into no log and no message, and goes out only where a return names it | table | What is private is decided once, and sticks to all that is made of it. [Functions](functions.md#private-values-and-secrets) | built |
 
 ### Steps
 
 | Word | Meaning | Stands in | Reason | State |
 | --- | --- | --- | --- | --- |
-| `const` | Gives a value a name | procedure, function, test, change | TypeScript has it, so it is known | built |
-| `if` | Does its block when the condition holds | procedure, function, test, change | TypeScript has it, so it is known | built |
-| `return` | Ends with this result | procedure, function, change | TypeScript has it, so it is known | built |
+| `const` | Gives a value a name | procedure, function, test | TypeScript has it, so it is known | built |
+| `if` | Does its block when the condition holds | procedure, function, test | TypeScript has it, so it is known | built |
+| `return` | Ends with this result | procedure, function | TypeScript has it, so it is known | built |
 | `save` | Stores a row | procedure, test | The plan of a write has to say each row. [Backend](backend.md#writes) | built |
 | `saveOnce` | Stores a new row, unless one with the same unique fields is there | procedure | The same row can be asked for twice without an error. [Dictionary](dictionary.md#writing-and-the-rights-to) | built |
 | `remove` | Deletes a row and its parts, as a step, a right or a promise | procedure, test | The right to the row is enough for its parts. [Backend](backend.md#rows-that-point-to-rows) | built |
@@ -236,18 +235,18 @@ Each word has one meaning. A word that can stand in several blocks means the sam
 | `count` | How many rows fit | procedure, test | A list has a limit, so its length isn't all there are. [Functions](functions.md#lists) | built |
 | `stream` | A list that stays open and up to date | procedure | On some screens something new arrives all the time. [Backend](backend.md#streams) | proposed |
 | `new` | A row that isn't stored yet | procedure, test | It is known before the write, so it can be returned after it. [Backend](backend.md#the-shape-of-a-procedure) | built |
-| `with` | A copy with other values in some fields | procedure, function, test, change | The row it came from stays as it was. [Backend](backend.md#copies-and-rows) | built |
-| `pick` | These fields and no others | procedure, function, test, change | What goes out is seen at the place where it goes out | built |
-| `where` | Which rows or items | role, procedure, function, test, change | It reads well without colors, and Prisma has it | built |
-| `limit` | At most this many | procedure, function, test, change | Every list has a most, so a loop over it ends. [Backend](backend.md#it-always-ends) | built |
+| `with` | A copy with other values in some fields | procedure, function, test | The row it came from stays as it was. [Backend](backend.md#copies-and-rows) | built |
+| `pick` | These fields and no others | procedure, function, test | What goes out is seen at the place where it goes out | built |
+| `where` | Which rows or items | role, procedure, function, test | It reads well without colors, and Prisma has it | built |
+| `limit` | At most this many | procedure, function, test | Every list has a most, so a loop over it ends. [Backend](backend.md#it-always-ends) | built |
 
 #### Order, lists and files
 
 | Word | Meaning | Stands in | Reason | State |
 | --- | --- | --- | --- | --- |
-| `newest` | The latest first | procedure, test, change | None found | open |
-| `of` | Stands between an item and its list | procedure, function, test, change | TypeScript has it, so it is known | built |
-| `in` | True for one of a list | procedure, function, test, change | It is one word, and no symbol for it is common | built |
+| `newest` | The latest first | procedure, test | None found | open |
+| `of` | Stands between an item and its list | procedure, function, test | TypeScript has it, so it is known | built |
+| `in` | True for one of a list | procedure, function, test | It is one word, and no symbol for it is common | built |
 | `address` | Where a stored file can be fetched for a short time | procedure | It is made before the write, so nothing after it can fail. [Backend](backend.md#the-shape-of-a-procedure) | proposed |
 | `copyFiles` | Copies files and gives the copies | procedure | A file belongs to one row, so a second row needs a copy. [Backend](backend.md#files) | proposed |
 
@@ -267,15 +266,15 @@ Each word has one meaning. A word that can stand in several blocks means the sam
 
 | Word | Meaning | Stands in | Reason | State |
 | --- | --- | --- | --- | --- |
-| `=` | Gives a name its value | procedure, function, test, change | It never compares, so the two can't be mixed up. [Backend](backend.md#names-and-symbols) | built |
-| `==` | The same | table, role, procedure, function, test, change | It reads well without colors | built |
-| `!=` | Not the same | table, role, procedure, function, test, change | It reads well without colors, and needs no space as `is not` does | built |
-| `<`, `<=`, `>`, `>=` | Smaller or larger, or the same | table, procedure, function, test, change | They read well without colors | built |
-| `&&` | Both | table, role, procedure, function, test, change | It reads well without colors | built |
-| `\|\|` | One or both | table, procedure, function, test, change | It reads well without colors | built |
-| `+` | Puts two of a kind together: numbers, texts or lists | procedure, function, test, change | It belongs to the basics of programming. [Dictionary](dictionary.md#numbers-texts-and-lists) | built |
-| `*`, `/`, `%` | Times, divided by, and what is left over | procedure, function, test, change | It belongs to the basics of programming. [Dictionary](dictionary.md#numbers-texts-and-lists) | built |
-| `-` | Takes one number from another, or puts it below zero | table, procedure, function, test, change, query | It belongs to the basics of programming. [Dictionary](dictionary.md#numbers-texts-and-lists) | built |
+| `=` | Gives a name its value | procedure, function, test | It never compares, so the two can't be mixed up. [Backend](backend.md#names-and-symbols) | built |
+| `==` | The same | table, role, procedure, function, test | It reads well without colors | built |
+| `!=` | Not the same | table, role, procedure, function, test | It reads well without colors, and needs no space as `is not` does | built |
+| `<`, `<=`, `>`, `>=` | Smaller or larger, or the same | table, procedure, function, test | They read well without colors | built |
+| `&&` | Both | table, role, procedure, function, test | It reads well without colors | built |
+| `\|\|` | One or both | table, procedure, function, test | It reads well without colors | built |
+| `+` | Puts two of a kind together: numbers, texts or lists | procedure, function, test | It belongs to the basics of programming. [Dictionary](dictionary.md#numbers-texts-and-lists) | built |
+| `*`, `/`, `%` | Times, divided by, and what is left over | procedure, function, test | It belongs to the basics of programming. [Dictionary](dictionary.md#numbers-texts-and-lists) | built |
+| `-` | Takes one number from another, or puts it below zero | table, procedure, function, test, query | It belongs to the basics of programming. [Dictionary](dictionary.md#numbers-texts-and-lists) | built |
 
 ## The names
 
@@ -291,8 +290,6 @@ These are no words to the reader, only names that the checker knows. So none of 
 | `atMost` | How many requests of one person to this procedure may be stored in a stretch of time | Their numbers are stored with the writes anyway, as [said above](#requests-and-what-screens-hear). [Backend](backend.md#what-counts) | built |
 | `minute`, `hour`, `day` | The stretch of time behind `atMost` | None found | open |
 | `reads` | The tables a query looks at | The language can't look inside, and screens have to hear of a change. [Backend](backend.md#screens-hear-of-changes) | proposed |
-| `loses` | Each old field that might not be kept whole | Whoever reads a change looks there first. [Migrations](migrations.md#what-can-be-lost) | open |
-| `keeps` | Which of two rows stays when they become the same | None found | open |
 | `attach` | The right to point to a row | Whoever can point a share at a bookmark can give it away. [Backend](backend.md#the-rights) | built |
 | `unique` | No two rows have the same in these fields | It is the one rule about several rows that two requests at once can't break. [Tests](tests.md#what-always-can-say) | built |
 
@@ -351,9 +348,9 @@ Each block has its own words. A word that isn't named here can stand in it.
 
 | Block | Words | Reason | State |
 | --- | --- | --- | --- |
-| table, role, procedure, function, test, query, change | `table`, `procedure`, `function`, `role`, `caller`, `enum`, `query` | Each has one name for the whole program, so it belongs to no block. [Domain](domain.md#names-that-are-free) | built |
-| table, role, procedure, function, test, query, change | `use`, `test`, `change` | None found | open |
-| table, procedure, function, test, query, change | `from`, `take` | The top of a file shows what it names from others. [Domain](domain.md#what-comes-along-and-other-names) | built |
+| table, role, procedure, function, test, query | `table`, `procedure`, `function`, `role`, `caller`, `enum`, `query` | Each has one name for the whole program, so it belongs to no block. [Domain](domain.md#names-that-are-free) | built |
+| table, role, procedure, function, test, query | `use`, `test` | None found | open |
+| table, procedure, function, test, query | `from`, `take` | The top of a file shows what it names from others. [Domain](domain.md#what-comes-along-and-other-names) | built |
 
 ### File
 
@@ -419,4 +416,3 @@ Each block has its own words. A word that isn't named here can stand in it.
 | Block | Words | Reason | State |
 | --- | --- | --- | --- |
 | query | `can`, `always`, `partOf`, `private`, `const`, `if`, `return`, `for`, `save`, `saveOnce`, `remove`, `together`, `expect`, `given`, `notify`, `about`, `log`, `=`, `read`, `list`, `count`, `stream`, `new`, `with`, `pick`, `where`, `limit`, `newest`, `of`, `in`, `each`, `address`, `copyFiles`, `add`, `edit`, `Refused`, `AlreadyDone`, `asks`, `sends`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `\|\|`, `+`, `*`, `/`, `%` | The search itself is written in the tool, so a query has no steps. [Backend](backend.md#promises-and-steps) | proposed |
-| change | `can`, `always`, `partOf`, `private`, `for`, `save`, `saveOnce`, `remove`, `together`, `expect`, `given`, `notify`, `about`, `log`, `read`, `list`, `count`, `stream`, `new`, `address`, `copyFiles`, `gives`, `add`, `edit`, `Refused`, `AlreadyDone`, `asks`, `sends` | It is like a function: an old row goes in and a new one comes out. [Migrations](migrations.md#how-it-is-written) | proposed |

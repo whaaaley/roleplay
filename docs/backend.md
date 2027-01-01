@@ -48,7 +48,7 @@ procedure updateNote(id: Note.id, newTitle: Note.title, newBody: Note.body)
 
 ### Blocks
 
-- Blocks go by indentation, as in Python. No brace opens or closes one. A line that opens a block is followed by at least one line two spaces further in than its own beginning. These are the only ones that do: `table`, `can`, `always`, `procedure`, `change`, a `function` with a body, `query`, `only:` when several lines follow it, an `if` without its `return` on the same line, `for`, `together`, `test` and, in a test, `expect someone asks …`. After any other line the next one can't be further in. A line further out ends each block that began further in, and has to stand exactly where one of the open blocks stands.
+- Blocks go by indentation, as in Python. No brace opens or closes one. A line that opens a block is followed by at least one line two spaces further in than its own beginning. These are the only ones that do: `table`, `can`, `always`, `procedure`, a `function` with a body, `query`, `only:` when several lines follow it, an `if` without its `return` on the same line, `for`, `together`, `test` and, in a test, `expect someone asks …`. After any other line the next one can't be further in. A line further out ends each block that began further in, and has to stand exactly where one of the open blocks stands.
 
 - A line that ends inside open braces, parentheses or square brackets goes on in the next one, and both count as one line. How the parts after the first are indented means nothing. Empty lines and lines with only a comment mean nothing either. A tab doesn't compile.
 

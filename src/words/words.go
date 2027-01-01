@@ -43,7 +43,7 @@ func Table() []tree.Row {
 		{Word: "newest", Stand: tree.Behind},
 	}
 	for _, group := range [][]tree.Row{
-		rows(tree.Row{Takes: take(tree.AName), Under: tree.Something}, "table", "query", "procedure", "change"),
+		rows(tree.Row{Takes: take(tree.AName), Under: tree.Something}, "table", "query", "procedure"),
 		rows(tree.Row{Takes: take(tree.AName)}, "enum", "caller"),
 		rows(tree.Row{Under: tree.Something}, "can", "always", "together"),
 		rows(tree.Row{Takes: take(tree.AValue)}, "const", "save", "saveOnce", "return", "log"),

@@ -19,7 +19,7 @@ import (
 var unsettled = []string{"each", "for", "from", "given", "take", "to"}
 
 // blocks are what a word can stand in, each named after the word it begins with.
-var blocks = []string{"file", "table", "role", "procedure", "function", "test", "query", "change"}
+var blocks = []string{"file", "table", "role", "procedure", "function", "test", "query"}
 
 // ruled is one line of a table in docs/spec.md.
 type ruled struct {
@@ -324,7 +324,7 @@ func TestSpecHoldsForEachProgram(t *testing.T) {
 			if says && built[word] && pieces[word] != "" && around[block] != "" && refusal(block, pieces[word]) == nil {
 				met[block+" "+word] = true
 			}
-			if says && built[word] && !met[block+" "+word] && block != "query" && block != "change" {
+			if says && built[word] && !met[block+" "+word] && block != "query" {
 				t.Errorf("docs/spec.md lets %s stand in a %s, and no program shows it", word, block)
 			}
 		}
@@ -398,7 +398,7 @@ var pieces = map[string]string{
 	"*": "const x = 1 * 2", "/": "const x = 1 / 2", "%": "const x = 1 % 2", "+": "const x = 1 + 2", "-": "const x = 2 - 1", "to": "more: number(1 to 2)", "asks": "const x = mia asks look(id)\nexpect x == Done",
 	"each": "const x = each (item of [1, 2], item + 1)", "==": "const x = 1 == 2", "!=": "const x = 1 != 2", "<": "const x = 1 < 2", "<=": "const x = 1 <= 2", ">": "const x = 1 > 2", ">=": "const x = 1 >= 2",
 	"&&": "const x = 1 == 2 && 2 == 1", "||": "const x = 1 == 2 || 2 == 1", "of": "const x = sum (item of [1, 2], item)", "=": "const x = 1",
-	"query": "query found()\n  gives size: number(0 to 9)", "change": "change Note(old: Note)\n  return Nothing", "notify": "notify me about { title: \"a\" }", "about": "notify me about { title: \"a\" }",
+	"query": "query found()\n  gives size: number(0 to 9)", "notify": "notify me about { title: \"a\" }", "about": "notify me about { title: \"a\" }",
 	"log": "log \"a\"", "stream": "return stream Note limit 1 pick { title }", "address": "const x = address \"a\"", "copyFiles": "const x = copyFiles \"a\"", "sends": "expect sends mia { title: \"a\" }",
 }
 

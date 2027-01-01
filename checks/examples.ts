@@ -1,6 +1,6 @@
 // Holds every example in docs/ to the word lists there: each word is in one, or is a name that the example or its file makes.
 import { bare, looks, REQUEST, tests, typed, untyped, walk, works } from './asks.ts'
-import { BODY, change, layout, names, nothing, procedure, rights } from './forms.ts'
+import { BODY, layout, names, nothing, procedure, rights } from './forms.ts'
 import { firsts, groups, lines, logical, oneSpace, parts, pieces, plain, quote, words } from './text.ts'
 
 export type Report = Readonly<{ wrong: string[]; used: Map<string, number>; examples: number }>
@@ -137,13 +137,13 @@ const ofKinds = (code: string, known: Known): string[] => {
   const either = (names: Iterable<string>) => [...names].map(small).join('|')
   const smallType = new RegExp(String.raw`: *(?:(?:optional|private) +)?(?:${either([...known.tables, ...known.enums])})(?![\w(:])`)
   const smallEnum = new RegExp(String.raw`(?<![.\w])(?:${either(known.enums)})\.\w`)
-  const wrong = groups(plain(code), /^(table|enum|change|role|caller|procedure|function|query) (\w+)/gm)
-    .filter(([kind, name]) => isCapital(name) !== ['table', 'enum', 'change'].includes(kind))
+  const wrong = groups(plain(code), /^(table|enum|role|caller|procedure|function|query) (\w+)/gm)
+    .filter(([kind, name]) => isCapital(name) !== ['table', 'enum'].includes(kind))
     .map(([kind, name]) => `${kind} ${name} begins with the wrong kind of letter`)
   for (const part of parts(logical(code))) {
     const isTable = part.startsWith('table')
     for (const line of lines(part)) {
-      const hasTypes = /^(?:(?:procedure|function|role|change)\b| +given \w+:)/.test(line) || isTable && /^  \w+:/.test(line)
+      const hasTypes = /^(?:(?:procedure|function|role)\b| +given \w+:)/.test(line) || isTable && /^  \w+:/.test(line)
       const isSmall = TABLE.test(line) || hasTypes && smallType.test(line) || smallEnum.test(line) || part.startsWith('role') && /\bfrom +[a-z]/.test(line)
       if (isSmall) wrong.push(`a table or enum begins with a small letter in ${quote(line.trim())}`)
       if (isTable) wrong.push(...ofTable(part, line, taken, known))
@@ -154,7 +154,7 @@ const ofKinds = (code: string, known: Known): string[] => {
     const given = firsts(body, /^  gives (\w+):/gm)
     if (given.length !== new Set(given).size) wrong.push(`the query ${name} gives the same name twice`)
   }
-  return [...wrong, ...groups(logical(code), new RegExp(String.raw`^change (\w+)\(([^)]*)\)[^\n]*\n${BODY}`, 'gm')).flatMap(([name, takes, body]) => change(name, takes, body))]
+  return wrong
 }
 
 // Checks the pages by their names, such as backend.md.

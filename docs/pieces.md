@@ -168,7 +168,9 @@ There will be two repositories: this one, with the language, the engine and the 
 
 - **Needs:** piece 15. It has to be there before an app with real people changes its tables.
 
-- **Shown by:** a table with rows gets a new field, a shorter limit and a new name, as [migrations.md](migrations.md) says. No row is lost without the program having said so. Each step of a release is broken off once and done again, two releases start at once, and the rows are right each time.
+- **Shown by:** a table with rows gets a new field, a shorter limit and a new name, as [migrations.md](migrations.md) says.
+
+  No value is lost without a person having said yes, and a row that doesn't fit stops it. Each step of a release is broken off once and done again, two releases start at once, and the rows are right each time.
 
   Nobody can write while the app is closed, and the version before gets no answer from the new tables. One goes back to the moment before, and a click from then isn't done twice. What migrations.md says has to be tried first comes before all that.
 

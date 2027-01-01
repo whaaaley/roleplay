@@ -1,7 +1,7 @@
 // The rules on how a line or a block is written. Each function says what is wrong with what it gets.
 import { firsts, groups, indent, lines, oneSpace, pieces, quote, whole, words } from './text.ts'
 
-const OPENS = /^(only:$|table|change|can|always|procedure|function|query|if|for|together|test|expect someone|screen|offers)(?:\b|$)/
+const OPENS = /^(only:$|table|can|always|procedure|function|query|if|for|together|test|expect someone|screen|offers)(?:\b|$)/
 
 // Blocks: two spaces further in, only after a line that opens one, and brackets that close in order.
 export const layout = (code: string): string[] => {
@@ -132,32 +132,14 @@ export const procedure = (name: string, body: string): string[] => {
   return wrong
 }
 
-// A change of a table: what it loses and keeps stands on top, and it gives a row.
-export const change = (name: string, takes: string, body: string): string[] => {
-  const wrong: string[] = []
-  const all = lines(body)
-  const found = all.findIndex((line) => !/^  \w+:/.test(line))
-  const labels = all.flatMap((line) => /^  (\w+):/.exec(line)?.[1] ?? [])
-  const lost = /^  loses:(.*)$/m.exec(body)
-  if (labels.length !== (found < 0 ? all.length : found)) wrong.push('has a line with a colon below its first step')
-  if (labels.includes('keeps') && !/^  keeps: newest$/m.test(body)) wrong.push('keeps something else than the newest')
-  if (labels.join() !== ['loses', 'keeps'].filter((word) => labels.includes(word)).join()) wrong.push('has other lines on top than loses and keeps, or not in this order')
-  if (!whole(takes, String.raw`\w+: \w+`)) wrong.push('takes one old row with its table')
-  if (!/\breturn\b/.test(body)) wrong.push('gives no row')
-  const canLose = labels.includes('keeps') || /\breturn *\(*Nothing\b/.test(body)
-  if (canLose && !lost?.[1].split(',').some((word) => word.trim() === 'rows')) wrong.push("can lose rows, and loses doesn't say so")
-  return wrong.map((error) => `the change of ${name} ${error}`)
-}
-
 // What an example makes: headers, parameters, fields, constants, items of a list and relations.
 export const names = (code: string): string[] => {
   const made = ['id', 'madeAt']
-  for (const [head, takes] of groups(code, /\b(?:table|procedure|function|query|screen|part|role|caller|enum|change) (\w+)(?:\(([^)]*)\))?/g)) {
+  for (const [head, takes] of groups(code, /\b(?:table|procedure|function|query|screen|part|role|caller|enum) (\w+)(?:\(([^)]*)\))?/g)) {
     made.push(head, ...takes.split(',').flatMap((part) => /^\s*(\w+)/.exec(part)?.[1] ?? []))
   }
   for (const body of firsts(code, new RegExp(String.raw`^table \w+\n${BODY}`, 'gm'))) made.push(...firsts(body, /^  (\w+):/gm), ...firsts(body, /\bgroup (\w+)/g))
   for (const body of firsts(code, /\b(?:caller|enum) \w+\s*\{([^}]*)\}/g)) made.push(...words(body))
-  for (const line of firsts(code, /^  loses:([^\n]*)/gm)) made.push(...words(line))
   for (const pattern of [/^  gives (\w+):/gm, /\buse (\w+)/g, /^from (\w+) take /gm, /[{,]\s*(\w+):/g, /\bconst (\w+)/g, /\((\w+) of/g]) made.push(...firsts(code, pattern))
   return made
 }

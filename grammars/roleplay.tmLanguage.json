@@ -34,7 +34,7 @@
     "heading": {
       "patterns": [
         {
-          "match": "^(table|enum|change)\\s+([A-Za-z]\\w*)",
+          "match": "^(table|enum)\\s+([A-Za-z]\\w*)",
           "captures": {
             "1": { "name": "storage.type.rp" },
             "2": { "name": "entity.name.type.rp" }
@@ -53,7 +53,7 @@
     "label": {
       "patterns": [
         {
-          "match": "^\\s+(fails|only|who|atMost|reads|loses|keeps)(:)",
+          "match": "^\\s+(fails|only|who|atMost|reads)(:)",
           "captures": {
             "1": { "name": "keyword.other.rp" },
             "2": { "name": "punctuation.separator.rp" }
@@ -90,7 +90,7 @@
     "word": {
       "patterns": [
         { "name": "keyword.control.rp", "match": "\\b(if|for|return|expect|given|together|always|can|gives|from|take|use|of)\\b" },
-        { "name": "storage.type.rp", "match": "\\b(const|test|table|enum|caller|role|function|procedure|query|change)\\b" },
+        { "name": "storage.type.rp", "match": "\\b(const|test|table|enum|caller|role|function|procedure|query)\\b" },
         { "name": "keyword.other.rp", "match": "\\b(read|list|stream|count|new|save|saveOnce|remove|where|with|pick|limit|newest|add|edit|sends|notify|about|log|copyFiles|asks|print)\\b" },
         { "name": "keyword.operator.word.rp", "match": "\\b(in|to|each)\\b" }
       ]

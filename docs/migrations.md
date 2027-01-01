@@ -1,128 +1,86 @@
 # Changing the tables of a running app
 
-A design, with no code yet. An app is in use, its tables hold rows, and the next version wants other tables. This page says what happens to the old rows.
+A design. Only what stands under [what was tried](#what-was-tried) has been run. An app is in use, its tables hold rows, and the next version wants other tables. This page says what happens to the old rows.
 
-**The rule:** what is safe happens by itself. Where something could be lost or not fit, the program doesn't compile until it says what to do. All that could be lost stands in one line.
+**The rule:** a program says only how its tables look now. [Drizzle Kit](https://orm.drizzle.team/docs/drizzle-kit-generate) finds out what is different and writes the SQL for it. One check is ours: a release stops when a row that is stored doesn't fit the new tables.
 
-## How it is written
+## What the program says
 
-The compiler knows the tables of the last release and compares them with those in the program. Say `title` was `text(1 to 256)` and is `text(1 to 100)` now, `url` is called `link` now, and `subtitle` is gone. Then this stands in the same file as the table:
-
-```lang
-change Bookmark(old: Bookmark)
-  loses: title, subtitle
-
-  return old with { title: start(old.title, 100), link: old.url }
-```
-
-A `change` is like a function. It gets a row as it was and gives the row as it will be. `with` names what is different, and all else stays. Without it, or with one of these things missing, the program doesn't compile, and the message says which.
-
-A row that can't be kept becomes `Nothing`:
+The table as it should be, and nothing about how it was:
 
 ```lang
-change Bookmark(old: Bookmark)
-  loses: title, subtitle, rows
+table Bookmark
+  owner: User
+  title: text(1 to 100)
+  link: text(1 to 2048)
 
-  if (old.url == "") return Nothing
-  return old with { title: start(old.title, 100), link: old.url }
+  can
+    read: owner
 ```
+
+So the language has no word for a migration. What a release says when a row doesn't fit:
+
+```
+Bookmark: title is longer than 100 in 1 of 2 rows, the first is 2
+Nothing was changed.
+```
+
+### When rows don't fit
+
+**A value is never changed by a release.** To cut long titles, a procedure does it first, with its rights and its tests like any other. The shorter limit comes with the release after it. That makes two releases out of one, and in between both versions of the title are allowed.
+
+It is the same for a field that may not be empty any more: first a release that fills it, then one that asks for it.
 
 ### What can be lost
 
-**`loses:` names every old field that might not be kept whole, and `rows` if a row can go.** The title stands there because `start` can cut it. A field is kept whole in two cases only: it stays as it is, or it goes over as it is, like `link: old.url`. Anything else that is done to it counts as a loss, also where it may be harmless.
+Only what stood in a field or a table that is gone. The release counts the rows that still have a value there and asks a person, who says yes or stops it. The answer stands in the log of the release.
 
-What a change does to other tables stands there too, with the name of the table in front: `Share.rows` when the shares of a bookmark go with it, and `Bookmark.team` when that field becomes `Nothing` because its team goes.
-
-If something is missing in this line, it doesn't compile. So a person who reads a change looks there first.
-
-### New names
-
-- **A field:** `link: old.url`, when `url` is no longer in the table and goes over whole to one field and no other. If it goes to two, both get the value, and neither is a new name.
-- **A table:** `change Bookmark(old: Saved)`. The type behind `old` is always a table of the last release.
-- **Each old table has one `change` at most,** and each new one too. Two that name the same one don't compile, also in different files.
-- **A table or field that is gone without a word** doesn't compile. So a new name is never taken for a removal.
-
-A table that goes for good is `change Share(old: Share)` with `loses: rows` and `return Nothing`.
-
-### What it can work with
-
-The old row, a field of a row it points to, such as `old.owner.name`, `now`, `if`, the symbols, and the functions for texts and numbers that SQL can do too. A function that calls itself can't be used, and neither can one written by hand.
-
-**All of it is read as it was before the release,** in every table, whatever else changes. So it makes no difference which table comes first. `now` is one moment for the whole release.
-
-**Nobody is asked for a right,** since no person makes this request. So a person has to read it, like an `only` line.
-
-This takes three new words, `change`, `loses` and `keeps`, and no new construct. All are suggestions, but for the name `loses`, which is decided.
+**A new name** looks like one field that is gone and one that is new. Drizzle Kit asks a person which of the two it is. Without anybody there to answer, it prints an error and ends as if all went well. So our glue looks whether a file came out.
 
 ## What happens to old rows
 
-| What is different | What happens by itself | What the program has to say |
-| --- | --- | --- |
-| A new table | it is there, and empty | |
-| A new field with `optional` | it is `Nothing` in each old row | |
-| A new field without `optional` | | a value for it |
-| A new field that is worked out in the table | nothing, it isn't stored | |
-| Wider limits, or `optional` added | all rows fit already | |
-| Narrower limits, or `optional` taken away | | a value that fits, or `Nothing` for the row |
+| What is different | What the release does |
+| --- | --- |
+| A new table, or a new field with `optional` | adds it, and it is `Nothing` in each old row |
+| A new field without `optional` | stops when there are rows, since none has a value |
+| A new field that is worked out in the table | nothing, it isn't stored |
+| Wider limits, or `optional` added | nothing, all rows fit already |
+| Narrower limits, or `optional` taken away | looks at each row, and stops when one doesn't fit |
+| Another name for a field or a table | asks, and renames it |
+| A field or a table that is gone | says how many rows have a value there, and asks |
 
 ### Types, rules and names
 
-| What is different | What happens by itself | What the program has to say |
-| --- | --- | --- |
-| Another type, or pointing to another table | | a value of that type |
-| One more value in an `enum` | all rows fit already | |
-| A value less in an `enum` | | a value in its place. Here the old one can still be named |
-| A new `unique`, or one whose fields get other values | | `keeps: newest`, see below |
-| A `unique` taken away | nothing | |
-| A new rule under `always` | | a row that keeps it. The compiler proves that for every old row |
-| A field that points to a row, now with `partOf` | nothing now. From then on the row goes with the other one | |
-| `optional` turned into `partOf` | | what happens to rows where it is `Nothing` |
-| Another name for a field or a table | | the old name, as above |
-| A field or a table that is gone | | `loses:` |
-| Other rights under `can` | nothing, they aren't stored | |
+| What is different | What the release does |
+| --- | --- |
+| Another type, or pointing to another table | the old field goes and a new one comes, as above |
+| One more value in an `enum` | nothing |
+| A value less in an `enum`, or a new rule under `always` | looks at each row, and stops when one doesn't fit |
+| A new `unique` | stops when two rows are the same there |
+| A `unique` taken away | takes it away |
+| `partOf` in place of a plain pointer | nothing now. From then on the row goes with the other one |
+| `optional` turned into `partOf` | stops when a row has `Nothing` there |
+| Other rights under `can` | nothing, they aren't stored |
 
-### Two rows that become the same
-
-**Two rows that become the same.** With a new `unique(owner, link)` there may be two rows with the same owner and link. The same can happen to a `unique` that was there before, when titles are cut. A single row can't know that. So one more line says which one stays:
-
-```lang
-change Bookmark(old: Bookmark)
-  loses: rows
-  keeps: newest
-
-  return old
-```
-
-The newest is the one that `newest` gives first in a list. If a table has several such `unique`, they are done from top to bottom, each with the rows that are left. If the compiler can prove that no two rows become the same, the line isn't needed.
-
-### Rows that go
-
-**A row that goes takes others along,** as with `remove`: its parts go, and an `optional` field that points to it becomes `Nothing`. If something else points to it, the release fails, and nothing happens. The rules for that are those of the new tables.
-
-**It goes in this order:** each `change`, then `keeps`, then what goes along. At the end the database looks at all that is left once more: limits, `always`, `unique`, and that whatever points to a row finds one. If one row doesn't fit, all of it is undone.
-
-**Files** that no row names any more, because the row or the field is gone, are deleted a day later, as [always](backend.md#files).
-
-**Not possible at first:** filling a new table from old rows, such as when tags move from a text into a table of their own. Somebody could change the old text while it is being copied, so it needs more than two releases in a row. It isn't designed yet, and the old field has to stay until it is.
+**Files** that no row names any more, because the field is gone, are deleted a day later, as [always](backend.md#files).
 
 ## Where it stands, and how long
 
-The compiler writes a folder for each release that changes tables:
+Drizzle Kit writes a folder for each release that changes tables:
 
 ```
 migrations/20270114093000_shorter_titles/
   migration.sql    what the database does, for a person to read
   snapshot.json    Drizzle's own note of the tables
-  tables           the tables as they are after it, in roleplay
 ```
 
 Three different things can be true of such a folder:
 
-- **Written:** it stands in the project. Until it is released the compiler can write it anew.
-- **Released:** it is part of a release. It never changes again. Now the `change` in the program does nothing any more, and the compiler asks to take it out.
+- **Written:** it stands in the project. Until it is released it can be written anew.
+- **Released:** it is part of a release. It never changes again.
 - **Run:** one database has gone through it. Each database keeps its own list.
 
-The compiler goes by the last released folder, and a database by its list. So a second app that is three releases behind goes through the three folders one after the other, and needs no `change` for that. A new database starts with the first.
+Drizzle Kit goes by the last released folder, and a database by its list. So a second app that is three releases behind goes through the three folders one after the other. A new database starts with the first.
 
 ## While a release runs
 
@@ -190,19 +148,19 @@ For all other changes there is a way without a gap too, with several releases in
 
 This is a release that changes tables. One that doesn't [comes below](#a-release-without-other-tables).
 
-1. **The compiler writes the folder.** It stands in the commit, and a person reads it.
+1. **Drizzle Kit writes the folder,** and our glue adds its lines. It stands in the commit, and a person reads it.
 
-2. **It is tried on made-up rows,** in the checks on GitHub. A database gets all folders up to the last release and rows at each limit: the shortest and the longest text, `Nothing`, doubles, and rows that point to each other. Then the new one runs. The runner does the same `change` in memory, and all tables together have to be the same: rows, fields, what points where, and how many went.
+2. **It is tried on made-up rows,** in the checks on GitHub. A database gets all folders up to the last release and rows at each limit: the shortest and the longest text, `Nothing`, doubles, and rows that point to each other. Then the new one runs. Every row has to be there afterwards, with each value that isn't in a field that went, and point where it pointed before.
 
 3. **The new version is uploaded,** without getting any request yet. If that doesn't work, nothing has happened.
 
 4. **The release puts its name into the row,** with this exact version. That works only if no other release is there. From here on until step 11 there is always a name in the row, so no second one can begin.
 
-5. **The real database is asked how many,** while the app still runs: how many rows would go, in which table, and how many values would be different. Only numbers come back, so no private row leaves the database.
+5. **The real database is asked how many,** while the app still runs: how many rows don't fit, in which table, and how many values would go. If a row doesn't fit, the release stops here. Only numbers come back, so no private row leaves the database.
 
 6. **The app is closed:** no version may answer. The moment that counts as `now` is written down.
 
-7. **It is asked again.** If more would be lost than in step 5, the app is opened again as it was, and the release stops.
+7. **It is asked again.** If a row doesn't fit now, or more would be lost than in step 5, the app is opened again as it was, and the release stops.
 
 ### From the place to the new version
 
@@ -275,7 +233,7 @@ Each file looks for the history before it, so none can be left out or come twice
 
 **A real copy** is possible as well, as a second database in the same account that is deleted afterwards. It has two drawbacks. All private rows are there twice for that time. And [an export stops all other requests](https://developers.cloudflare.com/d1/best-practices/import-export-data/) while it runs, so the app stands still. I'd do that only for a change that worries somebody.
 
-**Suggested, open:** a release that loses something waits after step 5 until a person has seen the numbers. All others go on by themselves.
+A release that loses something waits after step 5 until a person has seen the numbers and said yes. All others go on by themselves.
 
 ## If it breaks off
 
@@ -289,11 +247,11 @@ Each file looks for the history before it, so none can be left out or come twice
 
 - **Two people at once:** only one gets their name into the row. The other one stops.
 
-- **Too large:** a query in D1 may take [30 seconds](https://developers.cloudflare.com/d1/platform/limits/). A change of a very large table can take longer. Then it fails and is taken back. Such a table needs a way in several steps, which isn't designed yet.
+- **Too large:** a query in D1 may take [30 seconds](https://developers.cloudflare.com/d1/platform/limits/). Looking at a very large table can take longer. Then it fails and is taken back. Such a table needs a way in several steps, which isn't designed yet.
 
 ## Going back
 
-**Without losing what people wrote:** by a further release. If titles have to be long again, the limit is widened again. But what a change has cut off or removed doesn't come back that way.
+**Without losing what people wrote:** by a further release. If titles have to be long again, the limit is widened again. But what stood in a field that went doesn't come back that way.
 
 **To the moment before a release that changed tables,** and only if the app is closed for it within 23 hours after that moment. D1 keeps every minute of the [last 30 days](https://developers.cloudflare.com/d1/reference/time-travel/), 7 on the free plan, and that costs nothing extra.
 
@@ -429,17 +387,15 @@ Then all that is left can be done column by column, in this order and in one fil
 
 1. Look whether this release is at work, the place is written down, the app is closed and the history is right.
 
-2. Take off each `unique` and each `always` of the tables that change. With them on, a column they look at can't be taken away, and two rows can't swap their values.
+2. Take off each `unique` and each `always` of the tables that change. With them on, a column they look at can't be taken away.
 
-3. Work out all new values from the old rows, and put them beside.
+3. Add columns, give others their new names, and take those away that are gone.
 
-4. Add columns, fill them, take the old ones away and give the new ones their names. Remove the rows that go, with what goes along.
+4. Put each `unique` and each `always` of the new tables on.
 
-5. Put each `unique` and each `always` of the new tables on.
+5. Look at every row. If one doesn't fit, all of it is undone.
 
-6. Look at every row that is left. If one doesn't fit, all of it is undone.
-
-7. Leave the notes and write the new history.
+6. Leave the notes and write the new history.
 
 ### What was tried
 
@@ -461,18 +417,20 @@ And what else can meet there:
 - two decisions about a copy at once, and one by a job that was pushed aside
 - a version that isn't under "serves" and writes or opens itself
 
-Each case says which rows have to be there afterwards. What Cloudflare does isn't part of it: which version gets the requests, `release again`, and Time Travel.
+Each case says which rows have to be there afterwards. Some also change values in the file, which no release needs any more. What Cloudflare does isn't part of it: which version gets the requests, `release again`, and Time Travel.
 
 ## What exists already, and what is left
 
-Looked up on December 31, 2026. Of all this only the SQL in `checks/tests/columns.ts` was run, on this computer. Drizzle Kit, `wrangler` and the D1 at Cloudflare weren't tried.
+Looked up on December 31, 2026. `checks/tests/columns.ts` was run on this computer, and on January 1, 2027 Drizzle Kit 0.31.11 too, with a local D1. `wrangler` and the D1 at Cloudflare weren't tried.
+
+**Why tables are kept this way:** with limits and `ON DELETE CASCADE` in the database, Drizzle Kit built a table anew for a shorter limit, and every row that pointed to it was gone without a word. With the tables as described here it found nothing to do, and all rows stayed.
 
 | Job | Who does it |
 | --- | --- |
 | Compare the tables and write the SQL for them | [Drizzle Kit](https://orm.drizzle.team/docs/drizzle-kit-generate), with `generate`. Our glue gives it the tables in Drizzle's own form |
-| Tell a new name from a removal | Drizzle Kit asks a person. [Version 1](https://orm.drizzle.team/docs/sqlite/v0-v1-changes) can take the answers from a file, with `--hints-file`. The compiler knows them from the `change` and writes that file |
-| Change old rows so that they fit | our glue, as SQL in the same file. Drizzle Kit leaves that to [SQL by hand](https://orm.drizzle.team/docs/kit-custom-migrations) |
-| See that the file drops nothing else | our glue. The compiler writes down where each old column goes: it stays, it is copied into a new one, or it is lost. A column may be dropped if its new one was filled before, in the same file, just as the plan says, or if `loses:` names it. Any other drop, and a table built anew, stops the release |
+| Tell a new name from a removal | Drizzle Kit asks a person. [Version 1](https://orm.drizzle.team/docs/sqlite/v0-v1-changes) can take the answers from a file, with `--hints-file` |
+| Look whether each row fits the new tables | our glue, before the release and once more at its end |
+| See that the file drops nothing else | our glue. A column may go only when a person has said yes to it. Any other drop, and a table built anew, stops the release |
 | Run the files in order, and keep the list | [`wrangler d1 migrations apply`](https://developers.cloudflare.com/d1/reference/migrations/). It can read Drizzle's folders, with `migrations_pattern` |
 | Take back a file that failed | `wrangler` and D1, says Cloudflare |
 | Go back to an earlier moment | D1, with Time Travel |
@@ -485,7 +443,7 @@ These have to be tried first, on the D1 at Cloudflare and with fixed versions of
 
 - **Drizzle Kit 1 isn't finished.** Its docs still call it a release candidate. In the version before it, [people report](https://github.com/drizzle-team/drizzle-orm/issues/5307) that it can't be told a new name without a person at the keyboard.
 
-- **That Drizzle Kit writes columns one by one** for tables kept this way, and never builds one anew.
+- **That Drizzle Kit writes columns one by one** for tables kept this way, in more cases than those tried, and never builds one anew.
 
 - **What happens to a file that doesn't go through,** in three cases: it fails in its last line, the connection breaks before it is done, and the answer gets lost after it is done. Each time the tables, the rows, the history and `wrangler`'s own list have to fit together, and doing it again has to be right.
 
@@ -503,26 +461,16 @@ These have to be tried first, on the D1 at Cloudflare and with fixed versions of
 
   Whoever goes on then has to open the right database, and only that one.
 
-- **That a function means the same in SQL.** `start` counts code points here. The tests in step 2 are there for that, with texts that hold emoji and other rare signs.
-
 With another database tool, the language on this page stays as it is and the glue is a different one.
 
 ## What could be proven
 
-For each `change`, by the compiler, or it doesn't compile:
-
-- Each new row fits its table: limits, `always`, and no field without a value.
-- All that can be lost stands behind `loses:`, in other tables too.
-- If no `rows` stand there, there are as many rows as before, with the same ids.
-
 For the language, once:
-
-- What points to a row still points to one afterwards.
 
 - A version writes nothing and gives nothing out unless the database names it under "serves". And only versions that fit the tables stand there.
 
-- If a release stops at any step, the database has the old tables with all rows, or the new ones with all rows that were to stay. No version works with tables it wasn't made for.
+- If a release stops at any step, the database has the old tables with all rows, or the new ones with all rows. No version works with tables it wasn't made for.
 
 - Only the release that is named in the row changes anything in the database, and only one is.
 
-**Not proven:** that the SQL does what the `change` says, and that the glue goes through the steps as written. That is tested. And no proof can say whether it was right to cut a title at 100. That is why a person reads it.
+**Not proven:** that Drizzle Kit's SQL does what it should, that the check looks at every row, and that the glue goes through the steps as written. That is tested.

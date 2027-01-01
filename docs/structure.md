@@ -85,7 +85,6 @@ A word is no part of the reader. It is a row in one table, which says where the 
 | What belongs to them | Words |
 | --- | --- |
 | Name, block | `table`, `query`, `procedure` |
-| Name with one label in parentheses, block | `change` |
 | Name, then `gives` and a type where it needs one, block unless written by hand | `function` |
 | Name with braces | `enum`, `caller` |
 | Name, `from` value, `take` name | `role` |
@@ -131,7 +130,7 @@ A word is no part of the reader. It is a row in one table, which says where the 
 
 ### Names
 
-**In front of a colon.** To the reader these are names like any other. The checker knows them: `who`, `fails`, `atMost`, `only`, `reads`, `loses` and `keeps` in a `change`, and the rights `read`, `add`, `edit`, `remove`, `attach`.
+**In front of a colon.** To the reader these are names like any other. The checker knows them: `who`, `fails`, `atMost`, `only`, `reads`, and the rights `read`, `add`, `edit`, `remove`, `attach`.
 
 **Read as names,** since nothing special belongs to them. They mean something only to the checker:
 
