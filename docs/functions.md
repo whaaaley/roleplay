@@ -62,6 +62,28 @@ One can misread `a + b limit 3`, so a `+` beside one of the words from the first
 - **The compiler works out the limits of each result.** A price up to 1,000,000 times an amount up to 100 is a number up to 100,000,000. If a result, also one in between, could go past what a number can hold, it doesn't compile.
 - **Nothing is divided by zero.** `/` and `%` compile only where the limits of the right side leave zero out, or after an `if` that has ruled it out.
 
+## Limits are part of the type
+
+`number(0 to 100)` is a type of its own, and so is `text(1 to 256)`. Languages call this a refinement type: an ordinary type, with a condition that each of its values keeps.
+
+An `if` narrows it. What was ruled out is gone from the type of that name on the lines below:
+
+```lang
+function share(cents: number(0 to 1000000), people: number(0 to 20)) gives number(0 to 1000000)
+  if (people == 0) return 0
+  return cents / people
+```
+
+Without the `if` it doesn't compile, since `people` could be zero. Behind it `people` is a number from 1 to 20.
+
+### What the condition can be
+
+Only limits: how large a number is, how long a text or a list, and whether something may be `Nothing`. A name can also lose the zero, as above.
+
+Other languages take any condition there, such as that a list is sorted, and ask a solver whether it holds. A solver can take long, or not know.
+
+Limits are worked out by a few rules instead, so the answer is always the same and comes at once. Lean checks it again for [each program](file.md#what-fits-in-a-calculation). What limits can't say goes into [a test about every case](tests.md#about-every-case).
+
 ## Texts
 
 - `+` puts two texts together. The result is as long as both, so the compiler knows its limits. Nothing is cut off: spaces at the ends are only cut from what a caller sends in, never from a text the program makes, also not when it is stored.
@@ -140,7 +162,19 @@ function product(n: number(0 to 18)) gives number(1 to 6402373705728000)
   return n * product(n - 1)
 ```
 
-It ends. But for the limits the compiler only knows that n is up to 18 and that the inner result is up to 6402373705728000, and multiplied that is far too much. So it doesn't compile by itself. With a test about every case that says what comes out for each n from 0 to 18, one `expect` after the other, it does. With 19 there is no way, not by hand either, since the result doesn't fit into a number any more.
+It ends. But for the limits the compiler only knows that n is up to 18 and that the inner result is up to 6402373705728000, and multiplied that is far too much. So it doesn't compile by itself. With a test that says what comes out for each n from 0 to 18, one `expect` after the other, it does:
+
+```lang
+test "The product of all numbers up to n"
+  expect product(0) == 1
+  expect product(1) == 1
+  expect product(2) == 2
+  // and so on, up to product(18)
+```
+
+The compiler takes each line for the inner call and shows the next one with it. So a wrong number doesn't compile. It works for a function with one number, and the test stands in the same file. Lean checks each case too.
+
+With 19 there is no way, not by hand either, since the result doesn't fit into a number any more.
 
 **Ending isn't the same as being quick.** That a function ends is proven, but not in what time. `n` going down from a billion ends too, and takes too long. The limits of time and depth of a request, in [backend.md](backend.md), hold for functions as well: if one is passed, the procedure fails, and nothing is written.
 

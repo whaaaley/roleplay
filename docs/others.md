@@ -17,6 +17,7 @@ Looked up on December 31, 2026, with a few searches. We found no language that d
 | [Gel](https://docs.geldata.com/reference/datamodel/access_policies) | Permissions on the type, for each action | A database that checks them on each query. We saw no proof |
 | [Daml](https://docs.canton.network/overview/reference/ledger-model/structure) | Who may do what stands in the program, all or nothing, [tests](https://docs.canton.network/sdks-tools/cli-tools/daml-script) with several people | Made for contracts on a shared ledger, checked while it runs |
 | [Dafny](https://dafny.org/latest/DafnyRef/DafnyRef) | [`modifies`](https://dafny.org/latest/DafnyRef/DafnyRef#sec-modifies-clause) names what a method may change, and that is proven. It is about objects in memory, where our `only` is about rows, how many are added, and what goes with them | A language for programs in general. Tables, people and permissions would have to be written in it first |
+| [Liquid Haskell](https://ucsd-progsys.github.io/liquidhaskell/) | Refinement types: a type with a condition that is checked when compiling, as [our limits](functions.md#limits-are-part-of-the-type) are | Conditions of many kinds, which a solver decides. Ours are limits alone, so no solver is needed |
 
 STORM is the closest and should be read in full before a compiler is built: in its three case studies it needed one line of type annotation for every 19 lines of code, and under 1% of an app had to be trusted.
 

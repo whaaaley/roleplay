@@ -138,7 +138,7 @@ There will be two repositories: this one, with the language, the engine and the 
 
 - **Shown by:** each example of pieces 2 and 3 that is accepted comes out the same from the runner and from the engine, and so do made-up cases for it.
 
-  Each one the checker refuses is also refused by the check in Lean, when its file is written all the same, as far as that check looks at what is wrong with it. `product` gets a test about every case that uses it directly. It compiles once that test is proven, and the runner then takes it too.
+  Each one the checker refuses is also refused by the check in Lean, when its file is written all the same, as far as that check looks at what is wrong with it. `product` gets a test that says what comes out in every case. It compiles once each case is proven, and the runner then takes it too.
 
 ### Piece 13: reading, in the engine
 

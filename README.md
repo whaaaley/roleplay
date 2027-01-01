@@ -83,16 +83,35 @@ Much of a back end is about who may see and change what, and that is where a mis
 ### What works so far
 
 - **Works:** a REPL, functions, lists, tables with rights, roles and secrets, programs in several files, writes that go through as one or not at all, and tests. Rows are kept in memory.
-- **Begun:** the engine, one small WebAssembly file that runs a program as data. So far it knows a procedure that reads one row, changes it and answers.
+- **Begun:** the engine, one small WebAssembly file that runs a program as data. So far it knows functions and lists, and a procedure that reads one row, changes it and answers.
 - **Not built yet:** calling on other code, and everything that puts a program online.
 
 ### What tests show
 
 A test can be about every case: it is tried with 500 made-up ones, and one that fails is shown as a small test of its own. `roleplay test` names each test that a right still needs, and each way to break the program that no test notices.
 
+### Limits are part of the type
+
+`number(0 to 20)` is a type of its own. An `if` narrows it, and what doesn't fit doesn't compile:
+
+```roleplay
+function share(cents: number(0 to 1000000), people: number(0 to 20))
+  if (people == 0) return 0
+  return cents / people
+```
+
+Without the `if`, the last line is refused:
+
+```
+  return cents / people
+               ^ this could divide by zero
+```
+
+Such types are called [refinement types](docs/functions.md#limits-are-part-of-the-type). Ours hold only limits: of numbers, of lengths, and whether something may be missing. So no solver is needed.
+
 ### What is proven
 
-Lean proves the rules for one table, and that the engine does what a program means, for every program it knows.
+Lean proves the rules for one table, and that the engine does what a program means, for every program it knows. It also checks each program: a function that could divide by zero, never end or give something else than it says is refused there too.
 
 A test about every case is proven too, without writing a proof, when it is about one procedure like that and asks for no role. The runner here is tested, not proven, and so is the glue around the engine.
 

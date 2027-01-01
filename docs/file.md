@@ -81,14 +81,17 @@ The engine never looks at a value. It says where in the file the list stands, an
 
 A procedure with `who: anyone` touches no table, so all it does is work something out. The functions it calls have a list of their own, and all steps stand in one list at the end.
 
-Lean makes the steps from the [lines](#lines-of-a-calculation) and wants the same numbers. It doesn't look yet at whether the values in them fit, and what the engine does with the steps is tested and not proven so far.
+Lean makes the steps from the [lines](#lines-of-a-calculation) and wants the same numbers. Then it looks at [each value](#what-fits-in-a-calculation) in them.
 
 | Part | What stands there |
 | --- | --- |
 | calculation | the text of `fails`, and then the same as for a function |
-| function | its name, the list of what goes in with a name and a shape each, the shape of what comes out, how many names it has, how many numbers its lines take, its lines, the byte where its steps begin |
+| function | its name, the list of what goes in with a name and a shape each, the shape of what comes out, how many names it has, how many numbers its cases and lines take, its cases, its lines, the byte where its steps begin |
+| cases of a function | the list of what comes out for each number that can go in, two numbers each. It is empty unless [a test](functions.md#what-it-cant-see) says it |
 | shape | 1 if it is `optional` and else 0, and then what it is |
 | steps of one function | how many values go in, how many names it has with these, the steps |
+
+A function stands behind all those it calls. So none can call each other in a circle.
 
 #### Shapes
 
@@ -188,6 +191,18 @@ These rules about names and the limits below belong to the file, and hold for ev
 - **`Request`:** each tool has to keep the numbers of the requests in the same step as the save, and in most databases that is a table of its own.
 - **Limits:** a database takes only so many columns in a table and so many values in one statement.
 
+### What fits in a calculation
+
+Lean works out the limits of each value once more, from what stands in the file. It refuses the file when one of these isn't so:
+
+- **What goes in fits,** into each function that is called and each step.
+- **Nothing goes wrong on the way:** no division by zero, no first item of an empty list, no number past what one can hold.
+- **What comes out fits** what the function says it gives.
+- **It ends.** A function calls only those in front of it, or itself with less than it got.
+- **The cases are right,** each by itself, and they are all there are.
+
+What an `if` rules out is known below it, as in the program. `proofs/Roleplay/Fits.lean` is the whole check. It goes at most 2000 deep into a value, and refuses one that goes deeper.
+
 ### Limits
 
 They promise no more than that. A tool that takes less has to say so itself and refuse the program, and a database may still turn down a single save, such as one with a row that is too big for it. `roleplay build` refuses what is above these limits, with the reason:
@@ -204,9 +219,13 @@ A test saves through a procedure that is at all of these limits but the first. H
 
 ### Broken files
 
+`proofs/Refused.lean` has 47 functions that the checker refuses, most of them from the tests of the runner. They are written into a file all the same, and Lean refuses each. Beside each stands one that is right and differs as little as possible, and that passes.
+
+Some mistakes can't be seen in a file. `true` is the number 1 there, so Lean can't tell a number from a yes or no. Such a mistake is found by the checker alone, and what Lean proves holds all the same.
+
 `proofs/Broken.lean` breaks the files of three programs in 44 ways each, and all of them are refused. Where a limit is the reason, the same file passes with one less. It also changes each number by itself. What the engine runs stands in the file twice, as lines and as code, so none of these changes goes unnoticed there.
 
-The names, types, limits and facts stand there once, and the glue uses them. About a quarter of the changed numbers make another program that is right as well, such as one about a table with another name. Lean can't know that it isn't the one that was meant. So `scripts/engine` builds each file once more from the program and compares the two, byte by byte. It does so for the four programs in `testdata/engine`.
+The names, types, limits and facts stand there once, and the glue uses them. About a quarter of the changed numbers make another program that is right as well, such as one about a table with another name. Lean can't know that it isn't the one that was meant. So `scripts/engine` builds each file once more from the program and compares the two, byte by byte. It does so for each program in `testdata/engine`.
 
 ## What is proven
 
@@ -218,6 +237,16 @@ The statements stand in `engine/proofs/Engine/Theorems.lean`, and they are about
 - **`visitors_sign_in`**: who isn't signed in gets `SignedOut` before anything is read.
 - **`starts_again_or_ends`**: after a save, the engine says to answer, to start again, that it failed or that it isn't known, as in the [trial](trial.md#what-is-proven).
 - **`code_stands`**: the code of each procedure is in the file, so the first statement leaves none out.
+
+### Calculations, proven
+
+What a line of a calculation means stands in `proofs/Roleplay/Worth.lean`, without any steps. Three statements are about it:
+
+- **`refuses_what_does_not_fit`**: in a file that passes, each calculation and each function comes to a value for everything that may go in, and the value is of the kind it says. So whatever wouldn't is refused.
+- **`works_out_what_it_says`**: the engine gives the value that the lines mean, or says that it ran out of time or room.
+- **`always_gives_what_is_promised`**: both together. For a file that passes and an input that fits, the engine never traps, and never gives anything of another kind.
+
+They take for granted that the file stands in the memory, that what goes in was written there as its type says, and that the engine gets room behind it. The driver does all three, and is tested.
 
 ### What it takes for granted
 
