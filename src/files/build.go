@@ -83,7 +83,7 @@ func same(one, other string) bool {
 	return ends(one) == ends(other)
 }
 
-// ends follows links to where a file will be. Forty of them are more than a system follows.
+// ends follows links to where a file will be. Forty of them are more than a system follows. No path is shortened before its links are followed, since behind a linked folder .. leads out of where the link goes.
 func ends(path string) string {
 	for range 40 {
 		to, err := os.Readlink(path)
@@ -91,18 +91,22 @@ func ends(path string) string {
 			break
 		}
 		if !filepath.IsAbs(to) {
-			to = filepath.Join(filepath.Dir(path), to)
+			folder, _ := filepath.Split(path)
+			to = folder + to
 		}
 		path = to
 	}
-	folder := filepath.Dir(path)
+	folder, name := filepath.Split(path)
+	if folder == "" {
+		folder = "."
+	}
 	if real, err := filepath.EvalSymlinks(folder); err == nil {
 		folder = real
 	}
 	if whole, err := filepath.Abs(folder); err == nil {
 		folder = whole
 	}
-	return filepath.Join(folder, filepath.Base(path))
+	return filepath.Join(folder, name)
 }
 
 func write(to string, numbers []uint32) error {

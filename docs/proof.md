@@ -90,7 +90,7 @@ Every other bookmark stays as it was: tried with 500 cases, 140 of them reached 
 
 **Why that is a proof.** `said_proven_holds` in `engine/proofs/Engine/Tests.lean` is proven once, for every program and every test: when this check says proven, each `expect` comes out wherever its conditions are true, whatever is stored, whoever is signed in, whatever the roles find and whatever `given` stands for. What the program does there is the same meaning that the engine is proven to keep to, in [file.md](file.md#what-is-proven).
 
-**Two have to agree.** Lean says nothing about whether a condition is ever true, and a statement about nothing can be proven. So a test is called proven for every case only when Lean proves it and `roleplay test` passes it too, which fails when no made-up case reaches an `expect`. `Prove.lean` has only the first half, and says "proven wherever its conditions hold".
+**Two have to agree.** Lean says nothing about whether a condition is ever true, and a statement about nothing can be proven. So a test is called proven for every case only when Lean proves it and `roleplay test` passes it too, which fails when no made-up case reaches an `expect`. Both look at the same copy of the program, and a new test or file in `testdata/proven` is counted by itself. `Prove.lean` has only the first half, and says "proven wherever its conditions hold".
 
 **What it finds.** Ten versions with one change each aren't called proven: four mistakes in the procedure, such as the new title in the address, five tests that say too much, and one whose condition is never true. Lean doesn't prove the first nine, and `roleplay test` fails all ten.
 

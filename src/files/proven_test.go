@@ -68,7 +68,12 @@ func TestBuildRefusesToWriteOneFileOverAnother(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for link, to := range map[string]string{"link": "program", "ahead": "later", "here": "."} {
+	for _, deeper := range []string{"a", "b/sub"} {
+		if err := os.MkdirAll(in(deeper), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for link, to := range map[string]string{"link": "program", "ahead": "later", "here": ".", "a/link": "../b/sub", "a/ahead": "link/../out"} {
 		if err := os.Symlink(to, in(link)); err != nil {
 			t.Fatal(err)
 		}
@@ -79,6 +84,8 @@ func TestBuildRefusesToWriteOneFileOverAnother(t *testing.T) {
 		{"a link to it", in("program"), in("link")},
 		{"a link to one that isn't there yet", in("later"), in("ahead")},
 		{"through a linked folder", in("later"), in("here/later")},
+		{"up from a linked folder", in("b/out"), folder + "/a/link/../out"},
+		{"a link that goes up from a linked folder", in("b/out"), in("a/ahead")},
 		{"the program over its text", in("notes.roleplay"), ""},
 		{"the tests over its text", in("other"), in("notes.roleplay")},
 	} {

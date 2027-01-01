@@ -7,9 +7,11 @@ cd "$(dirname "$0")/.."
 ELAN_HOME=${ELAN_HOME:-$(realpath ../watertight)/.tools/elan}
 export ELAN_HOME
 lake() { nice -n 19 "$ELAN_HOME/bin/lake" "$@"; }
-right=testdata/proven/bookmarks.roleplay
-out=$PWD/engine/build/proven
-mkdir -p "$out"
+# Each run has a folder of its own. What is looked at is a copy made once, so Lean and the made-up cases see the same program.
+out=$(mktemp -d)
+trap 'rm -r "$out"' EXIT
+cp -r testdata/proven "$out/source"
+right=$out/source/bookmarks.roleplay
 owner="The owner changes the title, and nothing else"
 others="Nobody else changes anything"
 beside="Every other bookmark stays as it was"
@@ -18,10 +20,10 @@ beside="Every other bookmark stays as it was"
 names=()
 files=()
 add() {
-  build/roleplay build "$2" "$out/$1.program" "$out/$1.tests"
+  "$out/roleplay" build "$2" "$out/$1.program" "$out/$1.tests"
   files+=("$out/$1.program" "$out/$1.tests")
   names+=("$1")
-  { nice -n 19 build/roleplay test "$2" > "$out/$1.tried" 2>&1 && echo passed > "$out/$1.ended"; } || echo failed > "$out/$1.ended" &
+  { nice -n 19 "$out/roleplay" test "$2" > "$out/$1.tried" 2>&1 && echo passed > "$out/$1.ended"; } || echo failed > "$out/$1.ended" &
 }
 
 # wrong <name> <test that is wrong then> <sed script> changes the program in one way.
@@ -36,19 +38,25 @@ wrong() {
 # behind <file> <start> gives what stands behind this start in the first line that has it.
 behind() { awk -v start="$2" 'index($0, start) == 1 { print substr($0, length(start) + 1); exit }' "$1"; }
 
-# verdict <name> <test> puts together what Lean says and what was tried.
-verdict() {
-  local lean tried
-  lean=$(behind "$out/$1.lean" "  $2: ")
-  tried=$(awk -v passed="  passed: $2" 'found { print substr($0, 5); exit } $0 == passed { found = 1 }' "$out/$1.tried")
-  if [[ -z $tried ]]; then echo "failed"
-  elif [[ $lean = "proven wherever its conditions hold" ]]; then echo "proven for every case"
-  else echo "$tried, and $lean"
-  fi
+# verdicts <name> puts together what Lean says and what was tried, for each test about every case of a program that passed. Both go through the tests in the order of the program, so the first here belongs to the first there, and a title is only held against the other.
+verdicts() {
+  awk '
+    FNR == NR { if (index($0, "  passed: ") == 1) title = substr($0, 11); else if (index($0, "    tried with ") == 1) { titles[++tried] = title; cases[tried] = substr($0, 5) } next }
+    { start = "  " titles[++read] ": "
+      if (read > tried || index($0, start) != 1) { print "Lean and the made-up cases don\047t have the same tests" > "/dev/stderr"; wrong = 1; exit }
+      lean = substr($0, length(start) + 1)
+      print titles[read] ": " (lean == "proven wherever its conditions hold" ? "proven for every case" : cases[read] ", and " lean) }
+    END { if (wrong || read != tried || tried == 0) exit 1 }' "$out/$1.tried" "$out/$1.lean"
 }
 
-go build -o build/roleplay .
-add right "$right"
+go build -o "$out/roleplay" .
+# Each file in testdata/proven is a program of its own.
+programs=()
+for program in "$out"/source/*.roleplay; do
+  name=right-$(basename "$program" .roleplay)
+  programs+=("$name")
+  add "$name" "$program"
+done
 wrong title-into-address "$owner" 's/edit(title): owner/edit(title, url): owner/; s/found with { title: newTitle }/found with { url: newTitle }/; s/newTitle: Bookmark.title)/newTitle: text(1 to 512))/'
 wrong nothing-saved "$owner" '/^  save updated$/d; s/^  return updated pick/  return found pick/'
 wrong old-title-answered "$owner" 's/^  return updated pick/  return found pick/'
@@ -69,28 +77,29 @@ for name in "${names[@]}"; do
   awk -v head="$out/$name.program with $out/$name.tests" '/^[^ ]/ { mine = $0 == head; next } mine' "$out/all.lean" > "$out/$name.lean"
 done
 # The tests of one program can't be held against another, also when both would fit.
-swapped=$(lake env lean --run Prove.lean "$out/right.program" "$out/owner-may-not-edit.tests" 2>&1) && { echo "the tests of another program are taken"; exit 1; }
+swapped=$(lake env lean --run Prove.lean "$out/right-bookmarks.program" "$out/owner-may-not-edit.tests" 2>&1) && { echo "the tests of another program are taken"; exit 1; }
 [[ $swapped = *"these are no tests of"* ]] || { echo "$swapped"; exit 1; }
 
 failed=0
-# is <test> <how its verdict begins> <how it ends>
-is() {
-  local found
-  found=$(verdict right "$1")
-  echo "$1: $found"
-  [[ $found = "$2"*"$3" ]] || failed=1
-}
-[[ $(< "$out/right.ended") = passed ]] || { cat "$out/right.tried"; failed=1; }
-is "$owner" "proven for every case" ""
-is "$others" "proven for every case" ""
-is "$beside" "tried with 500 cases" "looks at a row that isn't the one asked for, and the proofs don't know that yet"
+for name in "${programs[@]}"; do
+  [[ $(< "$out/$name.ended") = passed ]] || { cat "$out/$name.tried"; exit 1; }
+  verdicts "$name" > "$out/$name.verdicts" || { echo "$name can't be told"; exit 1; }
+  cat "$out/$name.verdicts" >> "$out/verdicts"
+done
+cat "$out/verdicts"
+# is <test> <what its verdict has to be, as a pattern> is about the program with bookmarks.
+is() { behind "$out/right-bookmarks.verdicts" "$1: " | grep -q "$2" || { echo "$1 should be: $2"; failed=1; }; }
+is "$owner" "^proven for every case$"
+is "$others" "^proven for every case$"
+is "$beside" "^tried with 500 cases, [0-9]* of them reached an expect, and not proven, since line [0-9]* looks at a row that isn't the one asked for"
 for i in "${!tests[@]}"; do
-  name=${names[i + 1]}
-  found=$(verdict "$name" "${tests[i]}")
-  [[ $found = failed && $(< "$out/$name.ended") = failed ]] || { echo "$name: not noticed in \"${tests[i]}\", which is $found"; failed=1; }
+  name=${names[i + ${#programs[@]}]}
+  [[ $(< "$out/$name.ended") = failed ]] && grep -qxF "  failed: ${tests[i]}" "$out/$name.tried" || { echo "$name: no made-up case shows that \"${tests[i]}\" is wrong"; failed=1; }
   lean=$(behind "$out/$name.lean" "  ${tests[i]}: ")
   if [[ $name = never-reached ]]; then want="proven wherever its conditions hold"; else want="not proven, since "; fi
   [[ $lean = "$want"* ]] || { echo "$name: Lean says $lean"; failed=1; }
 done
 [[ $failed = 0 ]] || exit 1
-echo "2 of 3 tests about every case are proven, and 1 needs help. None of ${#tests[@]} wrong ones is called proven"
+all=$(wc -l < "$out/verdicts")
+proven=$(grep -c ": proven for every case$" "$out/verdicts" || true)
+echo "$proven of $all tests about every case are proven, and $((all - proven)) only tried. None of ${#tests[@]} wrong ones is called proven"
