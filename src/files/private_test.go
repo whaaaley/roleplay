@@ -245,11 +245,13 @@ test "It works"
 `
 	const why = "memo in box is private, so the return has to name it, such as box { memo }"
 	for gives, why := range map[string]string{
-		"return found pick { box }":                                                 why,
-		"return found pick { box { title, memo } }":                                 "",
-		"return found pick { box { title } }":                                       "",
-		"return one pick { box }":                                                   why,
-		"return { memos: each (n of boxes.rows, n.memo) }":                          "",
+		"return found pick { box }":                        why,
+		"return found pick { box { title, memo } }":        "",
+		"return found pick { box { title } }":              "",
+		"return one pick { box }":                          why,
+		"return { memos: each (n of boxes.rows, n.memo) }": "",
+		"const none = each (n of few, {})\n  if (none == []) return NotFound\n  const all = { box: first(none) }\n  return all pick { box }": "",
+		"const none = each (n of few, {})\n  if (none == []) return NotFound\n  return { box: first(none) }":                                 "",
 		"return made pick { more }":                                                 "",
 		"return made pick { box { memo } }":                                         "",
 		"return made pick { box }":                                                  "something private is in box, so the return has to name its fields, such as box { memo }",

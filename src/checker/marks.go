@@ -291,14 +291,14 @@ func (s *scope) discreetly(fields *tree.Node, table *program.Table) {
 	}
 }
 
-// inner gives the set of fields that this is, or that a list holds.
+// inner gives the set of fields that this is, or that a list holds. An empty one has nothing to name.
 func inner(kind program.Type) (program.Set, bool) {
 	kind = sure(kind)
 	if of, _, _, ours := listed(kind); ours {
 		return inner(of)
 	}
 	set, ours := kind.(program.Set)
-	return set, ours
+	return set, ours && len(set.Names) > 0
 }
 
 // named refuses a pick in a return that takes a field as a whole, though something further in is private.
