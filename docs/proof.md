@@ -78,7 +78,7 @@ What it takes, in this order:
 
 ## Tests about every case, proven
 
-`scripts/proven` says how far each of the three tests of this kind in `testdata/proven` got. It is a table of bookmarks where each has only an owner. Nobody wrote a proof for them:
+`scripts/proven` says how far each of the three tests of this kind in `testdata/proven` got. They are about a table of bookmarks where each has only an owner. A second program there has no such test, and counts for nothing. Nobody wrote a proof for them:
 
 ```
 The owner changes the title, and nothing else: proven for every case

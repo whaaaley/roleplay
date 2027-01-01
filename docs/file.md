@@ -79,7 +79,7 @@ The engine never looks at a value. It says where in the file the list stands, an
 
 ### The file of the tests
 
-`roleplay build testdata/proven build/it.program build/it.tests` writes the tests about every case to a second file, for Lean. The engine has no use for them. It is laid out like the first one: its version, which is 1, the whole first file as a list of numbers, and the list of tests. Lean takes the tests only together with that same file. `roleplay build` never writes one file over the other, or over the program's own text.
+`roleplay build testdata/proven/bookmarks.roleplay build/it.program build/it.tests` writes the tests about every case to a second file, for Lean. The engine has no use for them. It is laid out like the first one: its version, which is 1, the whole first file as a list of numbers, and the list of tests. Lean takes the tests only together with that same file. `roleplay build` never writes one file over the other, or over the program's own text.
 
 | Part | What stands there |
 | --- | --- |

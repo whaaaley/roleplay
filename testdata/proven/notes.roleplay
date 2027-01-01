@@ -1,0 +1,46 @@
+// notes of one owner each, with no test about every case. Such a program counts for nothing in scripts/proven, and doesn't stop it
+
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+caller signedIn { knownUser }
+
+use login for knownUser
+use memory for read, save
+
+table Note
+  owner: User
+  title: text(1 to 256)
+
+  can
+    read: owner
+    edit(title): owner
+
+procedure renameNote(id: Note.id, newTitle: Note.title)
+  fails: "Failed to rename the note."
+  only: edits Note where { id }
+
+  const found = read Note where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  const renamed = found with { title: newTitle }
+  save renamed
+  return renamed pick { id, title }
+
+test "Only the owner renames a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const note = new Note { owner: mia.id, title: "Old" }
+  save note
+
+  expect someone asks renameNote(note.id, "New")
+    mia: Worked
+    dan: NotFound
+    visitor: SignedOut
+
+  expect read Note where { id: note.id } == note with { title: "New" }
