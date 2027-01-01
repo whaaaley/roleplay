@@ -8,14 +8,9 @@ Most applications do the same things: people sign up and sign in, have roles, an
 
 **The logic of an app is proven, and stands apart from what it runs on.** A program says who may do what and what happens. Which database, which login and which way of sending does the work is named in a few lines with `use`. A tool can be swapped, and the program and its proofs stay as they are.
 
-| It is for | It isn't for |
-| --- | --- |
-| Signing in and registration | Programming of every kind |
-| Roles, and who may do what | Games |
-| Creating, reading, changing and deleting rows | Drawing and art applications |
-| Teams, sharing and messages between people | Complex data analysis |
+Roleplay is a domain-specific language. It stands at the front of an application, as a router to procedures: each request goes to one of them, and the tables say who may do what. A procedure can hand what is more complex to code elsewhere. Many applications need no more than this, and can be written in it alone: signing in, roles, teams, sharing, messages between people, and creating, reading, changing and deleting rows.
 
-A feature that only the right side needs doesn't go into the language. That keeps it small, and small is what makes it easy to verify.
+What only other code needs doesn't go into the language. That keeps it small, and small is what makes it easy to verify.
 
 A program in it is easy to verify formally. A table says who may do what with its rows. A procedure says what is read, what is decided and what is written. Everything else is done underneath, by plugs such as tRPC, Drizzle and D1.
 
