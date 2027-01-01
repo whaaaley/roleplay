@@ -93,7 +93,7 @@ It also holds a program to what D1 takes in one statement. `roleplay build` refu
 
 A test saves through a procedure that is at all of these limits but the first. What D1 says about the size of a row isn't checked: a row or a text of more than 2 MB can't be stored, and then the answer isn't known. No field can be set that a right rests on.
 
-`proofs/Broken.lean` breaks the files of three programs in 43 ways each, and all of them are refused. Where a limit is the reason, the same file passes with one less. It also changes each number by itself. What the engine runs stands in the file twice, as lines and as code, so none of these changes goes unnoticed there.
+`proofs/Broken.lean` breaks the files of three programs in 44 ways each, and all of them are refused. Where a limit is the reason, the same file passes with one less. It also changes each number by itself. What the engine runs stands in the file twice, as lines and as code, so none of these changes goes unnoticed there.
 
 The names, types, limits and facts stand there once, and the glue uses them. About a quarter of the changed numbers make another program that is right as well, such as one about a table with another name. Lean can't know that it isn't the one that was meant. So `scripts/engine` builds each file once more from the program and compares the two, byte by byte. It does so for the four programs in `testdata/engine`.
 

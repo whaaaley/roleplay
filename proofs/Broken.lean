@@ -37,9 +37,13 @@ def grown (columns picks sets : Nat) (f : File) : File :=
 def called (length : Nat) : File → File :=
   onTable fun t => { t with fields := t.fields.modify (t.fields.length - 1) fun c => { c with name := String.ofList (List.replicate length 'a') } }
 
+/-- The facts behind the first are the same question again, which is needless and right. -/
+def facts (count : Nat) : File → File :=
+  onTable fun t => { t with facts := t.facts ++ List.replicate (count - t.facts.length) (t.facts.headD (.holds 1)) }
+
 /-- The limits, each at the most that it allows. All of these have to pass, or the mistakes with one more would be refused for another reason. -/
 def allowed : List (String × (File → File)) := [
-  ("100 fields in a table", grown 100 0 0), ("32 fields are picked", grown 60 32 0), ("32 fields are set", grown 60 0 32), ("a name of 64 letters", called 64)]
+  ("100 fields in a table", grown 100 0 0), ("32 fields are picked", grown 60 32 0), ("32 fields are set", grown 60 0 32), ("a name of 64 letters", called 64), ("32 facts", facts 32)]
 
 def breaks : List (String × (File → File)) := [
   ("a title gets the id", onSteps fun | .change row sets rest => some (.change row (sets.map fun s => (s.1, 0)) rest) | _ => none),
@@ -77,7 +81,7 @@ def breaks : List (String × (File → File)) := [
   ("a field has a character in its name that the database can't read", onTable fun t => { t with fields := t.fields.modify 1 fun c => { c with name := c.name.push (Char.ofNat 0) } }),
   ("a table has a quote in its name", fun f => { f with names := f.names ++ ["No\"te"], people := f.people ++ [[]] }),
   ("an input begins with a digit", onProcedure fun p => { p with takes := p.takes ++ [{ name := "1st", kind := { optional := false, of := .text 1 2 } }] }),
-  ("101 fields in a table", grown 101 0 0), ("33 fields are picked", grown 60 33 0), ("33 fields are set", grown 60 0 33), ("a name of 65 letters", called 65),
+  ("101 fields in a table", grown 101 0 0), ("33 fields are picked", grown 60 33 0), ("33 fields are set", grown 60 0 33), ("a name of 65 letters", called 65), ("33 facts", facts 33),
   ("two tables differ only in a capital", fun f => { f with names := f.names ++ ["useR"], people := f.people ++ [[]] }),
   ("a table has the name of the one with the requests", fun f => { f with names := f.names ++ ["Request"], people := f.people ++ [[]] }),
   ("a field holds a person only in one of two places", fun f => { f with people := f.people.map (· ++ ["other"]) }),

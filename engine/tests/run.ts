@@ -528,16 +528,18 @@ test('a procedure with a long text in it is read, and a file that is too large i
   assert.throws(() => startApp(module, longer(most + 1)), RangeError)
 })
 
-// A table with so many texts, each with a team of its own whose editors may read it. What the runner says about it is held against the engine.
+// A table with so many texts and teams. The editors of the first half of the teams may read, those of the second half may edit, and each text asks for other teams. What the runner says about it is held against the engine.
 const wide = async (table: string, count: number, named: (start: string, i: number) => string) => {
   const folder = new URL('../build/agree/wide/', import.meta.url)
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(folder, { recursive: true })
   for (const name of ['people', 'teams']) cpSync(here(`../../testdata/engine/bookmarks/${name}.roleplay`), new URL(`${name}.roleplay`, folder))
-  const all = Array.from({ length: count }, (_, i) => ({ text: named('t', i), team: named('g', i), next: named('g', (i + 1) % count) }))
+  const all = Array.from({ length: count }, (_, i) => ({ text: named('t', i), team: named('g', i) }))
+  const half = count / 2
+  const editors = (i: number, from: number) => [i % half, ...(i < half || half === 1 ? [] : [(i + 1) % half])].map((at) => `editor(${all[from + at].team})`).join(', ')
   const texts = all.map(({ text }) => text)
   const each = (value: string) => texts.map((text) => `${text}: ${value}`).join(', ')
-  // In the first one, ana edits all the teams. In each other one, a single team is missing, and with it the right to read its text.
+  // In the first one, ana edits all the teams. In each other one, a single team is missing, and with it the right to read one text, or to edit one that can still be read.
   const cases = [-1, ...all.keys()]
   const source = `// a table as wide as it gets
 
@@ -548,7 +550,7 @@ table ${table}
 ${all.map(({ text, team }) => `  ${team}: optional Team\n  ${text}: text(1 to 9)`).join('\n')}
 
   can
-${all.map(({ text, team, next }) => `    read(${text}): editor(${team})\n    edit(${text}): editor(${team}), editor(${next})`).join('\n')}
+${all.map(({ text }, i) => `    read(${text}): ${editors(i, 0)}\n    edit(${text}): ${editors(i, half)}`).join('\n')}
 
 procedure widen(id: ${table}.id, one: ${table}.${texts[0]})
   fails: "Failed to widen it."
@@ -574,7 +576,7 @@ ${cases.map((missing) => `test "Without team ${missing}"
   save row
 
   const answer = ana asks widen(row.id, "New")
-  expect answer == ${missing < 0 ? `{ ${each('"Old"')} }` : 'NotFound'}
+  expect answer == ${missing < 0 ? `{ ${each('"Old"')} }` : missing < half ? 'NotFound' : 'Refused "You may not do this."'}
   expect read ${table} where { id: row.id } == row${missing < 0 ? ` with { ${each('"New"')} }` : ''}`).join('\n\n')}
 `
   writeFileSync(new URL('wide.roleplay', folder), source)
@@ -592,8 +594,10 @@ ${cases.map((missing) => `test "Without team ${missing}"
     for (const missing of cases) {
       await run(`DELETE FROM ${name}; INSERT INTO ${name} (id, owner, ${all.flatMap(({ text, team }) => [team, text]).join(', ')}) VALUES (1, ${mia}, ${all.map((_, i) => `${i === missing ? 12 : design}, 'Old'`).join(', ')})`)
       const answer = await askApp(app, { read, save }, db, 'widen', ana, { id: 1, one: 'New' }, `${table} ${missing}`)
-      assert.deepEqual(answer, missing < 0 ? { kind: 'Worked', fields: values('Old') } : { kind: 'NotFound' }, `without team ${missing}`)
-      assert.deepEqual({ ...await db.prepare(`SELECT ${texts.join(', ')} FROM ${name}`).first() }, values(missing < 0 ? 'New' : 'Old'))
+      assert.deepEqual(answer, missing < 0 ? { kind: 'Worked', fields: values('Old') } : missing < half ? { kind: 'NotFound' } : refused, `without team ${missing}`)
+      const teams = Object.fromEntries(all.map(({ team }, i) => [team, i === missing ? 12 : design]))
+      const { results } = await db.prepare(`SELECT * FROM ${name}`).all()
+      assert.deepEqual(results.map((row) => ({ ...row })), [{ id: 1, owner: mia, ...teams, ...values(missing < 0 ? 'New' : 'Old') }])
     }
   } finally {
     await run(`DROP TABLE ${name}; DELETE FROM team WHERE id = 12`)
