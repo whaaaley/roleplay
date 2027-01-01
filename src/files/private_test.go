@@ -1,0 +1,103 @@
+package files
+
+import (
+	"strings"
+	"testing"
+)
+
+// TestPrivate stores what is made of a private value in a field that everybody may read.
+func TestPrivate(t *testing.T) {
+	const program = `use memory for read, list, count, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+table Note
+  owner: User
+  title: text(0 to 50)
+  done: boolean
+  many: number(0 to 9007199254740991)
+  few: number(0 to 9)
+  memo: private text(0 to 50)
+  hidden: private boolean
+  key: secret
+
+  can
+    read: owner
+    edit: owner
+
+function same(is: boolean)
+  return is
+
+procedure try(id: Note.id, by: Note.title)
+  fails: "Failed."
+  only: edits Note where { id }
+
+  const found = read Note where { id } pick { title, done, memo, hidden, many }
+  if (found == Nothing) return NotFound
+  const page = list Note limit 9 pick { title, memo, hidden, done, few }
+  const sets = page.rows pick { title, memo, hidden, done, few }
+  const open = page.rows pick { title, done, few }
+  STEPS
+  return Done
+
+test "It works"
+  const mia = new User { name: "Mia" }
+  save mia
+  const note = new Note { owner: mia.id, title: "A", done: false, many: 0, few: 0, memo: "", hidden: false }
+  save note
+
+  const answer = mia asks try(note.id, "B")
+
+  expect answer == Done
+`
+	for steps, private := range map[string]bool{
+		"save found with { done: found.hidden }":                                                                                                           true,
+		"const is = found.hidden\n  save found with { done: is }":                                                                                          true,
+		"save found with { done: !found.hidden }":                                                                                                          true,
+		"save found with { done: found.done && found.hidden }":                                                                                             true,
+		"save found with { done: same(found.hidden) }":                                                                                                     true,
+		"const all = { is: found.hidden }\n  save found with { done: all.is }":                                                                             true,
+		"save found with { done: every (n of sets, n.hidden) }":                                                                                            true,
+		"save found with { done: found.hidden == true }":                                                                                                   false,
+		"save found with { done: found.memo == \"\" }":                                                                                                     false,
+		"save found with { done: every (n of sets, n.memo == \"\") }":                                                                                      false,
+		"save found with { done: same(found.done) }":                                                                                                       false,
+		"save found with { many: length(page.rows where { hidden: true }) }":                                                                               true,
+		"save found with { many: length(sets where { hidden: true }) }":                                                                                    true,
+		"save found with { many: length(sets where { hidden: true } pick { title }) }":                                                                     true,
+		"save found with { many: length(sets where { title: found.memo }) }":                                                                               true,
+		"const memos = [found.memo]\n  save found with { many: length(sets where { title: in memos }) }":                                                   true,
+		"save found with { many: length(each (n of sets where { hidden: true }, n.title)) }":                                                               true,
+		"save found with { many: sum (n of sets where { hidden: true }, n.few) }":                                                                          true,
+		"save found with { many: length((sets where { hidden: true }) where { done: true }) }":                                                             true,
+		"save found with { many: length(open limit length(found.memo)) }":                                                                                  true,
+		"const few = sets where { hidden: true }\n  if (few == []) return NotFound\n  const one = first(few)\n  save found with { title: one.title }":      true,
+		"const few = page.rows where { hidden: true }\n  if (few == []) return NotFound\n  const one = first(few)\n  save found with { title: one.title }": true,
+		"const few = list Note where { hidden: true } limit 5 pick { title }\n  save found with { many: length(few.rows) }":                                true,
+		"save found with { many: count Note where { hidden: true } }":                                                                                      true,
+		"save found with { many: count Note where { done: true } }":                                                                                        false,
+		"save found with { many: length(open where { done: true }) }":                                                                                      false,
+		"save found with { many: length(open where { title: by }) }":                                                                                       false,
+		"save found with { many: length(sets pick { title }) }":                                                                                            false,
+		"save found with { many: length(open) }":                                                                                                           false,
+		"save found with { many: sum (n of open, n.few) }":                                                                                                 false,
+		"save found with { memo: start(found.memo, 2), hidden: every (n of sets, n.hidden) }":                                                              false,
+	} {
+		t.Run(steps, func(t *testing.T) {
+			_, _, mistake := check([]string{"x.roleplay"}, []string{strings.Replace(program, "STEPS", steps, 1)})
+			if mistake != nil && !strings.HasPrefix(mistake.Says, "this is private, and ") {
+				t.Fatalf("line %d: %s", mistake.Place.Line, mistake.Says)
+			}
+			if private != (mistake != nil) {
+				t.Errorf("it is taken for private: %v", mistake != nil)
+			}
+		})
+	}
+}

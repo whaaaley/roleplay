@@ -34,6 +34,9 @@ func (s *scope) procedure(line *tree.Node) {
 	if made.AtMost > 0 && !made.NeedsUser && !made.Known {
 		fail(line, "a visitor could write with %s, and one can't be told from another. So nobody can count how often each does", title.Word)
 	}
+	if secrets := slices.DeleteFunc(slices.Clone(made.Takes), func(one program.Parameter) bool { return !carries(one.Kind) }); made.AtMost > 0 && !made.NeedsUser && len(secrets) > 1 {
+		fail(line, "atMost: counts somebody without an account by the secret they send, and %s takes %d of them", title.Word, len(secrets))
+	}
 	if made.Who != nil && *in.touches {
 		fail(line, "%s touches a table, and there the rights say who may. So it has no who:", title.Word)
 	}

@@ -24,14 +24,17 @@ func (r *Runner) notes(look func()) {
 	look()
 }
 
-// noted notes who has a right to this on a row, and whether nobody does.
-func (r *Runner) noted(s *store, question needed.Question, one row) bool {
+// noted notes who has a right to this on a row, and whether nobody does. With works, a line counts for its people only when it lets the write through.
+func (r *Runner) noted(s *store, question needed.Question, one row, works func(*program.Right) bool) bool {
 	question.Procedure = r.asked
 	yes := false
 	for _, right := range about(one.of, question.Verb, question.Field) {
 		for at, all := range right.Who {
 			if s.each(all, one, r.by) {
-				r.seen.Yes[needed.Name{Right: right, At: at}], yes = true, true
+				yes = true
+				if works == nil || works(right) {
+					r.seen.Yes[needed.Name{Right: right, At: at}] = true
+				}
 			}
 		}
 	}
@@ -59,7 +62,7 @@ func (r *Runner) reading(at program.Spot, along string, one row, fields []string
 			return
 		}
 		for _, field := range append([]string{""}, fields...) {
-			r.noted(r.store, needed.Question{At: at, Along: along, Verb: program.Read, Table: one.of, Field: needed.Plain(field)}, one)
+			r.noted(r.store, needed.Question{At: at, Along: along, Verb: program.Read, Table: one.of, Field: needed.Plain(field)}, one, nil)
 		}
 	})
 }
@@ -69,7 +72,7 @@ func (r *Runner) writing(s *store, one write) {
 	r.notes(func() {
 		question := needed.Question{At: one.at, Verb: one.verb, Table: one.row.of}
 		if one.verb != program.Edit {
-			r.noted(s, question, one.row)
+			r.noted(s, question, one.row, func(right *program.Right) bool { return setsTo(*right, one.row, "", r.by) })
 		}
 		if one.verb == program.Remove {
 			return
@@ -86,7 +89,7 @@ func (r *Runner) writing(s *store, one write) {
 		for _, field := range one.row.of.Fields {
 			if to, asks := one.row.attaches(field.Name); asks {
 				if target, there := s.rows[to]; there {
-					r.noted(s, needed.Question{At: one.at, Along: field.Name, Verb: program.Attach, Table: to.of}, target)
+					r.noted(s, needed.Question{At: one.at, Along: field.Name, Verb: program.Attach, Table: to.of}, target, nil)
 				}
 			}
 		}
@@ -95,7 +98,9 @@ func (r *Runner) writing(s *store, one write) {
 
 func (r *Runner) editing(s *store, question needed.Question, one row) {
 	may := s.mayEdit(one, question.Field, r.by)
-	before, both := r.noted(s, question, *one.before), false
+	before, both := r.noted(s, question, *one.before, func(right *program.Right) bool {
+		return setsTo(*right, one, question.Field, r.by) && s.lets(*right, one, r.by)
+	}), false
 	for _, right := range about(one.of, program.Edit, question.Field) {
 		if !s.lets(*right, *one.before, r.by) || !s.lets(*right, one, r.by) {
 			continue

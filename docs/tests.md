@@ -311,7 +311,7 @@ The database holds each `always` as well, as a [rule beside the table](migration
 
 While the tests run, the compiler writes down each question to a table: which place in which procedure asked, for which right, and what came out. The answer at the end doesn't count, since `Refused` can come from many places. Then it asks for these, as far as they can happen:
 
-- each name in a line under `can` that some procedure uses: once where it says yes. `read: owner, guest` needs an owner and a guest. It counts for each name that says yes, also when another one does too.
+- each name in a line under `can` that some procedure uses: once where it says yes. `read: owner, guest` needs an owner and a guest. It counts for each name that says yes, also when another one does too. For a write, the whole line has to let it through: the row as it will be, and the values behind `to`.
 - each question a place asks: once where no name says yes, so that the right is missing. Fields with the same lines under `can` are one question. A read asks only about rows that fit its `where`. Changing a field asks two of them, about the row as it was and as it will be. If a place changes two fields, it asks for each. So if an owner gives a row away, and `edit(owner)` is only for the owner, that is a no to the second question. A stranger who tries is a no to the first. Both are needed.
 - each value behind a `to` under `can`: once where it fits, and once where somebody who may set only this one tries another. In an `add` it fits once all values of its line do.
 - each `Refused` written in a procedure: once.
@@ -321,7 +321,7 @@ The `Refused` of an `atMost` isn't among them. It is to be [proven for the langu
 
 Some of these can't happen. If only the owner can read a note, a procedure that reads it first never gets as far as asking whether somebody else may edit it. The compiler leaves out what it can see to be impossible: it knows what an earlier `read` has asked already, what an `if` such as `found.owner != me` has ruled out, which fields are set to `me`, and whether the procedure takes a secret. It doesn't work out what a role comes to, or what is true of a number.
 
-Where it can't tell, a person puts the case on a list beside the file. For `bookmarks.roleplay` that is `bookmarks.never`. Each case stands there as the compiler writes it, and the reason below it, two spaces further in:
+Where it can't tell, a person puts the case on a list beside the file. For `bookmarks.roleplay` that is `bookmarks.never`. Each case stands there as the compiler writes it, and the reason right below it, two spaces further in:
 
 ```
 openLink: somebody may not read url, title of Bookmark

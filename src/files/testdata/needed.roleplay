@@ -28,7 +28,7 @@ table Room
     attach: owner
     add(state to State.open, clean to false): owner
     add(state to State.closed, clean to true): keeper
-    edit(owner): owner
+    edit(owner): owner, keeper
     edit(state): owner
     edit(state to State.closed): keeper
     remove: owner
@@ -164,7 +164,7 @@ test "Who is both mixes nothing"
 
   expect (mia asks addRoom(mia.id, mia.id, State.closed, false)) == Refused
 
-test "Only the owner changes the owner, and that is the last they do"
+test "Who would lose every right to a room doesn't give it away"
   const mia = new User { name: "Mia" }
   save mia
   const ana = new User { name: "Ana" }
@@ -178,10 +178,31 @@ test "Only the owner changes the owner, and that is the last they do"
   save new Help { room: hall.id, user: ben.id }
 
   expect (mia asks giveAway(hall.id, mia.id)) == Refused "It is yours already."
-  expect (ana asks giveAway(hall.id, ana.id)) == Refused
   expect (ben asks giveAway(hall.id, ben.id)) == Refused
   expect (dan asks giveAway(hall.id, dan.id)) == NotFound
   expect (mia asks giveAway(hall.id, dan.id)) == Refused
+
+test "Who stays the keeper gives a room away"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const hall = new Room { owner: mia.id, keeper: mia.id, state: State.open, clean: false }
+  save hall
+
+  expect (mia asks giveAway(hall.id, dan.id)) == Done
+  expect read Room where { id: hall.id } == hall with { owner: dan.id }
+
+test "The keeper takes a room"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const hall = new Room { owner: mia.id, keeper: ana.id, state: State.open, clean: false }
+  save hall
+
+  expect (ana asks giveAway(hall.id, ana.id)) == Done
+  expect read Room where { id: hall.id } == hall with { owner: ana.id }
 
 test "The owner sets any state"
   const mia = new User { name: "Mia" }

@@ -67,11 +67,13 @@ func TestNeeded(t *testing.T) {
 		want []string
 	}{
 		{"The owner adds no room that is closed", nil},
-		{"The keeper adds one that is closed", []string{"add(state to State.closed, clean to true) of Room: state gets State.closed", "add(state to State.closed, clean to true) of Room: clean gets true"}},
+		{"The keeper adds one that is closed", []string{"add(state to State.closed, clean to true) of Room: keeper", "add(state to State.closed, clean to true) of Room: state gets State.closed", "add(state to State.closed, clean to true) of Room: clean gets true"}},
 		{"Who is both mixes nothing", []string{"add(state to State.open, clean to false) of Room: a row mixes it with add(state to State.closed, clean to true)"}},
 		{"The keeper opens none", []string{"edit(state to State.closed) of Room: somebody who may set state only to State.closed tries another value"}},
 		{"  expect (mia asks giveAway(hall.id, mia.id)) == Refused \"It is yours already.\"\n", []string{"giveAway gives Refused \"It is yours already.\""}},
-		{"  expect (mia asks giveAway(hall.id, dan.id)) == Refused\n", []string{"edit(owner) of Room: owner", "giveAway: somebody may not edit owner of Room as it will be"}},
+		{"  expect (mia asks giveAway(hall.id, dan.id)) == Refused\n", []string{"giveAway: somebody may not edit owner of Room as it will be"}},
+		// That an owner is refused, as in another test, doesn't show that one may.
+		{"Who stays the keeper gives a room away", []string{"edit(owner) of Room: owner"}},
 		{"  expect (dan asks giveAway(hall.id, dan.id)) == NotFound\n", []string{"giveAway: somebody may not read owner of Room"}},
 		{"    ana: Refused\n", []string{"removeRoom: somebody may not remove Room"}},
 		{"    dan: NotFound\n", []string{"removeRoom: somebody may not read Room"}},
@@ -94,14 +96,18 @@ func TestNeeded(t *testing.T) {
 // TestNever changes the list beside the program.
 func TestNever(t *testing.T) {
 	program, list := read(t, "testdata/needed.roleplay"), read(t, "testdata/needed.never")
+	const stray = "a case begins its line, and its reason stands right below it, two spaces further in"
 	const look = "look: somebody may not read state of Room"
 	for _, test := range []struct{ name, list, want string }{
 		{"without it", "", "listHelp: somebody may not read clean of Room behind room\n" + look},
 		{"a case that a test shows", list + "addRoom: somebody may not add Room\n  Nobody tries.\n", "a test shows this, so it can happen: addRoom: somebody may not add Room"},
 		{"a case that isn't asked for", list + "look: somebody may not read name of Room\n  Nobody tries.\n", "no test is asked for that shows this: look: somebody may not read name of Room"},
 		{"twice", list + look + "\n  Once more.\n", "this stands on the list twice: " + look},
-		{"no reason", strings.Split(list, look)[0] + look + "\n", "the reason is missing. It stands below, two spaces further in: " + look},
-		{"a reason alone", "  Nobody tries.\n" + list, "a reason stands below the case it is about"},
+		{"no reason", strings.Split(list, look)[0] + look + "\n", "the reason is missing. It stands right below, two spaces further in: " + look},
+		{"a reason alone", "  Nobody tries.\n" + list, stray},
+		{"a reason with one space", strings.Split(list, look)[0] + look + "\n Nobody tries.\n", stray + "\nthe reason is missing. It stands right below, two spaces further in: " + look},
+		{"a reason with a tab", strings.Split(list, look)[0] + look + "\n\tNobody tries.\n", stray + "\nthe reason is missing. It stands right below, two spaces further in: " + look},
+		{"a reason further down", strings.Split(list, look)[0] + look + "\n\n  Nobody tries.\n", stray + "\nthe reason is missing. It stands right below, two spaces further in: " + look},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			if got := missing(t, program, test.list); got != idle+"\n"+test.want {

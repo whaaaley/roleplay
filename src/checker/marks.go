@@ -8,14 +8,22 @@ import (
 	"github.com/whaaaley/roleplay/src/tree"
 )
 
-// mark says what of a value is private. It sticks to all that is made from it, but for a yes or no and a count.
+// mark says what of a value is private. It sticks to all that is made from it, but for what a comparison says.
 type mark struct {
 	// all says that the whole value is, and fields which parts of it.
 	all    bool
 	fields map[string]mark
+	// which says that it is private which items are in this list, and how many.
+	which bool
 }
 
-func (m mark) any() bool { return m.all || len(m.fields) > 0 }
+func (m mark) any() bool { return m.all || m.which || len(m.fields) > 0 }
+
+// one is the mark of an item that was taken out of a list. That it is this one says something about which there are.
+func (m mark) one() mark { return mark{all: m.all || m.which, fields: m.fields} }
+
+// each is the mark of an item while all of them are gone through, and the list that comes of it keeps the rest.
+func (m mark) each() mark { return mark{all: m.all, fields: m.fields} }
 
 // field gives the mark of one field.
 func (m mark) field(name string) mark {
@@ -27,7 +35,7 @@ func (m mark) field(name string) mark {
 
 // and puts two marks together, as for a list with two items.
 func (m mark) and(other mark) mark {
-	made := mark{all: m.all || other.all}
+	made := mark{all: m.all || other.all, which: m.which || other.which}
 	for _, one := range []mark{m, other} {
 		for name, inside := range one.fields {
 			made.set(name, made.fields[name].and(inside))
@@ -71,18 +79,32 @@ func stored(table *program.Table, name string, kind program.Type) mark {
 
 // marked gives the mark of a value whose parts have theirs already.
 func (s *scope) marked(node *tree.Node, kind program.Type) mark {
-	switch kind.(type) {
-	case program.Boolean, program.Row, program.Rows, program.Answer:
-		// What of a row is private stands in its table.
+	if compares(node) {
 		return mark{}
 	}
+	made := s.inherits(node, kind)
+	switch sure(kind).(type) {
+	case program.Row, program.Rows:
+		// Which fields of a row are private stands in its table.
+		made.fields = nil
+	}
+	return made
+}
+
+// compares says whether this is a comparison. Its yes or no is none of what was compared.
+func compares(node *tree.Node) bool {
+	return node.Kind == tree.Symbol && len(node.Parts) == 2 && slices.Contains([]string{"==", "!=", "<", "<=", ">", ">=", "in"}, node.Word)
+}
+
+// inherits gives the mark that comes from the parts of a value.
+func (s *scope) inherits(node *tree.Node, kind program.Type) mark {
 	part := func(at int) mark { return s.marks[node.Parts[at]] }
 	switch node.Kind {
 	case tree.Name:
 		return s.names[node.Word].mark
 	case tree.Symbol:
 		if node.Word == "." {
-			if row, ours := sure(s.checked[node.Parts[0]]).(program.Row); ours {
+			if row, ours := sure(s.checked[node.Parts[0]]).(program.Row); ours && !part(0).all {
 				return stored(row.Of, node.Parts[1].Word, kind)
 			}
 			return part(0).field(node.Parts[1].Word)
@@ -115,10 +137,20 @@ func (s *scope) marked(node *tree.Node, kind program.Type) mark {
 // worked gives the mark of what a function, or a word such as each, makes.
 func (s *scope) worked(node *tree.Node) mark {
 	switch node.Of.Word {
-	case "first", "rest":
+	case "first":
+		return s.marks[node.Parts[0]].one()
+	case "rest":
 		return s.marks[node.Parts[0]]
-	case "sum", "each":
-		return s.marks[node.Parts[1]]
+	case "sum", "each", "every":
+		over := s.marks[node.Parts[0].Parts[1]]
+		made := s.marks[node.Parts[1]]
+		switch node.Of.Word {
+		case "each":
+			made.which = made.which || over.which || over.all
+		case "sum":
+			made.all = made.any() || over.which || over.all
+		}
+		return made
 	}
 	var made mark
 	for _, one := range node.Parts {
@@ -129,11 +161,26 @@ func (s *scope) worked(node *tree.Node) mark {
 
 // behind gives the mark of what a pick, a with and the like make of a value.
 func (s *scope) behind(node *tree.Node, kind program.Type) mark {
+	if find, where := finding(node); find != nil {
+		return s.looked(find, where)
+	}
 	if node.Of == nil {
 		return mark{}
 	}
 	before := s.marks[node.Of]
 	switch node.Word {
+	case "where":
+		of, _, _, _ := listed(s.checked[node.Of])
+		before.which = before.which || s.criteria(node.Parts[0], func(field string) bool {
+			if row, ours := of.(program.Row); ours {
+				return private(row.Of, field)
+			}
+			return before.field(field).any()
+		})
+		return before
+	case "limit":
+		before.which = before.which || s.marks[node.Parts[0]].any()
+		return before
 	case "pick":
 		of, _, _, ours := listed(s.checked[node.Of])
 		if !ours {
@@ -143,13 +190,10 @@ func (s *scope) behind(node *tree.Node, kind program.Type) mark {
 		if !ours {
 			picked = kind
 		}
-		set, ours := picked.(program.Set)
-		if !ours {
-			return mark{}
-		}
-		var made mark
+		set, _ := picked.(program.Set)
+		made := mark{which: before.which || before.all && ours}
 		for i, name := range set.Names {
-			if row, rows := of.(program.Row); rows {
+			if row, rows := of.(program.Row); rows && !before.all {
 				made.set(name, stored(row.Of, name, set.Kinds[i]))
 			} else {
 				made.set(name, before.field(name))
@@ -165,6 +209,50 @@ func (s *scope) behind(node *tree.Node, kind program.Type) mark {
 		return made
 	}
 	return before
+}
+
+// private says whether this field of a row is.
+func private(table *program.Table, name string) bool {
+	field := table.Field(name)
+	return field != nil && field.Private
+}
+
+// criteria says whether a where compares something private: one of its fields, or what stands behind one.
+func (s *scope) criteria(braces *tree.Node, private func(string) bool) bool {
+	return slices.ContainsFunc(braces.Parts, func(part *tree.Node) bool {
+		is := part
+		if part.Kind == tree.Label {
+			is = part.Parts[0]
+		}
+		if is.Kind == tree.Phrase && is.Word == "in" && is.Of == nil {
+			is = is.Parts[0]
+		}
+		return private(part.Word) || s.marks[is].any()
+	})
+}
+
+// finding gives the read, list or count that this is, with the braces of its where, or nil.
+func finding(node *tree.Node) (find, where *tree.Node) {
+	for find = node; find.Of != nil && find.Kind == tree.Phrase; find = find.Of {
+		if find.Word == "where" {
+			where = find.Parts[0]
+		}
+	}
+	if find.Kind != tree.Phrase || find.Word != "read" && find.Word != "list" && find.Word != "count" {
+		return nil, nil
+	}
+	return find, where
+}
+
+// looked gives the mark of what the database gives. Which rows are in a list, and how many, says something about what its where compares.
+func (s *scope) looked(find, where *tree.Node) mark {
+	if where == nil || find.Word == "read" || !s.criteria(where, func(field string) bool { return private(s.tables[find.Parts[0].Word], field) }) {
+		return mark{}
+	}
+	if find.Word == "count" {
+		return mark{all: true}
+	}
+	return mark{fields: map[string]mark{"rows": {which: true}, "next": {all: true}}}
 }
 
 // discreetly refuses to store something private in a field that isn't.

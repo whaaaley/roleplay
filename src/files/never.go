@@ -43,7 +43,7 @@ func (r *result) misses(path string, cases []needed.Case, idle []needed.Idle, se
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	nevers := listed(string(text))
+	nevers, strays := listed(string(text))
 	var lines, wrong []string
 	for _, one := range idle {
 		says := fmt.Sprintf("line %d: %s", one.Line, one.Says)
@@ -62,6 +62,9 @@ func (r *result) misses(path string, cases []needed.Case, idle []needed.Idle, se
 		return err
 	}
 	wrong = nil
+	for _, line := range strays {
+		wrong = append(wrong, fmt.Sprintf("line %d: a case begins its line, and its reason stands right below it, two spaces further in", line))
+	}
 	for i, one := range nevers {
 		if why := refuses(one, nevers[:i], cases, seen); why != "" {
 			wrong = append(wrong, fmt.Sprintf("line %d: %s", one.line, why))
@@ -74,8 +77,6 @@ func (r *result) misses(path string, cases []needed.Case, idle []needed.Idle, se
 func refuses(one never, above []never, cases []needed.Case, seen *needed.Seen) string {
 	at := slices.IndexFunc(cases, func(is needed.Case) bool { return is.Says == one.says })
 	switch {
-	case one.says == "":
-		return "a reason stands below the case it is about"
 	case at < 0:
 		return "no test is asked for that shows this: " + one.says
 	case cases[at].Was(seen):
@@ -83,7 +84,7 @@ func refuses(one never, above []never, cases []needed.Case, seen *needed.Seen) s
 	case slices.ContainsFunc(above, func(other never) bool { return other.says == one.says }):
 		return "this stands on the list twice: " + one.says
 	case !one.why:
-		return "the reason is missing. It stands below, two spaces further in: " + one.says
+		return "the reason is missing. It stands right below, two spaces further in: " + one.says
 	}
 	return ""
 }
@@ -105,20 +106,23 @@ func (r *result) writes(path string, lines, wrong []string) error {
 	return err
 }
 
-// listed reads a list. A case begins its line, and its reason stands below it, further in.
-func listed(text string) []never {
-	var made []never
+// listed reads a list. A case begins its line, and its reason stands right below it, two spaces further in. Every other line is a stray.
+func listed(text string) (made []never, strays []int) {
+	// below says that the line above belongs to a case.
+	below := false
 	for i, line := range strings.Split(text, "\n") {
-		is := strings.TrimSpace(line)
+		line = strings.TrimRight(line, " \t\r")
+		reason, further := strings.CutPrefix(line, "  ")
 		switch {
-		case is == "":
-		case !strings.HasPrefix(line, " ") && !strings.HasPrefix(line, "\t"):
-			made = append(made, never{says: is, line: i + 1})
-		case len(made) == 0:
-			made = append(made, never{line: i + 1})
-		default:
+		case line == "":
+			below = false
+		case line[0] != ' ' && line[0] != '\t':
+			made, below = append(made, never{says: line, line: i + 1}), true
+		case further && below && reason[0] != ' ' && reason[0] != '\t':
 			made[len(made)-1].why = true
+		default:
+			strays = append(strays, i+1)
 		}
 	}
-	return made
+	return made, strays
 }
