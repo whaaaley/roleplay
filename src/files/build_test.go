@@ -92,6 +92,8 @@ func TestBuildWritesWhatTheDocsSay(t *testing.T) {
 		[]uint32{1},
 		// The tables of the program.
 		[]uint32{2}, said("User"), said("Note"),
+		// Which of their fields hold a person: none, and the owner.
+		[]uint32{2, 0, 1}, said("owner"),
 		// Note, with its id, its owner and its title. Its one fact is that the owner asks.
 		[]uint32{1, 1, 3}, said("id"), []uint32{0, 1, 1, 0}, said("owner"), []uint32{0, 1, 0, 0}, said("title"), []uint32{0, 0, 1, 256},
 		[]uint32{1, 0, 1, 0},
@@ -150,5 +152,50 @@ func TestBuildRefusesToSaveAnotherRowThanOnlyNames(t *testing.T) {
 	_, wrong := built(t, program)
 	if !strings.Contains(wrong, "go: only: names a row by other, and the one that was read is found by id") {
 		t.Errorf("got %q", wrong)
+	}
+}
+
+// How a role is found isn't in the file, so one that is found in another way than the glue knows has to be refused.
+func TestBuildRefusesARoleThatIsFoundInAnotherWay(t *testing.T) {
+	folder := filepath.Join("..", "..", "testdata", "engine", "bookmarks")
+	paths, err := find(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	texts, err := load(paths)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, one := range []struct{ name, old, new string }{
+		{"as it is", "", ""},
+		{"readers may edit", "role editor(t: Team.id) from TeamMember where { team: t, role: TeamRole.editor }", "role editor(t: Team.id) from TeamMember where { team: t, role: TeamRole.reader }"},
+		{"every member", "role editor(t: Team.id) from TeamMember where { team: t, role: TeamRole.editor }", "role editor(t: Team.id) from TeamMember where { team: t }"},
+		{"whoever asked them in", "role: TeamRole.editor } take user", "role: TeamRole.editor } take host"},
+	} {
+		t.Run(one.name, func(t *testing.T) {
+			copied := t.TempDir()
+			for i, path := range paths {
+				text := strings.Replace(texts[i], one.old, one.new, 1)
+				if one.name == "whoever asked them in" {
+					text = strings.Replace(text, "  user: User\n  role: TeamRole\n", "  user: User\n  host: User\n  role: TeamRole\n", 1)
+					text = strings.ReplaceAll(text, ", role: TeamRole.editor }\n  save", ", host: ana.id, role: TeamRole.editor }\n  save")
+					text = strings.ReplaceAll(text, ", role: TeamRole.reader }\n  const", ", host: ben.id, role: TeamRole.reader }\n  const")
+				}
+				if err := os.WriteFile(filepath.Join(copied, filepath.Base(path)), []byte(text), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var out bytes.Buffer
+			err := Build(&out, copied, filepath.Join(copied, "program"))
+			if one.old == "" {
+				if err != nil {
+					t.Error(out.String(), err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), "the engine knows the role editor only as") {
+				t.Errorf("got %q and %v", out.String(), err)
+			}
+		})
 	}
 }

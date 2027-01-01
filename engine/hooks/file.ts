@@ -4,12 +4,19 @@ export type Column = { name: string; kind: Kind }
 export type Fact = { of: 'holds' | 'through' | 'role'; field: number; name: string }
 export type Table = { name: string; fields: Column[]; facts: Fact[]; read: number[]; edit: number[] }
 export type Procedure = { name: string; fails: string; takes: Column[]; table: Table; id: number; pick: number[]; code: number }
-export type File = { names: string[]; numbers: Uint32Array; procedures: Map<string, Procedure> }
+// `number` gives one number of the file, by its place. `list` gives a list as the engine points to it, by its byte: how many there are, and then so many numbers for each.
+export type File = {
+  names: string[]
+  procedures: Map<string, Procedure>
+  number: (place: number) => number
+  list: (byte: number, width: number) => { all: number[][]; end: number }
+}
 
 const FACTS = ['holds', 'through', 'role'] as const
 
+// It keeps a copy of its own, so nobody can change afterwards what the engine has decided about.
 export const readFile = (bytes: ArrayBuffer): File => {
-  const numbers = new Uint32Array(bytes)
+  const numbers = new Uint32Array(bytes.slice(0))
   // It begins with its version.
   let at = 1
   const next = (): number => numbers[at++]
@@ -42,6 +49,8 @@ export const readFile = (bytes: ArrayBuffer): File => {
   }
 
   const names = many(word)
+  // Which fields hold a person is for Lean.
+  many(() => many(word))
   const tables = many((): Table => ({ name: names[next()], fields: many(column), facts: many(fact), read: many(next), edit: many(next) }))
   const procedures = many((): [string, Procedure] => {
     const [name, fails, takes, table, id] = [word(), word(), many(column), tables[next()], next()]
@@ -53,12 +62,14 @@ export const readFile = (bytes: ArrayBuffer): File => {
     code()
     return [name, { name, fails, takes, table, id, pick, code: begins }]
   })
-  return { names, numbers, procedures: new Map(procedures) }
-}
-
-// A list as the engine points to it: how many there are, and then so many numbers for each.
-export const list = (file: File, at: number, width: number): { all: number[][]; end: number } => {
-  const begins = at / 4 + 1
-  const all = Array.from({ length: file.numbers[at / 4] }, (_, i) => [...file.numbers.subarray(begins + i * width, begins + (i + 1) * width)])
-  return { all, end: begins + all.length * width }
+  return {
+    names,
+    procedures: new Map(procedures),
+    number: (place) => numbers[place],
+    list: (byte, width) => {
+      const begins = byte / 4 + 1
+      const all = Array.from({ length: numbers[byte / 4] }, (_, i) => [...numbers.subarray(begins + i * width, begins + (i + 1) * width)])
+      return { all, end: begins + all.length * width }
+    },
+  }
 }

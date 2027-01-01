@@ -72,8 +72,9 @@ def procedure (tables : List Table) : Reader Procedure := do
 def file : Reader File := do
   let _ ← next
   let names ← many word
+  let people ← many (many word)
   let tables ← many table
-  return { names, tables, procedures := ← many (procedure tables) }
+  return { names, people, tables, procedures := ← many (procedure tables) }
 
 end Reader
 

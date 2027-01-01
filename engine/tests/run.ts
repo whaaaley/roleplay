@@ -1,9 +1,11 @@
 // Runs three programs in the engine, in Cloudflare's own runtime on this computer, with its local D1, and holds the hooks to their promises.
 // Miniflare comes from the project that MINIFLARE_FROM names. Ends with 0 when all hold.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire, stripTypeScriptTypes } from 'node:module'
 import { after, before, beforeEach, test } from 'node:test'
+import { ask as askApp, start as startApp } from '../hooks/drive.ts'
 
 const here = (path: string) => new URL(path, import.meta.url)
 const from = process.env.MINIFLARE_FROM
@@ -280,4 +282,104 @@ test('who may no longer read the row saves nothing, also when they may still cha
   await startDraft(dan, dan)
   assert.deepEqual(await askDraft(dan, { meanwhile: 'UPDATE draft SET reviewer = NULL' }), { answer: { kind: 'NotFound' }, reads: 2, saves: [changed] })
   assert.equal(await draftTitle(), 'Old')
+})
+
+test('what is changed in the file after the start changes nothing in the engine', async () => {
+  const bytes = new Uint8Array(readFileSync(here('../build/bookmarks.program'))).buffer
+  const app = startApp(new WebAssembly.Module(readFileSync(here('../build/engine.wasm'))), bytes)
+  const sets: unknown[] = []
+  const hooks = { read: async () => ({ there: true, facts: 1, row: [article, 'Old', 'https://a.example'] }), save: async (...given: unknown[]) => { sets.push(given[5]); return saved } }
+  const asks = () => askApp(app, hooks, {} as D1Database, 'updateBookmark', mia, { id: article, newTitle: 'New' }, 'r')
+  const first = await asks()
+  new Uint32Array(bytes).fill(0)
+  assert.deepEqual(await asks(), first)
+  assert.deepEqual(first, { kind: 'Worked', fields: { id: article, title: 'New', url: 'https://a.example' } })
+  assert.deepEqual(sets[1], sets[0])
+})
+
+// The same requests go through the runner. What the engine answered and left behind is written as tests in roleplay, and the runner has to pass them all.
+type Shared = { title: string; rows: string[]; asker: string; asks: string; came: Record<string, unknown>; holds: string[] }
+const literal = (value: unknown) => JSON.stringify(value)
+const written = ({ title, rows, asker, asks, came, holds }: Shared): string => {
+  const { kind, ...fields } = came
+  const answer = kind !== 'Worked' ? String(kind) : `{ ${Object.entries(fields).map(([name, value]) => `${name}: ${name === 'id' ? 'row.id' : literal(value)}`).join(', ')} }`
+  return [`test ${literal(title)}`, ...rows, '', `const answer = ${asker} asks ${asks}`, `expect answer == ${answer}`, ...holds].map((line, n) => (n === 0 || line === '' ? line : `  ${line}`)).join('\n')
+}
+const person = (name: string) => [`const ${name} = new User { name: ${literal(name)} }`, `save ${name}`]
+const agree = (program: string, file: string, shared: Shared[]) => {
+  const folder = new URL(`../build/agree/${program}/`, import.meta.url)
+  rmSync(folder, { recursive: true, force: true })
+  mkdirSync(folder, { recursive: true })
+  cpSync(here(`../../testdata/engine/${program}`), folder, { recursive: true })
+  const text = readFileSync(new URL(file, folder), 'utf8')
+  writeFileSync(new URL(file, folder), `${text.slice(0, text.indexOf('\ntest "'))}\n${shared.map(written).join('\n\n')}\n`)
+  const came = spawnSync(here('../../build/roleplay').pathname, ['test', folder.pathname], { encoding: 'utf8' })
+  assert.match(came.stdout, new RegExp(`\\n${shared.length} passed, 0 failed`), came.stdout.split('\n').filter((line) => !line.includes('passed:')).join('\n').slice(0, 3000) + came.stderr)
+}
+const people = new Map([[mia, 'mia'], [ana, 'ana'], [nobody, 'visitor']])
+
+test('the runner and the engine agree on bookmarks, whoever owns, belongs and asks', async () => {
+  const shared: Shared[] = []
+  for (const me of [ana, nobody]) for (const owner of [mia, ana]) for (const boss of [null, mia, ana]) for (const role of ['none', 'reader', 'editor']) for (const there of [true, false]) {
+    if (boss === null && role !== 'none') continue
+    await run('DELETE FROM bookmark; DELETE FROM teamMember; DELETE FROM team')
+    const rows = [...person('mia'), ...person('ana')]
+    if (boss !== null) {
+      await run(`INSERT INTO team (id, owner) VALUES (${design}, ${boss})`)
+      rows.push(`const design = new Team { owner: ${people.get(boss)}.id, name: "Design" }`, 'save design')
+    }
+    if (role !== 'none') {
+      await run(`INSERT INTO teamMember (id, team, user, role) VALUES (1, ${design}, ${ana}, '${role}')`)
+      rows.push(`save new TeamMember { team: design.id, user: ana.id, role: TeamRole.${role} }`)
+    }
+    rows.push(`const row = new Bookmark { owner: ${people.get(owner)}.id, ${boss === null ? '' : 'team: design.id, '}url: "https://a.example", title: "Old" }`, 'save row')
+    await run(`INSERT INTO bookmark (id, owner, team, url, title) VALUES (${article}, ${owner}, ${boss === null ? 'NULL' : design}, 'https://a.example', 'Old')`)
+    if (!there) { await run('DELETE FROM bookmark'); rows.push('remove row') }
+    const was = JSON.parse(await stored())
+    const came = await ask(me)
+    const now = JSON.parse(await stored())
+    // All but the title is as it was, and the runner is asked for that title.
+    const title = now[2][0]?.title
+    if (there) was[2][0].title = title
+    assert.deepEqual(now, was)
+    shared.push({
+      title: `Case ${shared.length + 1}`, rows, asker: people.get(me)!, asks: 'updateBookmark(row.id, "New")', came,
+      holds: [there ? `expect read Bookmark where { id: row.id } == row with { title: ${literal(title)} }` : 'expect read Bookmark where { id: row.id } == Nothing'],
+    })
+  }
+  assert.equal(shared.length, 56)
+  agree('bookmarks', 'bookmarks.roleplay', shared)
+})
+
+test('the runner and the engine agree on drafts, whoever owns, reads, writes and asks', async () => {
+  const shared: Shared[] = []
+  for (const me of [ana, nobody]) for (const owner of [mia, ana]) for (const reviewer of [null, mia, ana]) for (const writer of [null, mia, ana]) {
+    await run(`DELETE FROM draft; INSERT INTO draft (id, owner, reviewer, writer, title) VALUES (${draft}, ${owner}, ${reviewer ?? 'NULL'}, ${writer ?? 'NULL'}, 'Old')`)
+    const { answer: came } = await askDraft(me)
+    assert.deepEqual(await db.prepare('SELECT id, owner, reviewer, writer FROM draft').first(), { id: draft, owner, reviewer, writer })
+    shared.push({
+      title: `Case ${shared.length + 1}`,
+      rows: [...person('mia'), ...person('ana'), `const row = new Draft { owner: ${people.get(owner)}.id, ${reviewer === null ? '' : `reviewer: ${people.get(reviewer)}.id, `}${writer === null ? '' : `writer: ${people.get(writer)}.id, `}title: "Old" }`, 'save row'],
+      asker: people.get(me)!, asks: 'updateDraft(row.id, "New")', came,
+      holds: [`expect read Draft where { id: row.id } == row with { title: ${literal(await draftTitle())} }`],
+    })
+  }
+  assert.equal(shared.length, 36)
+  agree('drafts', 'drafts.roleplay', shared)
+})
+
+test('the runner and the engine agree on notes, with both fields and every kind of text', async () => {
+  const shared: Shared[] = []
+  for (const me of [mia, ana, nobody]) for (const [title, body] of [['New', ''], ['Old', 'Long'], ['\u{1F600} é', 'two\u00a0words'], ['x'.repeat(256), 'y']]) {
+    await startNote()
+    const { answer: came } = await askNote(me, { title, body })
+    const now = (await noteRow())! as { title: string; body: string; owner: number }
+    assert.equal(now.owner, mia)
+    shared.push({
+      title: `Case ${shared.length + 1}`, rows: [...person('mia'), ...person('ana'), 'const row = new Note { owner: mia.id, title: "Old", body: "Long" }', 'save row'],
+      asker: people.get(me)!, asks: `updateNote(row.id, ${literal(title)}, ${literal(body)})`, came,
+      holds: [`expect read Note where { id: row.id } == row with { title: ${literal(now.title)}, body: ${literal(now.body)} }`],
+    })
+  }
+  agree('notes', 'notes.roleplay', shared)
 })

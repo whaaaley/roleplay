@@ -73,9 +73,10 @@ structure Procedure where
   steps : Steps
   deriving DecidableEq, Repr
 
-/-- `names` are all tables of the program. Those that no procedure reads have only their name here. -/
+/-- `names` are all tables of the program, and `people` the fields of each that hold a person. Those that no procedure reads have no more than that here. -/
 structure File where
   names : List String
+  people : List (List String)
   tables : List Table
   procedures : List Procedure
   deriving DecidableEq, Repr
@@ -146,7 +147,7 @@ def Procedure.words (p : Procedure) (tables : List Table) : List Nat :=
 def version : Nat := 1
 
 def File.words (f : File) : List Nat :=
-  version :: (many word f.names ++ many Table.words f.tables ++ many (·.words f.tables) f.procedures)
+  version :: (many word f.names ++ many (many word) f.people ++ many Table.words f.tables ++ many (·.words f.tables) f.procedures)
 
 /-! ## What is checked -/
 
@@ -170,18 +171,27 @@ def Kind.fits (names : List String) (k : Kind) : Bool :=
 def Fact.field : Fact → Nat
   | .holds f | .through f _ | .role _ f => f
 
-def Fact.fits (names : List String) (t : Table) (fact : Fact) : Bool :=
+/-- What is known of all tables: their names, and the fields of each that hold a person. -/
+structure Outline where
+  names : List String
+  people : List (List String)
+
+/-- The glue finds these two roles by itself, in the table `TeamMember`. How a role is found in general isn't in the file yet. -/
+def roles : List String := ["reader", "editor"]
+
+def Fact.fits (all : Outline) (t : Table) (fact : Fact) : Bool :=
   match t.fields[fact.field]? with
   | some { kind := { of := .row to, .. }, .. } => match fact with
-    | .holds _ => names[to]? == some "User"
-    | .through _ name => names[to]? != some "User" && name != "" && !name.contains '.'
-    | .role name _ => name != "" && !name.contains '.'
+    | .holds _ => all.names[to]? == some "User"
+    | .through _ name => (all.people.getD to []).contains name && name != "" && !name.contains '.'
+    | .role name _ => roles.contains name && all.names[to]? == some "Team" &&
+        (all.people.getD (all.names.findIdx (· == "TeamMember")) []).contains "user"
   | _ => false
 
-def Table.fits (names : List String) (t : Table) : Bool :=
-  t.name < names.length && distinct (t.fields.map (·.name)) &&
+def Table.fits (all : Outline) (t : Table) : Bool :=
+  t.name < all.names.length && distinct (t.fields.map (·.name)) &&
   t.fields[0]? == some { name := "id", kind := { optional := false, of := .row t.name } } &&
-  t.fields.all (·.kind.fits names) && t.facts.all (·.fits names t) && t.facts.length ≤ 32 &&
+  t.fields.all (·.kind.fits all.names) && t.facts.all (·.fits all t) && t.facts.length ≤ 32 &&
   t.read.length == t.fields.length && t.edit.length == t.fields.length &&
   (t.read ++ t.edit).all (· < 2 ^ t.facts.length) && right t.edit 0 == 0
 
@@ -214,8 +224,8 @@ def Procedure.fits (names : List String) (tables : List Table) (p : Procedure) :
 
 /-- The whole check: each name is there, each step fits its types, each right is one of the table's, and each number fits into 32 bits. -/
 def File.fits (f : File) : Bool :=
-  distinct f.names && distinct (f.tables.map (·.name)) && distinct (f.procedures.map (·.name)) &&
-  f.tables.all (·.fits f.names) && f.procedures.all (·.fits f.names f.tables) && f.words.all (· < 2 ^ 32)
+  distinct f.names && f.people.length == f.names.length && distinct (f.tables.map (·.name)) && distinct (f.procedures.map (·.name)) &&
+  f.tables.all (·.fits { names := f.names, people := f.people }) && f.procedures.all (·.fits f.names f.tables) && f.words.all (· < 2 ^ 32)
 
 /-! ## What it means
 

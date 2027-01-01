@@ -102,6 +102,9 @@ func (t *table) fact(who program.Who, line int) fact {
 	case len(who.Path) == 2:
 		return fact{through, t.field(who.Path[0]), who.Path[1]}
 	case who.Role != nil && (who.Role.Name == "reader" || who.Role.Name == "editor") && who.Of != "id":
+		if !usual(who.Role) {
+			stop("the engine knows the role %s only as %s(t: Team.id) from TeamMember where { team: t, role: TeamRole.%s } take user yet", who.Role.Name, who.Role.Name, who.Role.Name)
+		}
 		return fact{role, t.field(who.Of), who.Role.Name}
 	}
 	asks := "a secret"
@@ -113,6 +116,18 @@ func (t *table) fact(who program.Who, line int) fact {
 	}
 	stop("the right in line %d asks for %s, and the engine knows only an owner, the owner of a row it points to, a reader and an editor", line, asks)
 	return fact{}
+}
+
+// usual says whether a role is found in the one way that the glue has. How it is found isn't in the file, so any other way would be lost.
+func usual(role *program.Role) bool {
+	if role.Of.Name != "Team" || role.From.Name != "TeamMember" || role.Take != "user" || len(role.Also) > 0 || len(role.Where) != 2 {
+		return false
+	}
+	return slices.ContainsFunc(role.Where, func(match program.Match) bool { return match.Name == "team" && match.Given }) &&
+		slices.ContainsFunc(role.Where, func(match program.Match) bool {
+			is, ours := match.Is.(program.FixedChoice)
+			return match.Name == "role" && ours && is.Of.Name == "TeamRole" && is.Is == role.Name
+		})
 }
 
 // field gives the place of a field. The id has the first.

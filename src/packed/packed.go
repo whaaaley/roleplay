@@ -29,8 +29,28 @@ func Program(tables []*program.Table, procedures []*program.Procedure) (numbers 
 	file := &file{all: tables}
 	wrote := many(procedures, file.procedure)
 	names := many(tables, func(t *program.Table) []uint32 { return word(t.Name) })
+	people := many(tables, func(t *program.Table) []uint32 { return many(holding(t), word) })
 	rights := many(file.read, func(t *table) []uint32 { return t.numbers() })
-	return slices.Concat([]uint32{version}, names, rights, wrote), nil
+	return slices.Concat([]uint32{version}, names, people, rights, wrote), nil
+}
+
+// holding gives the fields of a table that hold a person, so that Lean can check a right such as team.owner.
+func holding(t *program.Table) []string {
+	var names []string
+	for _, field := range t.Fields {
+		if isUser(field.Kind) {
+			names = append(names, field.Name)
+		}
+	}
+	return names
+}
+
+func isUser(kind program.Type) bool {
+	if inside, ours := kind.(program.Optional); ours {
+		kind = inside.Of
+	}
+	to, ours := kind.(program.Points)
+	return ours && to.To.Name == "User"
 }
 
 // unknown is something the engine doesn't know yet.

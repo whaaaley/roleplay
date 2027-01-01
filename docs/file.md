@@ -15,7 +15,7 @@ Only what [piece 9](pieces.md#piece-9-the-engine-and-its-proof) names: a procedu
 
 All else is refused with the reason, such as "go: the engine doesn't know atMost yet". Nothing is left out without a word, but for three things:
 
-- **Tables that no procedure reads** have only their name in the file.
+- **Tables that no procedure reads** have only their name in the file, and which of their fields hold a person.
 - **The rights `add`, `remove` and `attach`** aren't in it, since no word in it could use them.
 - **Tests and tools** aren't in it. The `use` lines are for the glue, and that is [piece 11](pieces.md#piece-11-the-glue-for-one-procedure).
 
@@ -29,7 +29,7 @@ The file is a row of whole numbers of 32 bits, the smallest byte first. Nothing 
 
 | Part | What stands there |
 | --- | --- |
-| file | the version of this layout, which is 1, the list of all names of tables, the list of tables, the list of procedures |
+| file | the version of this layout, which is 1, the list of all names of tables, for each of them the list of its fields that hold a person, the list of tables, the list of procedures |
 | table | the place of its name, the list of its fields, the list of its facts, a list with the rights to read each field, a list with the rights to edit each field |
 | field or input | its name, 1 if it is `optional` and else 0, and then 0 with the shortest and longest length of a text, or 1 with the place of a table's name and a 0 |
 | fact | what it is, the place of a field, a name |
@@ -46,6 +46,8 @@ A fact is a question about one row and the person who asks. There are three kind
 | 2 | `reader(team)`, `editor(team)` | Have they the role with this name in the row behind this field? |
 
 The rights of a field are one number, in which each bit stands for a fact. Bit 0 is the first fact of the table. One of them is enough. So a table has at most 32 facts, and the glue answers all of them in one number as well.
+
+How a role is found isn't in the file. The glue knows one way: `reader` and `editor` of a `Team`, from `TeamMember where { team: t, role: TeamRole.reader } take user`. A role that is declared in any other way is refused by `roleplay build`. Roles in general come with [piece 15](pieces.md).
 
 Whoever may read any field of a row may read its `id`.
 
@@ -77,16 +79,16 @@ The engine never looks at a value. It says where in the file the list stands, an
 
 ## What Lean checks
 
-`proofs/Check.lean` reads the file, writes what it read once more, and wants the same numbers. So how it reads needs no trust: whatever it understood is exactly what stands there, and the code fits the lines. Then it looks whether each name and each place exists, each input fits the field it goes into, each right is about a fact of the table, nobody uses a row before it was held against `Nothing`, and each `save` is the row that `only` names. No field can be set that a right rests on.
+`proofs/Check.lean` reads the file, writes what it read once more, and wants the same numbers. So how it reads needs no trust: whatever it understood is exactly what stands there, and the code fits the lines. Then it looks whether each name and each place exists, each input fits the field it goes into, each right is about a fact of the table, each `team.owner` goes through a field that holds a person there, each role is one that the glue can find, nobody uses a row before it was held against `Nothing`, and each `save` is the row that `only` names. No field can be set that a right rests on.
 
-`proofs/Broken.lean` breaks each file in 29 ways, and changes each number by itself. All 29 are refused. A changed number can make another program that is right as well, with another name or limit. Lean can't know that it isn't meant. But what the engine runs stands there twice, as lines and as code, so no single number changes that without being noticed.
+`proofs/Broken.lean` breaks each file in 32 ways, and changes each number by itself. All 32 are refused. A changed number can make another program that is right as well, with another name or limit. Lean can't know that it isn't meant. But what the engine runs stands there twice, as lines and as code, so no single number changes that without being noticed.
 
 ## What is proven
 
 The statements stand in `engine/proofs/Engine/Theorems.lean`, and they are about every file that passes the check.
 
-- **`does_what_the_program_says`**: a call of the engine ends, never traps and leaves its memory as it was. What the glue then carries out gives the same answer as the program and leaves the same behind, for everything stored, everyone who is signed in and every input. What the lines mean is the same `Proc` as in [proof.md](proof.md).
-- **`a_save_is_what_the_program_says_then`**: a save comes later than the read. If at that moment each value that was asked for is still the same, and who asks may still read them and change these fields, then it is what the program would do if it ran right then.
+- **`does_what_the_program_says`** is about one call of `found`, after the row was read. It needs four things: the file stands in the memory, the call gets the place where the code of the procedure begins, the input for the id is the id of a row, and the hook kept its promise `Brings` about that same row and person. Then the call ends, never traps and leaves the memory as it was. And its decision, carried out as `carryOut` in Lean says, gives the same answer as the program and leaves the same rows behind. That holds for everything stored, everyone who is signed in, and every value of the other inputs. What the lines mean is the same `Proc` as in [proof.md](proof.md). It is about rows and answers in Lean. That the TypeScript and the database do the same is tested, not proven.
+- **`a_save_is_what_the_program_says_then`**: a save comes later than the read. It is about `StillSo`, the promise of the hook that saves. If at that moment each value that was asked for is still the same, and who asks may still read them and change these fields, then it is what the program would do if it ran right then.
 - **`changes_only_what_it_says`**: a program changes at most the row that its `only` line names.
 - **`visitors_sign_in`**: who isn't signed in gets `SignedOut` before anything is read.
 - **`starts_again_or_ends`**: after a save, the engine says to answer, to start again, that it failed or that it isn't known, as in the [trial](trial.md#what-is-proven).
@@ -98,6 +100,15 @@ It takes for granted:
 - **The hooks.** `Brings` says what the one for reading promises, and `StillSo` what the one for saving does. Both are tested in `engine/tests`, not proven.
 - **The glue in `engine/hooks`.** It finds the code of a procedure, puts the file into the memory, and takes the values from the lists. `carryOut` in Lean says what it has to do with a decision, and a person has to compare the two. It also holds each input against its type.
 - **What the file `engine.wat` says is what runs,** as in the trial.
+
+## What the tests show
+
+`scripts/engine` runs three programs in Cloudflare's runtime, with a database on this computer.
+
+- **The tests of the trial** pass for `updateBookmark`, with one change: a visitor gets `SignedOut`, as the language says, and not `NotFound`.
+- **The runner and the engine agree.** 104 requests go through the engine: for bookmarks and drafts each way in which two people can own, belong, write and read, and for notes four pairs of texts for each of three people. What the engine answers and what the rows hold then is written down as tests in roleplay, and the runner has to pass them all.
+
+**One thing differs from the language, as in the trial.** A request number writes once. When it comes again and gets as far as saving, the answer is that it isn't known, whether the input is the same or not. The runner gives `AlreadyDone` for the same request. For that the caller, the procedure and the input have to be stored with the number, and that comes with a later piece.
 
 ## How fast it is
 
