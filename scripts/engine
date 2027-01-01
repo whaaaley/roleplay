@@ -18,11 +18,19 @@ file() {
     build/roleplay build "testdata/engine/$name" "engine/build/$name.program"
     files+=("../engine/build/$name.program")
   done
+  # What gets built has to pass the check, also in a form that no app needs. Its tests are only there since each procedure needs one.
+  build/roleplay build testdata/engine/forms engine/build/forms.program
   cd proofs
   lake build --quiet --wfail
   lake env lean --run Check.lean "${files[@]}"
+  lake env lean --run Check.lean ../engine/build/forms.program
   lake env lean --run Broken.lean "${files[@]}"
   cd ..
+  # Lean can't know that a file is the one of this program, so it is built once more and compared.
+  for name in "${programs[@]}"; do
+    build/roleplay build "testdata/engine/$name" engine/build/again.program
+    cmp "engine/build/$name.program" engine/build/again.program
+  done
 }
 
 wasm() {
@@ -35,7 +43,7 @@ run() {
   [[ $("$watertight/scripts/seal" "$PWD/engine/build/engine.wasm") = sealed ]]
   export MINIFLARE_FROM=${MINIFLARE_FROM:?names a project that has Miniflare installed}
   nice -n 19 node --test --no-warnings --test-reporter=dot engine/tests/run.ts
-  echo "all three programs run in the engine, and the hooks keep their promises"
+  echo "the tests of three programs pass in the engine, and the runner gives the same answers"
 }
 
 prove() {

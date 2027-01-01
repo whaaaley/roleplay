@@ -11,10 +11,16 @@ type table struct {
 	is   *program.Table
 	name int
 	// fields are written already, and facts are what its rights ask about a row.
-	fields [][]uint32
+	fields []field
 	facts  []fact
 	// read and edit have a number for each field, in which each bit stands for a fact that gives the right.
 	read, edit []uint32
+}
+
+// field is one as it stands in the file, and row says that it points to one.
+type field struct {
+	numbers []uint32
+	row     bool
 }
 
 // fact is the owner, the owner of a row it points to, or a role there.
@@ -40,12 +46,13 @@ func (f *file) open(of *program.Table) *table {
 	if len(of.Always) > 0 {
 		stop("the engine doesn't know always yet, and %s has it", of.Name)
 	}
-	made.fields = append(made.fields, slices.Concat(word("id"), f.kind("id", program.Points{To: of})))
-	for _, field := range of.Fields {
-		if field.Private {
-			stop("the engine doesn't know private yet, and %s.%s is", of.Name, field.Name)
+	made.fields = append(made.fields, field{slices.Concat(word("id"), f.kind("id", program.Points{To: of})), true})
+	for _, one := range of.Fields {
+		if one.Private {
+			stop("the engine doesn't know private yet, and %s.%s is", of.Name, one.Name)
 		}
-		made.fields = append(made.fields, slices.Concat(word(field.Name), f.kind(of.Name+"."+field.Name, field.Kind)))
+		_, text := inside(one.Kind).(program.Text)
+		made.fields = append(made.fields, field{slices.Concat(word(one.Name), f.kind(of.Name+"."+one.Name, one.Kind)), !text})
 	}
 	made.read, made.edit = make([]uint32, len(made.fields)), make([]uint32, len(made.fields))
 	for _, right := range of.Rights {
@@ -145,7 +152,7 @@ func (t *table) field(name string) int {
 func (t *table) numbers() []uint32 {
 	return slices.Concat(
 		[]uint32{number(t.name)},
-		many(t.fields, func(field []uint32) []uint32 { return field }),
+		many(t.fields, func(one field) []uint32 { return one.numbers }),
 		many(t.facts, func(f fact) []uint32 { return append([]uint32{number(f.kind), number(f.field)}, word(f.name)...) }),
 		each(t.read), each(t.edit),
 	)

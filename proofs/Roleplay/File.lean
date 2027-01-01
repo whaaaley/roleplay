@@ -222,9 +222,13 @@ def Procedure.fits (names : List String) (tables : List Table) (p : Procedure) :
     (p.takes[p.id]?.map (·.kind)) == some { optional := false, of := .row t.name } &&
     !p.pick.isEmpty && distinct p.pick && p.pick.all (· < t.fields.length) && p.steps.fits t p false [[]]
 
+/-- How many numbers a file has at most, which makes one megabyte. -/
+def largest : Nat := 262144
+
 /-- The whole check: each name is there, each step fits its types, each right is one of the table's, and each number fits into 32 bits. -/
 def File.fits (f : File) : Bool :=
   distinct f.names && f.people.length == f.names.length && distinct (f.tables.map (·.name)) && distinct (f.procedures.map (·.name)) &&
+  f.words.length ≤ largest &&
   f.tables.all (·.fits { names := f.names, people := f.people }) && f.procedures.all (·.fits f.names f.tables) && f.words.all (· < 2 ^ 32)
 
 /-! ## What it means

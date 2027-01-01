@@ -13,11 +13,13 @@ export const exact = (id: unknown): number => {
   return Number(id)
 }
 
-// A value has the type that its field or input says.
+// A value has the type that its field or input says, and a text keeps to its limits, counted in characters.
 export const typed = ({ name, kind }: Column, value: unknown): Value => {
   if (value === null && kind.optional) return null
   if (kind.of === 'row') return exact(value)
   if (typeof value !== 'string') throw new TypeError(`${name} is no text`)
+  const long = [...value].length
+  if (long < kind.low || long > kind.high) throw new RangeError(`${name} is too short or too long`)
   return value
 }
 
@@ -34,10 +36,11 @@ const asks = (file: File, table: Table, { of, field, name }: Fact): string => {
   if (of === 'holds') return `IFNULL(${value} = ?1, 0)`
   const to = called(file.names[kind.table])
   if (of === 'through') return `EXISTS (SELECT 1 FROM ${to} x WHERE x.id = ${value} AND x.${quoted(name)} = ?1)`
-  return `EXISTS (SELECT 1 FROM ${to} x JOIN "teamMember" m ON m.team = x.id WHERE x.id = ${value} AND m.user = ?1 AND m.role = '${name.replaceAll(`'`, `''`)}')`
+  return `EXISTS (SELECT 1 FROM ${to} x JOIN "teamMember" m ON m.team = x.id WHERE x.id = ${value} AND m.user = ?1 AND m.role COLLATE BINARY = '${name.replaceAll(`'`, `''`)}')`
 }
 
 // Promise: what it brings is what is stored, all of it from one moment.
+// Nothing is said here about a value of a wrong type, or a stranger would learn that the row is there. `held` looks at that, once the engine has let them in.
 export const read = async (db: D1Database, file: File, { table, pick }: Procedure, me: number, id: number): Promise<Found> => {
   const fields = pick.map((field, i) => `r.${quoted(table.fields[field].name)} AS f${i}`)
   const facts = table.facts.map((fact, i) => `(${asks(file, table, fact)} << ${i})`)
@@ -47,22 +50,24 @@ export const read = async (db: D1Database, file: File, { table, pick }: Procedur
   return { there: true, facts: Number(row.facts), row: pick.map((_, i) => row[`f${i}`]) }
 }
 
+// What was read, each value of the type that its field says.
+export const held = ({ table, pick }: Procedure, { row }: Found): Value[] => pick.map((field, i) => typed(table.fields[field], row[i]))
+
 export const SAVED = 0
 export const CHANGED = 1
 export const UNKNOWN = 2
 
 // Promise: with SAVED these fields are stored, and at that moment the row still held each value that was read, and who asks could still read them and change these fields. With CHANGED it wasn't so, and nothing is written. With UNKNOWN nobody can tell whether it is stored.
 // The first statement looks once more. If something changed, it puts NULL into a column that takes none, and D1 undoes the whole batch.
-// The rights are asked again, and may hold for another reason than before. The rest is compared by the values themselves, also those that are about to go: whoever saves has to have seen what they replace.
-export const save = async (db: D1Database, file: File, { table, pick }: Procedure, me: number, id: number, sets: [number, Value][], found: Found, request: string): Promise<number> => {
-  const held = pick.map((field, i) => typed(table.fields[field], found.row[i]))
+// The rights are asked again, and may hold for another reason than before. The rest is compared by the values themselves, also those that are about to go: whoever saves has to have seen what they replace. A column may take `a` and `A` for the same, and this doesn't.
+export const save = async (db: D1Database, file: File, { table, pick }: Procedure, me: number, id: number, sets: [number, Value][], row: Value[], request: string): Promise<number> => {
   const one = (rights: number): string => `(${table.facts.filter((_, i) => rights >>> i & 1).map((fact) => asks(file, table, fact)).join(' OR ') || '0'})`
   const still = [
-    ...pick.map((field, i) => `r.${quoted(table.fields[field].name)} IS ?${i + 4}`),
+    ...pick.map((field, i) => `r.${quoted(table.fields[field].name)} COLLATE BINARY IS ?${i + 4}`),
     ...new Set([...pick.map((field) => table.read[field]), ...sets.map(([field]) => table.edit[field])].map(one)),
   ]
   const guard = db.prepare(`INSERT INTO request (number, holds) VALUES (?3, (SELECT 1 FROM ${called(table.name)} r WHERE r.id = ?2 AND ?1 = ?1 AND ${still.join(' AND ')}))`)
-    .bind(me, id, request, ...held)
+    .bind(me, id, request, ...row)
   const write = db.prepare(`UPDATE ${called(table.name)} SET ${sets.map(([field], i) => `${quoted(table.fields[field].name)} = ?${i + 2}`).join(', ')} WHERE id = ?1`)
     .bind(id, ...sets.map(([, value]) => value))
 

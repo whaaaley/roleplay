@@ -63,6 +63,8 @@ const start = () => run(`
   INSERT INTO bookmark (id, owner, team, url, title) VALUES (${article}, ${mia}, ${design}, 'https://a.example', 'Old')`)
 beforeEach(start)
 
+// The text behind `fails` of updateBookmark.
+const failed = { kind: 'Failed', says: 'Failed to save the bookmark.' }
 const worked = { kind: 'Worked', id: article, title: 'New', url: 'https://a.example' }
 
 test('each person gets the answer that docs/tests.md gives them', async () => {
@@ -140,7 +142,7 @@ test('after three tries it fails, and only a save that worked leaves its number'
   assert.deepEqual(await trace(mia, { meanwhile, times: 2, request: 'works' }), { answer: { ...worked, url: 'https://a.example!!' }, reads: 3, saves: [changed, changed, saved] })
   assert.deepEqual(await requests(), ['works'])
   await run(`UPDATE bookmark SET title = 'Old'`)
-  assert.deepEqual(await trace(mia, { meanwhile, times: 3, request: 'fails' }), { answer: { kind: 'Failed' }, reads: 3, saves: [changed, changed, changed] })
+  assert.deepEqual(await trace(mia, { meanwhile, times: 3, request: 'fails' }), { answer: failed, reads: 3, saves: [changed, changed, changed] })
   assert.equal(await title(), 'Old')
   assert.deepEqual(await requests(), ['works'])
 })
@@ -152,7 +154,7 @@ test('when the reply to a save gets lost, nobody says that it failed', async () 
 
 test('when the database is away before a save is sent, it failed and nothing is written', async () => {
   const before = await stored()
-  for (const breaks of ['read', 'save']) assert.deepEqual(await ask(mia, { breaks }), { kind: 'Failed' }, breaks)
+  for (const breaks of ['read', 'save']) assert.deepEqual(await ask(mia, { breaks }), failed, breaks)
   assert.equal(await stored(), before)
   assert.deepEqual(await requests(), [])
 })
@@ -160,7 +162,7 @@ test('when the database is away before a save is sent, it failed and nothing is 
 test('an id that JavaScript could take for its neighbor is turned away', async () => {
   const large = '9007199254740992'
   await run(`INSERT INTO bookmark (id, owner, url, title) VALUES (${large}, ${mia}, 'https://c.example', 'Old')`)
-  for (const more of [{ id: 9007199254740992 }, { me: 9007199254740992 }, { id: -1 }, { id: 1.5 }]) assert.deepEqual(await ask(mia, more), { kind: 'Failed' }, JSON.stringify(more))
+  for (const more of [{ id: 9007199254740992 }, { me: 9007199254740992 }, { id: -1 }, { id: 1.5 }]) assert.deepEqual(await ask(mia, more), failed, JSON.stringify(more))
   assert.deepEqual((await db.prepare(`SELECT title FROM bookmark`).all<{ title: string }>()).results.map((row) => row.title), ['Old', 'Old'])
 
   // Stored ones that large never reach JavaScript as an id. They give nobody else a right, and take none from an editor.
@@ -174,7 +176,7 @@ test('a stored text of another type fails for who may save it, and nobody else l
     await start()
     await run(change)
     const before = await stored()
-    for (const me of [mia, ana]) assert.deepEqual(await trace(me), { answer: { kind: 'Failed' }, reads: 1, saves: [] }, change)
+    for (const me of [mia, ana]) assert.deepEqual(await trace(me), { answer: failed, reads: 1, saves: [] }, change)
     assert.deepEqual(await ask(ben), { kind: 'Refused' })
     for (const me of [dan, nobody]) assert.deepEqual(await trace(me), await trace(me, { id: 21 }), `${change} for ${me}`)
     assert.equal(await stored(), before, change)
@@ -195,8 +197,8 @@ test('a stored id or role of another type gives nobody a right', async () => {
 })
 
 test('an input of another type is turned away before anything is read', async () => {
-  for (const request of [null, 7]) assert.deepEqual(await trace(mia, { request }), { answer: { kind: 'Failed' }, reads: 0, saves: [] }, String(request))
-  for (const title of [123, null, ['New']]) assert.deepEqual(await trace(mia, { title }), { answer: { kind: 'Failed' }, reads: 0, saves: [] }, String(title))
+  for (const request of [null, 7]) assert.deepEqual(await trace(mia, { request }), { answer: failed, reads: 0, saves: [] }, String(request))
+  for (const title of [123, null, ['New']]) assert.deepEqual(await trace(mia, { title }), { answer: failed, reads: 0, saves: [] }, String(title))
   assert.equal(await title(), 'Old')
 })
 
@@ -292,17 +294,29 @@ test('what is changed in the file after the start changes nothing in the engine'
   const asks = () => askApp(app, hooks, {} as D1Database, 'updateBookmark', mia, { id: article, newTitle: 'New' }, 'r')
   const first = await asks()
   new Uint32Array(bytes).fill(0)
+  const procedure = app.file.procedure('updateBookmark')!
+  const changes: (() => void)[] = [
+    () => { (procedure.table as { name: string }).name = 'Team' }, () => { (procedure.table.fields[3] as { name: string }).name = 'title' }, () => { (procedure.pick as number[])[0] = 1 },
+    () => { (procedure.table.edit as number[])[4] = 255 }, () => { (app.file.names as string[])[0] = 'Other' }, () => { (app as { file: unknown }).file = {} }, () => { (app.engine as { begin: unknown }).begin = () => 1 },
+  ]
+  for (const change of changes) assert.throws(change, TypeError, String(change))
   assert.deepEqual(await asks(), first)
   assert.deepEqual(first, { kind: 'Worked', fields: { id: article, title: 'New', url: 'https://a.example' } })
   assert.deepEqual(sets[1], sets[0])
 })
 
 // The same requests go through the runner. What the engine answered and left behind is written as tests in roleplay, and the runner has to pass them all.
-type Shared = { title: string; rows: string[]; asker: string; asks: string; came: Record<string, unknown>; holds: string[] }
+type Shared = { title: string; id: number; rows: string[]; asker: string; asks: string; came: Record<string, unknown>; holds: string[] }
+// The runner gives its rows other ids, so each id that came back is held against the one it has to be before it gets its name in the test.
+const field = (name: string, value: unknown, id: number): string => {
+  if (name === 'id') { assert.equal(value, id, 'the engine gave another id'); return 'row.id' }
+  if (name === 'reviewer') return value === null ? 'Nothing' : `${people.get(value as number)}.id`
+  return literal(value)
+}
 const literal = (value: unknown) => JSON.stringify(value)
-const written = ({ title, rows, asker, asks, came, holds }: Shared): string => {
+const written = ({ title, id, rows, asker, asks, came, holds }: Shared): string => {
   const { kind, ...fields } = came
-  const answer = kind !== 'Worked' ? String(kind) : `{ ${Object.entries(fields).map(([name, value]) => `${name}: ${name === 'id' ? 'row.id' : literal(value)}`).join(', ')} }`
+  const answer = kind !== 'Worked' ? String(kind) : `{ ${Object.entries(fields).map(([name, value]) => `${name}: ${field(name, value, id)}`).join(', ')} }`
   return [`test ${literal(title)}`, ...rows, '', `const answer = ${asker} asks ${asks}`, `expect answer == ${answer}`, ...holds].map((line, n) => (n === 0 || line === '' ? line : `  ${line}`)).join('\n')
 }
 const person = (name: string) => [`const ${name} = new User { name: ${literal(name)} }`, `save ${name}`]
@@ -312,10 +326,17 @@ const agree = (program: string, file: string, shared: Shared[]) => {
   mkdirSync(folder, { recursive: true })
   cpSync(here(`../../testdata/engine/${program}`), folder, { recursive: true })
   const text = readFileSync(new URL(file, folder), 'utf8')
-  writeFileSync(new URL(file, folder), `${text.slice(0, text.indexOf('\ntest "'))}\n${shared.map(written).join('\n\n')}\n`)
+  writeFileSync(new URL(file, folder), `${text}\n${shared.map(written).join('\n\n')}\n`)
   const came = spawnSync(here('../../build/roleplay').pathname, ['test', folder.pathname], { encoding: 'utf8' })
-  assert.match(came.stdout, new RegExp(`\\n${shared.length} passed, 0 failed`), came.stdout.split('\n').filter((line) => !line.includes('passed:')).join('\n').slice(0, 3000) + came.stderr)
+  assert.match(came.stdout, new RegExp(`\\n${shared.length + text.split('\ntest "').length - 1} passed, 0 failed`), came.stdout.split('\n').filter((line) => !line.includes('passed:')).join('\n').slice(0, 3000) + came.stderr)
 }
+test('a wrong id, answer or row is noticed when both are compared', () => {
+  const right: Shared = { title: 'Case', id: article, rows: [...person('mia'), 'const row = new Bookmark { owner: mia.id, url: "https://a.example", title: "Old" }', 'save row'], asker: 'mia', asks: 'updateBookmark(row.id, "New")', came: worked, holds: ['expect read Bookmark where { id: row.id } == row with { title: "New" }'] }
+  agree('bookmarks', 'bookmarks.roleplay', [right])
+  for (const wrong of [{ came: { ...worked, id: 21 } }, { came: { ...worked, title: 'Old' } }, { came: { kind: 'NotFound' } }, { holds: ['expect read Bookmark where { id: row.id } == row'] }]) {
+    assert.throws(() => agree('bookmarks', 'bookmarks.roleplay', [{ ...right, ...wrong }]), assert.AssertionError, JSON.stringify(wrong))
+  }
+})
 const people = new Map([[mia, 'mia'], [ana, 'ana'], [nobody, 'visitor']])
 
 test('the runner and the engine agree on bookmarks, whoever owns, belongs and asks', async () => {
@@ -343,7 +364,7 @@ test('the runner and the engine agree on bookmarks, whoever owns, belongs and as
     if (there) was[2][0].title = title
     assert.deepEqual(now, was)
     shared.push({
-      title: `Case ${shared.length + 1}`, rows, asker: people.get(me)!, asks: 'updateBookmark(row.id, "New")', came,
+      title: `Case ${shared.length + 1}`, id: article, rows, asker: people.get(me)!, asks: 'updateBookmark(row.id, "New")', came,
       holds: [there ? `expect read Bookmark where { id: row.id } == row with { title: ${literal(title)} }` : 'expect read Bookmark where { id: row.id } == Nothing'],
     })
   }
@@ -358,7 +379,7 @@ test('the runner and the engine agree on drafts, whoever owns, reads, writes and
     const { answer: came } = await askDraft(me)
     assert.deepEqual(await db.prepare('SELECT id, owner, reviewer, writer FROM draft').first(), { id: draft, owner, reviewer, writer })
     shared.push({
-      title: `Case ${shared.length + 1}`,
+      title: `Case ${shared.length + 1}`, id: draft,
       rows: [...person('mia'), ...person('ana'), `const row = new Draft { owner: ${people.get(owner)}.id, ${reviewer === null ? '' : `reviewer: ${people.get(reviewer)}.id, `}${writer === null ? '' : `writer: ${people.get(writer)}.id, `}title: "Old" }`, 'save row'],
       asker: people.get(me)!, asks: 'updateDraft(row.id, "New")', came,
       holds: [`expect read Draft where { id: row.id } == row with { title: ${literal(await draftTitle())} }`],
@@ -376,10 +397,61 @@ test('the runner and the engine agree on notes, with both fields and every kind 
     const now = (await noteRow())! as { title: string; body: string; owner: number }
     assert.equal(now.owner, mia)
     shared.push({
-      title: `Case ${shared.length + 1}`, rows: [...person('mia'), ...person('ana'), 'const row = new Note { owner: mia.id, title: "Old", body: "Long" }', 'save row'],
+      title: `Case ${shared.length + 1}`, id: note, rows: [...person('mia'), ...person('ana'), 'const row = new Note { owner: mia.id, title: "Old", body: "Long" }', 'save row'],
       asker: people.get(me)!, asks: `updateNote(row.id, ${literal(title)}, ${literal(body)})`, came,
       holds: [`expect read Note where { id: row.id } == row with { title: ${literal(now.title)}, body: ${literal(now.body)} }`],
     })
   }
   agree('notes', 'notes.roleplay', shared)
+})
+
+test('the runner and the engine agree on a procedure that only reads', async () => {
+  const shared: Shared[] = []
+  for (const me of [ana, nobody]) for (const owner of [mia, ana]) for (const reviewer of [null, mia, ana]) for (const there of [true, false]) {
+    await run(`DELETE FROM draft; INSERT INTO draft (id, owner, reviewer, writer, title) VALUES (${draft}, ${owner}, ${reviewer ?? 'NULL'}, ${ana}, 'Old')`)
+    const rows = [...person('mia'), ...person('ana'), `const row = new Draft { owner: ${people.get(owner)}.id, ${reviewer === null ? '' : `reviewer: ${people.get(reviewer)}.id, `}writer: ana.id, title: "Old" }`, 'save row']
+    if (!there) { await run('DELETE FROM draft'); rows.push('remove row') }
+    const before = JSON.stringify((await db.prepare('SELECT * FROM draft').all()).results)
+    const came = await askDraft(me, { procedure: 'readDraft' })
+    assert.deepEqual(came.saves, [])
+    assert.equal(JSON.stringify((await db.prepare('SELECT * FROM draft').all()).results), before)
+    shared.push({ title: `Case ${shared.length + 1}`, id: draft, rows, asker: people.get(me)!, asks: 'readDraft(row.id)', came: came.answer, holds: [] })
+  }
+  assert.equal(shared.filter(({ came }) => came.kind === 'Worked').length, 4)
+  assert.deepEqual(await requests(), [])
+  agree('drafts', 'drafts.roleplay', shared)
+})
+
+test('a stored value of a wrong type never comes out, and only who may read the row learns of it', async () => {
+  const wrong = { kind: 'Failed', says: 'Failed to read the draft.' }
+  for (const change of [`title = x'00'`, `title = ''`, `title = '${'x'.repeat(257)}'`, 'reviewer = 9007199254740993', `reviewer = 'mia'`, 'reviewer = -1', 'reviewer = 1.5']) {
+    await startDraft(dan, dan)
+    await run(`UPDATE draft SET ${change}`)
+    assert.deepEqual((await askDraft(mia, { procedure: 'readDraft' })).answer, wrong, change)
+    assert.deepEqual((await askDraft(ben, { procedure: 'readDraft' })).answer, { kind: 'NotFound' }, change)
+  }
+})
+
+test('a change from small to capital letters in between is noticed, also where the column takes them for the same', async () => {
+  await run(`ALTER TABLE draft RENAME TO kept; CREATE TABLE draft (id INTEGER PRIMARY KEY, owner INTEGER NOT NULL, reviewer INTEGER, writer INTEGER, title TEXT NOT NULL COLLATE NOCASE)`)
+  try {
+    await startDraft(dan, dan)
+    assert.deepEqual(await askDraft(mia, { meanwhile: `UPDATE draft SET title = 'OLD'` }), { answer: { kind: 'Worked', title: 'OLD' }, reads: 2, saves: [changed, saved] })
+  } finally {
+    await run('DROP TABLE draft; ALTER TABLE kept RENAME TO draft')
+  }
+})
+
+test('a procedure with a long text in it is read, and a file that is too large is not', async () => {
+  const words = new Uint32Array(new Uint8Array(readFileSync(here('../build/drafts.program'))).buffer)
+  const fails = 'Failed to save the draft.'
+  const at = words.findIndex((_, i) => words[i] === fails.length && String.fromCodePoint(...words.subarray(i + 1, i + 1 + fails.length)) === fails)
+  const longer = (length: number) => Uint32Array.from([...words.subarray(0, at), length, ...Array.from({ length }, () => 0x1f600), ...words.subarray(at + 1 + fails.length)]).buffer
+  const module = new WebAssembly.Module(readFileSync(here('../build/engine.wasm')))
+  const most = 262144 - (words.length - fails.length)
+  const app = startApp(module, longer(most))
+  assert.equal(app.file.procedure('updateDraft')?.fails, '\u{1F600}'.repeat(most))
+  const hooks = { read: async () => ({ there: true, facts: 1, row: ['Old', null] }), save: async () => saved }
+  assert.deepEqual(await askApp(app, hooks, {} as D1Database, 'readDraft', mia, { id: draft }, 'r'), { kind: 'Worked', fields: { reviewer: null, title: 'Old' } })
+  assert.throws(() => startApp(module, longer(most + 1)), RangeError)
 })

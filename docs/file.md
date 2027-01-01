@@ -11,7 +11,7 @@ It doesn't run the tests of the program. `roleplay test` does that.
 
 ## What it can hold so far
 
-Only what [piece 9](pieces.md#piece-9-the-engine-and-its-proof) names: a procedure that begins with one `read` by an id, `if (found == Nothing) return NotFound`, `with`, one `save`, and a `return` with `NotFound` or a `pick`. The fields of its table are texts and rows, each of them `optional` or not. A `save` sets only texts, and only to inputs.
+Only what [piece 9](pieces.md#piece-9-the-engine-and-its-proof) names: a procedure that begins with one `read` by an id, `if (found == Nothing) return NotFound`, `with`, one `save`, and a `return` with `NotFound` or a `pick`. The fields of its table are texts and rows, each of them `optional` or not. A `with` sets only texts, only to inputs, and no field that an earlier `with` has set already.
 
 All else is refused with the reason, such as "go: the engine doesn't know atMost yet". Nothing is left out without a word, but for three things:
 
@@ -21,7 +21,7 @@ All else is refused with the reason, such as "go: the engine doesn't know atMost
 
 ## How it is laid out
 
-The file is a row of whole numbers of 32 bits, the smallest byte first. Nothing in it points to another place, so it is read from front to back.
+The file is a row of whole numbers of 32 bits, the smallest byte first. Nothing in it points to another place, so it is read from front to back. A file has at most 262,144 numbers, which is 1 MiB. `roleplay build`, Lean and the glue each refuse a larger one.
 
 - **A list** is how many there are, and then each of them.
 - **A text** is a list of its characters, each as its number in Unicode.
@@ -81,7 +81,9 @@ The engine never looks at a value. It says where in the file the list stands, an
 
 `proofs/Check.lean` reads the file, writes what it read once more, and wants the same numbers. So how it reads needs no trust: whatever it understood is exactly what stands there, and the code fits the lines. Then it looks whether each name and each place exists, each input fits the field it goes into, each right is about a fact of the table, each `team.owner` goes through a field that holds a person there, each role is one that the glue can find, nobody uses a row before it was held against `Nothing`, and each `save` is the row that `only` names. No field can be set that a right rests on.
 
-`proofs/Broken.lean` breaks each file in 32 ways, and changes each number by itself. All 32 are refused. A changed number can make another program that is right as well, with another name or limit. Lean can't know that it isn't meant. But what the engine runs stands there twice, as lines and as code, so no single number changes that without being noticed.
+`proofs/Broken.lean` breaks each file in 32 ways, and all 32 are refused. It also changes each number by itself. What the engine runs stands in the file twice, as lines and as code, so none of these changes goes unnoticed there.
+
+The names, types, limits and facts stand there once, and the glue uses them. Between a quarter and a half of the changed numbers make another program that is right as well, such as one about a table with another name. Lean can't know that it isn't the one that was meant. So `scripts/engine` builds each file once more from the program and compares the two, byte by byte.
 
 ## What is proven
 
@@ -96,8 +98,12 @@ The statements stand in `engine/proofs/Engine/Theorems.lean`, and they are about
 
 It takes for granted:
 
-- **The step from the text to the file.** If the compiler misunderstood a line, the file says it wrong, and all else is right about the wrong thing. The tests of the program find that.
-- **The hooks.** `Brings` says what the one for reading promises, and `StillSo` what the one for saving does. Both are tested in `engine/tests`, not proven.
+- **The step from the text to the file.** If the compiler misunderstood a line, the file says it wrong, and all else is right about the wrong thing. The tests of the program find that only if the engine runs them too, as the next section shows for three programs.
+- **Who asks.** The caller is signed in, and the number that `begin` gets is the id of that person, the same one that the hooks get. 0 is a visitor. Signing in is the job of the glue, and none of that is built yet.
+- **The file in the memory.** It stands there from byte 0 on, whole and unchanged, and each of its bytes lies inside the memory and below 2^32. The glue makes the memory large enough, and the largest file is far below that.
+- **The hook that reads.** `Brings` says that it tells rightly whether the row is there and which facts hold. The values come from the same row at the same moment, which `carryOut` takes as given. Each has the type and the length its field says. The glue looks at that before it gives out or saves anything, and answers `Failed` if one doesn't.
+- **The hook that saves.** `StillSo` says that it compares each value exactly and asks for the rights again, and that this and the write happen as one step or not at all. D1 does that with a batch.
+- **The tables in the database.** They have the names of the program with a small first letter, and columns with the names of the fields. Each `id` is a whole number and there only once, and so are `team` and `user` together in `teamMember`. Rows are kept as whole numbers from 0 to 2^53 - 1. Nobody checks that yet. It comes with the [migrations](migrations.md).
 - **The glue in `engine/hooks`.** It finds the code of a procedure, puts the file into the memory, and takes the values from the lists. `carryOut` in Lean says what it has to do with a decision, and a person has to compare the two. It also holds each input against its type.
 - **What the file `engine.wat` says is what runs,** as in the trial.
 
@@ -106,10 +112,15 @@ It takes for granted:
 `scripts/engine` runs three programs in Cloudflare's runtime, with a database on this computer.
 
 - **The tests of the trial** pass for `updateBookmark`, with one change: a visitor gets `SignedOut`, as the language says, and not `NotFound`.
-- **The runner and the engine agree.** 104 requests go through the engine: for bookmarks and drafts each way in which two people can own, belong, write and read, and for notes four pairs of texts for each of three people. What the engine answers and what the rows hold then is written down as tests in roleplay, and the runner has to pass them all.
+- **The runner and the engine agree.** 128 requests go through the engine: for bookmarks and drafts each way in which two people can own, belong, write and read, for a draft that is only read also without a row, and for notes four pairs of texts for each of three people. What the engine answers, the id of the row included, and what the rows hold then is written down as tests in roleplay, and the runner has to pass them all.
+
+- **A wrong value in the database** never comes out, such as a text that is too long. Who may read the row gets `Failed`, and all others `NotFound`.
+- **Forms no app needs,** such as a `save` with `NotFound` behind it, are in `testdata/engine/forms`. They are only built and checked in Lean, and don't run in the engine.
+
+`Failed` comes with the text behind `fails`. These tests are about three programs and their tables. They don't show that the glue is right for every program.
 
 **One thing differs from the language, as in the trial.** A request number writes once. When it comes again and gets as far as saving, the answer is that it isn't known, whether the input is the same or not. The runner gives `AlreadyDone` for the same request. For that the caller, the procedure and the input have to be stored with the number, and that comes with a later piece.
 
 ## How fast it is
 
-`scripts/engine --speed` measures it on this computer. One decision takes about 40 nanoseconds. A whole request without a database takes about 5 microseconds, and 0.8 with the WebAssembly and the hooks that the trial had for this one procedure. Most of that is the glue, which puts the lists together anew for each request. A request to a database takes many times as long, so the engine isn't too slow.
+`scripts/engine --speed` measures it on this computer. One decision takes about 35 nanoseconds. A whole request without a database takes about 5 microseconds, and 0.7 with the WebAssembly and the hooks that the trial had for this one procedure. Most of that is the glue, which puts the lists together anew for each request. A request to a database takes many times as long, so the engine isn't too slow.

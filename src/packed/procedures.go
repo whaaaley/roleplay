@@ -174,7 +174,14 @@ func (p *procedure) with(slot program.Slot, made program.With) {
 	from := p.row(made.Of)
 	sets := make([][2]uint32, len(made.Fields))
 	for i, pair := range made.Fields {
-		sets[i] = [2]uint32{p.field(program.Picked{Name: pair.Name}), p.input(pair.Name, pair.Is)}
+		field := p.field(program.Picked{Name: pair.Name})
+		if origin(p.rows[from].sets, field) != 0 {
+			p.stop("%s is set twice on the way to one row, and the engine doesn't know that yet", pair.Name)
+		}
+		if p.of.fields[field].row {
+			p.stop("%s points to a row, and the engine can set only texts yet", pair.Name)
+		}
+		sets[i] = [2]uint32{field, p.input(pair.Name, pair.Is)}
 	}
 	p.lines = append(append(p.lines, lineWith, number(from)), pairs(sets)...)
 	p.rows = append(p.rows, row{slot: slot, sets: slices.Concat(sets, p.rows[from].sets)})

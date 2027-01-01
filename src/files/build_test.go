@@ -126,13 +126,20 @@ func TestBuildRefusesWhatTheEngineDoesNotKnow(t *testing.T) {
 		{"a fixed value", "with { title: newTitle }", "with { title: \"x\" }", "go: the engine can set a field only to an input yet, and title gets something else"},
 		{"a field of the time", "pick { id, title }\n  if", "pick { id, title, madeAt }\n  if", "go: the engine doesn't know madeAt yet"},
 		{"a second read", "  if (found == Nothing) return NotFound\n", "  if (found == Nothing) return NotFound\n  const more = read Note where { id } pick { id }\n  if (more == Nothing) return NotFound\n", "go: the engine knows only one read yet"},
+		{"a field that is set twice", "  save found with { title: newTitle }\n", "  const made = found with { title: newTitle }\n  save made with { title: newTitle }\n", "go: title is set twice on the way to one row, and the engine doesn't know that yet"},
+		{"a row in a field", "(id: Note.id, newTitle: Note.title)", "(id: Note.id, newTitle: Note.title, by: User.id)", "go: owner points to a row, and the engine can set only texts yet"},
+		{"a program that is too large", "fails: \"No.\"", "fails: \"" + strings.Repeat("x", 262144) + "\"", "and a file for the engine has 262144 at most"},
 		{"no procedure", tiny[strings.Index(tiny, "procedure"):], "", "there is no procedure in this program"},
 	} {
 		t.Run(one.name, func(t *testing.T) {
 			if !strings.Contains(tiny, one.old) {
 				t.Fatal("this isn't in the program")
 			}
-			got, wrong := built(t, strings.Replace(tiny, one.old, one.new, 1))
+			program := strings.Replace(tiny, one.old, one.new, 1)
+			if one.name == "a row in a field" {
+				program = strings.NewReplacer("edit(title): owner", "edit(title, owner): owner", "with { title: newTitle }", "with { title: newTitle, owner: by }", "go(note.id, \"New\")", "go(note.id, \"New\", mia.id)").Replace(program)
+			}
+			got, wrong := built(t, program)
 			if got != nil || !strings.Contains(wrong, one.says) {
 				t.Errorf("got %q, want %q", wrong, one.says)
 			}

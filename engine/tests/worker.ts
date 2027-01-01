@@ -7,7 +7,8 @@ import bookmarks from './bookmarks.program'
 import drafts from './drafts.program'
 import notes from './notes.program'
 
-const apps = { updateBookmark: start(module, bookmarks), updateDraft: start(module, drafts), updateNote: start(module, notes) }
+const others = start(module, drafts)
+const apps = { readDraft: others, updateBookmark: start(module, bookmarks), updateDraft: others, updateNote: start(module, notes) }
 
 type Asked = { procedure?: keyof typeof apps; me: number; id: number; title: string; body?: string; request: string; meanwhile?: string; times?: number; breaks?: 'read' | 'save' | 'reply' }
 

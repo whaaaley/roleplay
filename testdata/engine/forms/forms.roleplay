@@ -1,0 +1,113 @@
+// forms that no app needs, to see that whatever gets built also passes the check in Lean
+
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+caller signedIn { knownUser }
+
+use login for knownUser
+use memory for read, save
+
+table Draft
+  owner: User
+  writer: optional User
+  title: text(1 to 256)
+
+  can
+    read: owner
+    edit(title): owner, writer
+
+procedure setsTwoRows(id: Draft.id, one: Draft.title, two: Draft.title)
+  fails: "Failed."
+  only: edits Draft where { id }
+
+  const found = read Draft where { id } pick { title, id }
+  if (found == Nothing) return NotFound
+
+  const made = found with { title: one }
+  const other = found with { title: two }
+  save made
+  return other pick { title }
+
+procedure setsAndForgets(id: Draft.id, one: Draft.title, two: Draft.title)
+  fails: "Failed."
+
+  const found = read Draft where { id } pick { title, id }
+  if (found == Nothing) return NotFound
+
+  const made = found with { title: one }
+  return made pick { title }
+
+procedure savesAndHides(id: Draft.id, one: Draft.title, two: Draft.title)
+  fails: "Failed."
+  only: edits Draft where { id }
+
+  const found = read Draft where { id } pick { title, id }
+  if (found == Nothing) return NotFound
+
+  save found with { title: one }
+  return NotFound
+
+procedure givesTheId(id: Draft.id, one: Draft.title, two: Draft.title)
+  fails: "Failed."
+
+  const found = read Draft where { id } pick { title, id }
+  if (found == Nothing) return NotFound
+
+  return found pick { id }
+
+procedure neverLooks(one: Draft.title, id: Draft.id, two: Draft.title)
+  fails: "Failed."
+
+  const found = read Draft where { id } pick { writer }
+  return NotFound
+
+test "setsTwoRows can be asked"
+  const mia = new User { name: "Mia" }
+  save mia
+  const draft = new Draft { owner: mia.id, title: "Old" }
+  save draft
+
+  const answer = mia asks setsTwoRows(draft.id, "One", "Two")
+  expect answer != Refused
+  expect read Draft where { id: draft.id } == draft with { title: "One" }
+
+test "setsAndForgets can be asked"
+  const mia = new User { name: "Mia" }
+  save mia
+  const draft = new Draft { owner: mia.id, title: "Old" }
+  save draft
+
+  const answer = mia asks setsAndForgets(draft.id, "One", "Two")
+  expect answer != Refused
+
+test "savesAndHides can be asked"
+  const mia = new User { name: "Mia" }
+  save mia
+  const draft = new Draft { owner: mia.id, title: "Old" }
+  save draft
+
+  const answer = mia asks savesAndHides(draft.id, "One", "Two")
+  expect answer != Refused
+  expect read Draft where { id: draft.id } == draft with { title: "One" }
+
+test "givesTheId can be asked"
+  const mia = new User { name: "Mia" }
+  save mia
+  const draft = new Draft { owner: mia.id, title: "Old" }
+  save draft
+
+  const answer = mia asks givesTheId(draft.id, "One", "Two")
+  expect answer != Refused
+
+test "neverLooks can be asked"
+  const mia = new User { name: "Mia" }
+  save mia
+  const draft = new Draft { owner: mia.id, title: "Old" }
+  save draft
+
+  const answer = mia asks neverLooks("One", draft.id, "Two")
+  expect answer != Refused

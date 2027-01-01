@@ -10,7 +10,7 @@ const { engine, file } = app
 const trial = new WebAssembly.Instance(new WebAssembly.Module(here('../build/updateBookmark.wasm'))).exports as unknown as {
   found: (me: bigint, id: bigint, newTitle: number, there: number, owner: bigint, teamOwner: bigint, role: number, url: number) => number[]
 }
-const { code } = file.procedures.get('updateBookmark')!
+const { code } = file.procedure('updateBookmark')!
 
 const calls = 1_000_000
 let sum = 0

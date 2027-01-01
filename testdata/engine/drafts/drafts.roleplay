@@ -31,6 +31,14 @@ procedure updateDraft(id: Draft.id, newTitle: Draft.title)
   save found with { title: newTitle }
   return found pick { title }
 
+procedure readDraft(id: Draft.id)
+  fails: "Failed to read the draft."
+
+  const found = read Draft where { id } pick { title, reviewer }
+  if (found == Nothing) return NotFound
+
+  return found pick { reviewer, title }
+
 test "A writer who may read it changes the title"
   const mia = new User { name: "Mia" }
   save mia
@@ -76,3 +84,19 @@ test "What comes back is what was there before"
 
   expect answer == { title: "Old" }
   expect read Draft where { id: draft.id } == draft with { title: "New" }
+
+test "The owner and the reviewer read a draft"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const ben = new User { name: "Ben" }
+  save ben
+  const draft = new Draft { owner: mia.id, reviewer: dan.id, writer: ben.id, title: "Old" }
+  save draft
+
+  const answer = dan asks readDraft(draft.id)
+  expect answer == { reviewer: dan.id, title: "Old" }
+
+  const other = ben asks readDraft(draft.id)
+  expect other == NotFound

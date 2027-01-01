@@ -1,6 +1,6 @@
 import Roleplay.Read
 
-/-! `lean --run Broken.lean <files>` breaks each file in many ways and looks whether the check notices. The first of each list is a mistake the compiler could make: the file is written anew around it, so only a rule can find it. Then each number of the file is changed by itself. Some of those are files of another program that is right, with another name or limit. But what the engine runs stands in the file twice, as lines and as code, so no single number can change it. -/
+/-! `lean --run Broken.lean <files>` breaks each file in many ways and looks whether the check notices. The first of each list is a mistake the compiler could make: the file is written anew around it, so only a rule can find it. Then each number of the file is changed by itself. Some of those are files of another program that is right, with another name, limit, type or fact, and it counts them. What the engine itself runs stands in the file twice, as lines and as code, so no single number can change that. -/
 
 open Roleplay.File
 
@@ -52,7 +52,7 @@ def breaks : List (String × (File → File)) := [
   ("the first field isn't the id", onTable fun t => { t with fields := t.fields.reverse }),
   ("two tables have one name", fun f => { f with names := f.names.map fun _ => "User" })]
 
-/-- What the engine runs, and for which table. -/
+/-- What the engine runs, and for which table. The names, types and facts are for the glue, and aren't in here. -/
 def runs (f : File) : List (Option (Nat × List Nat)) :=
   f.procedures.map fun p => f.tables[p.table]?.map fun t => (t.name, p.code t)
 
@@ -66,11 +66,13 @@ def main (arguments : List String) : IO UInt32 := do
       if broken == f then IO.println s!"{path}: this changes nothing: {name}"; wrong := true
       if (read broken.words).isSome then IO.println s!"{path}: not noticed: {name}"; wrong := true
     let mut tried := 0
+    let mut others := 0
     for i in List.range words.length do
       for new in [words[i]! + 1, words[i]! - 1, 0, 2 ^ 32 - 1] do
         if new ≠ words[i]! then
           tried := tried + 1
           if let some g := read (words.set i new) then
+            others := others + 1
             if runs g != runs f then IO.println s!"{path}: number {i} can be {new}, and the engine does something else"; wrong := true
-    IO.println s!"{path}: {breaks.length} mistakes and {tried} changed numbers, and none that passes changes what the engine runs"
+    IO.println s!"{path}: {breaks.length} mistakes refused. Of {tried} changed numbers, {others} make another program that is right, and none changes the code of the engine"
   return if wrong || arguments.isEmpty then 1 else 0
