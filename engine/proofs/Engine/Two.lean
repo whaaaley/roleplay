@@ -8,8 +8,6 @@ open Roleplay.File (Worth Places truth nothing)
 
 variable {α : Type} (base : MachineStore α)
 
-theorem truth_if (b : Prop) [Decidable b] : truth (decide b) = .number (if b then 1 else 0) := truth_is b
-
 /-- The code of a step that works on two values. -/
 def twoCode (how : Nat) : List Nat := if how = 23 ∨ how = 24 then [23, how - 22] else [how]
 
@@ -31,7 +29,7 @@ theorem take_goes {g : Ground} {s : Now} {j : Junk} (f : Fine g s) (some_ : s.fr
 theorem texts_goes {g : Ground} {s : Now} {j : Junk} (f : Fine g s) (some_ : s.frame + 16 ≤ s.top) (code : At g s.next [22]) {l r : List UInt32}
     (sa : Stands s.mem (g.area s) (.text l) (at64 s.mem (s.top - 16))) (sb : Stands s.mem (g.area s) (.text r) (at64 s.mem (s.top - 8))) :
     Ends base (head base s j) (Gives g 0 s (s.next + 4) (s.top - 16) (truth (l = r))) := by
-  rw [truth_is]
+  rw [truth_if]
   obtain ⟨x, a, lx, ax⟩ := spells sa
   obtain ⟨y, b, ly, bx⟩ := spells sb
   have hx := f.lies lx; have hy := f.lies ly
@@ -145,7 +143,7 @@ theorem two_goes {g : Ground} {s : Now} {j : Junk} (f : Fine g s) (some_ : s.fra
     split at is
     · cases is
     · rename_i fine; exact Option.some.inj is ▸ mod_goes base f some_ code sa sb fine
-  · rw [Stands] at sa sb; rw [truth_is] at is; exact Option.some.inj is ▸ equal_goes base f some_ code sa sb
+  · rw [Stands] at sa sb; rw [truth_if] at is; exact Option.some.inj is ▸ equal_goes base f some_ code sa sb
   · split at is
     · rename_i none_
       have := unequal sa
@@ -162,7 +160,7 @@ theorem two_goes {g : Ground} {s : Now} {j : Junk} (f : Fine g s) (some_ : s.fra
       rw [sa, ite_eq_right (Ne.symm this)] at r
       exact Option.some.inj is ▸ r
     · cases is
-  · rw [Stands] at sa sb; rw [truth_is] at is; exact Option.some.inj is ▸ less_goes base f some_ code sa sb
+  · rw [Stands] at sa sb; rw [truth_if] at is; exact Option.some.inj is ▸ less_goes base f some_ code sa sb
   · split at is
     · cases is
     · rename_i l k up

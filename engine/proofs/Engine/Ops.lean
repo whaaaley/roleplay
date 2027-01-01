@@ -14,7 +14,7 @@ theorem slice_rest {n p : Nat} (h : p + 8 < 2 ^ 32) (k : n + 1 < 2 ^ 32) : slice
   show _ - 4294967288 = _
   omega
 
-theorem truth_is (b : Prop) [Decidable b] : truth (decide b) = .number (if b then 1 else 0) := by unfold truth; by_cases b <;> simp [*]
+theorem truth_if (b : Prop) [Decidable b] : truth (decide b) = .number (if b then 1 else 0) := by unfold truth; by_cases b <;> simp [*]
 
 theorem Fine.small_ {g : Ground} {s : Now} (f : Fine g s) : (g.area s).front < 2 ^ 32 ∧ (g.area s).end_ < 2 ^ 32 := by
   have := f.small; have := f.front; have := f.low; have := f.fits; have := f.heap
@@ -38,7 +38,7 @@ theorem one_goes {g : Ground} {s : Now} {j : Junk} (f : Fine g s) (some_ : s.fra
   · rw [Stands] at stands
     obtain ⟨j', r⟩ := not_step base { s with next := s.next + 4, left := s.left - 1 } j good (by dsimp only; omega)
     refine .now base r (simple _ ?_)
-    rw [← Option.some.inj is, truth_is]
+    rw [← Option.some.inj is, truth_if]
     dsimp only
     rw [stands]
   · rename_i l
