@@ -2,3 +2,4 @@
 build/
 /PLAN.md
 /.saga/
+.wrangler/

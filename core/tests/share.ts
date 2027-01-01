@@ -20,6 +20,8 @@ const mf = new Miniflare(convertV4MiniflareOptions({
     { type: 'CompiledWasm', path: 'tests/sendShare.wasm', contents: readFileSync(here('../build/sendShare.wasm')) },
   ],
   compatibilityDate: '2026-12-01',
+  // Or it asks Cloudflare where this computer is, and keeps the answer in a file.
+  cf: false,
   d1Databases: ['DB'],
 }))
 
