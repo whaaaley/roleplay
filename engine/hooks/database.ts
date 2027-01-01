@@ -61,15 +61,16 @@ export const UNKNOWN = 2
 export const REQUEST = 'CREATE TABLE request (number TEXT PRIMARY KEY NOT NULL, holds INTEGER NOT NULL)'
 
 // The first statement of each save, so it is about the very tables that the save meets. It gives an error, and with it nothing is written, where a save could do more than the program says:
-// the table of the requests is another one, there is a trigger, or a row changes along with the one it points to. A program never changes an id, so what happens to others then doesn't matter.
+// the table of the requests is another one, there is a trigger, a row changes along with the one it points to, or a column is worked out from others. A program never changes an id, so what happens to others then doesn't matter.
 const LOOK = `SELECT CASE WHEN (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'request' AND sql = '${REQUEST}') = 1
   AND NOT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'trigger')
-  AND NOT EXISTS (SELECT 1 FROM sqlite_master t, pragma_foreign_key_list(t.name) k WHERE t.type = 'table' AND t.name NOT LIKE '\\_cf%' ESCAPE '\\' AND k.on_update NOT IN ('NO ACTION', 'RESTRICT'))
+  AND NOT EXISTS (SELECT 1 FROM sqlite_master t, pragma_foreign_key_list(t.name) k WHERE t.type = 'table' AND k.on_update NOT IN ('NO ACTION', 'RESTRICT'))
+  AND NOT EXISTS (SELECT 1 FROM sqlite_master t, pragma_table_xinfo(t.name) c WHERE t.type = 'table' AND c.hidden <> 0)
   THEN 1 ELSE json('no') END`
 
 // Promise: with SAVED these fields are stored, and at that moment the row still held each value that was read, and who asks could still read them and change these fields. With CHANGED it wasn't so, and nothing is written. With UNKNOWN nobody can tell whether it is stored.
 // The second statement looks once more at the row. If something changed, it puts NULL into a column that takes none, and D1 undoes the whole batch.
-// The rights are asked again, and may hold for another reason than before. The rest is compared by the values themselves, also those that are about to go: whoever saves has to have seen what they replace. A column may take `a` and `A` for the same, and this doesn't.
+// The rights are asked again, and may hold for another reason than before. Each value behind `pick` is compared by itself, also one that is about to go. A field that is set and wasn't read isn't compared: who may change it can do so without having seen it. A column may take `a` and `A` for the same, and this doesn't.
 // `OR ABORT` stands above what a table says for a broken rule, such as to throw the other row out.
 export const save = async (db: D1Database, file: File, { table, pick }: Procedure, me: number, id: number, sets: [number, Value][], row: Value[], request: string): Promise<number> => {
   const one = (rights: number): string => `(${table.facts.filter((_, i) => rights >>> i & 1).map((fact) => asks(file, table, fact)).join(' OR ') || '0'})`

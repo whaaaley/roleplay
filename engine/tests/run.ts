@@ -425,11 +425,18 @@ test('the runner and the engine agree on a procedure that only reads', async () 
     const came = await askDraft(me, { procedure: 'readDraft' })
     assert.deepEqual(came.saves, [])
     assert.equal(JSON.stringify((await db.prepare('SELECT * FROM draft').all()).results), before)
-    shared.push({ title: `Case ${shared.length + 1}`, id: draft, rows, asker: people.get(me)!, asks: 'readDraft(row.id)', came: came.answer, holds: [] })
+    shared.push({ title: `Case ${shared.length + 1}`, id: draft, rows, asker: people.get(me)!, asks: 'readDraft(row.id)', came: came.answer, holds: [`expect read Draft where { id: row.id } == ${there ? 'row' : 'Nothing'}`] })
   }
   assert.equal(shared.filter(({ came }) => came.kind === 'Worked').length, 4)
   assert.deepEqual(await requests(), [])
   agree('drafts', 'drafts.roleplay', shared)
+})
+
+test('a field that was not read can change in between, and whoever may change it still replaces it', async () => {
+  await run(`DELETE FROM draft; INSERT INTO draft (id, owner, writer, title) VALUES (${draft}, ${mia}, ${ben}, 'Old')`)
+  const came = await askDraft(mia, { procedure: 'setsUnseen', title: 'One', body: 'Two', meanwhile: `UPDATE draft SET mark = 'Theirs'` })
+  assert.deepEqual(came, { answer: { kind: 'Worked', fields: { title: 'Old' } }, reads: 1, saves: [saved] })
+  assert.equal((await db.prepare('SELECT mark FROM draft').first<{ mark: string }>())?.mark, 'One')
 })
 
 test('a stored value of a wrong type never comes out, and only who may read the row learns of it', async () => {
@@ -457,7 +464,8 @@ test('nothing is saved where the table of the requests is another one, or other 
   const back = other('number TEXT PRIMARY KEY NOT NULL, holds INTEGER NOT NULL')
   for (const [change, undo] of [
     [other('number TEXT PRIMARY KEY NOT NULL, holds INTEGER'), back], [other('number TEXT PRIMARY KEY NOT NULL, holds INTEGER NOT NULL ON CONFLICT IGNORE'), back], [other('number TEXT NOT NULL, holds INTEGER NOT NULL'), back],
-    [`CREATE TABLE copy (title TEXT REFERENCES draft (title) ON UPDATE CASCADE)`, 'DROP TABLE copy'],
+    [`CREATE UNIQUE INDEX one ON draft (title); CREATE TABLE _cforeign (title TEXT REFERENCES draft (title) ON UPDATE CASCADE); INSERT INTO _cforeign VALUES ('Old')`, 'DROP TABLE _cforeign; DROP INDEX one'],
+    [`ALTER TABLE draft ADD COLUMN mirror TEXT AS (title)`, 'ALTER TABLE draft DROP COLUMN mirror'],
     ['CREATE TRIGGER more AFTER UPDATE ON draft BEGIN SELECT 1', 'DROP TRIGGER more'],
   ]) {
     await startDraft(dan, dan)
@@ -477,17 +485,19 @@ test('the runner and the engine agree on forms that no app needs', async () => {
   const shared: Shared[] = []
   const answers = {
     setsTwoRows: [{ kind: 'Worked', fields: { title: 'Two' } }, 'One'], setsAndForgets: [{ kind: 'Worked', fields: { title: 'One' } }, 'Old'], savesAndHides: [{ kind: 'NotFound' }, 'One'],
-    givesTheId: [{ kind: 'Worked', fields: { id: draft } }, 'Old'], givesTheKind: [{ kind: 'Worked', fields: { kind: 'Odd' } }, 'Old'], neverLooks: [{ kind: 'NotFound' }, 'Old'],
+    givesTheId: [{ kind: 'Worked', fields: { id: draft } }, 'Old'], givesTheKind: [{ kind: 'Worked', fields: { kind: 'Odd' } }, 'Old'], setsUnseen: [{ kind: 'Worked', fields: { title: 'Old' } }, 'Old'], neverLooks: [{ kind: 'NotFound' }, 'Old'],
   } as const
   for (const [procedure, [answer, title]] of Object.entries(answers)) for (const me of [mia, ana, nobody]) {
     await run(`DELETE FROM draft; INSERT INTO draft (id, owner, writer, title, kind) VALUES (${draft}, ${mia}, ${mia}, 'Old', 'Odd')`)
     const came = await askDraft(me, { procedure, title: 'One', body: 'Two' })
     assert.deepEqual(came.answer, me === mia ? answer : { kind: me === ana ? 'NotFound' : 'SignedOut' }, procedure)
     assert.equal(await draftTitle(), me === mia ? title : 'Old', procedure)
+    const mark = (await db.prepare('SELECT mark FROM draft').first<{ mark: string | null }>())!.mark
+    assert.equal(mark, me === mia && procedure === 'setsUnseen' ? 'One' : null)
     shared.push({
       title: `Case ${shared.length + 1}`, id: draft, rows: [...person('mia'), ...person('ana'), 'const row = new Draft { owner: mia.id, writer: mia.id, title: "Old", kind: "Odd" }', 'save row'],
       asker: people.get(me)!, asks: procedure === 'neverLooks' ? 'neverLooks("One", row.id, "Two")' : `${procedure}(row.id, "One", "Two")`, came: came.answer,
-      holds: [`expect read Draft where { id: row.id } == row with { title: ${literal(await draftTitle())} }`],
+      holds: [`expect read Draft where { id: row.id } == row with { title: ${literal(await draftTitle())}, mark: ${mark === null ? 'Nothing' : literal(mark)} }`],
     })
   }
   agree('forms', 'forms.roleplay', shared)
