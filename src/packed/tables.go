@@ -68,6 +68,8 @@ func (f *file) open(of *program.Table) *table {
 				stop("the right in line %d says to which value, and the engine doesn't know that yet", right.Line)
 			}
 			made.gives(made.edit, right, made.asks(right))
+		case program.Add, program.Remove, program.Attach:
+			// No procedure the engine knows needs them.
 		}
 	}
 	return made

@@ -4,7 +4,6 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"slices"
 
@@ -76,9 +75,8 @@ func distinct(paths []string, to, tests string) error {
 
 // same says whether two paths lead to one file, also when it isn't there yet.
 func same(one, other string) bool {
-	first, err := os.Stat(one)
-	if second, wrong := os.Stat(other); err == nil && wrong == nil {
-		return os.SameFile(first, second)
+	if same, known := sameFile(one, other); known {
+		return same
 	}
 	return ends(one) == ends(other)
 }
@@ -86,7 +84,7 @@ func same(one, other string) bool {
 // ends follows links to where a file will be. Forty of them are more than a system follows. No path is shortened before its links are followed, since behind a linked folder .. leads out of where the link goes.
 func ends(path string) string {
 	for range 40 {
-		to, err := os.Readlink(path)
+		to, err := linkOf(path)
 		if err != nil {
 			break
 		}
@@ -100,10 +98,10 @@ func ends(path string) string {
 	if folder == "" {
 		folder = "."
 	}
-	if real, err := filepath.EvalSymlinks(folder); err == nil {
+	if real, err := realOf(folder); err == nil {
 		folder = real
 	}
-	if whole, err := filepath.Abs(folder); err == nil {
+	if whole, err := wholeOf(folder); err == nil {
 		folder = whole
 	}
 	return filepath.Join(folder, name)
@@ -114,13 +112,13 @@ func write(to string, numbers []uint32) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(to, held, 0o644) //nolint:gosec // Whoever runs the app reads it.
+	return writeFile(to, held)
 }
 
 func load(paths []string) ([]string, error) {
 	texts := make([]string, len(paths))
 	for i, path := range paths {
-		text, err := os.ReadFile(path)
+		text, err := readFile(path)
 		if err != nil {
 			return nil, err
 		}

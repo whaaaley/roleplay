@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -150,19 +149,11 @@ func (r *result) runs(ctx context.Context, test program.Step, source string, see
 
 // find gives the files of the program at this path.
 func find(path string) ([]string, error) {
-	var files []string
-	err := filepath.WalkDir(path, func(at string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if !entry.IsDir() && strings.HasSuffix(at, ending) {
-			files = append(files, at)
-		}
-		return nil
-	})
+	files, err := filesIn(path)
 	if err != nil {
 		return nil, err
 	}
+	files = slices.DeleteFunc(files, func(at string) bool { return !strings.HasSuffix(at, ending) })
 	if len(files) == 0 {
 		return nil, fmt.Errorf("%s has no file that ends in %s", path, ending)
 	}

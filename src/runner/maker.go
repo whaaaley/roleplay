@@ -3,7 +3,6 @@ package runner
 import (
 	"hash/fnv"
 	"maps"
-	"math/rand/v2"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -39,7 +38,7 @@ type (
 	// making is the case under way. used are the values that stand somewhere in it, so that two of them are often the same.
 	making struct {
 		*maker
-		*rand.Rand
+		*chance
 		example
 		used  []any
 		under map[*program.Table]bool
@@ -99,7 +98,7 @@ func spreads(tables []*program.Table, near, removed map[*program.Table]bool) {
 
 // made gives the case with this number. lacks is a table of which no row could be made.
 func (m *maker) made(at int) (one example, lacks string) {
-	c := &making{maker: m, Rand: rand.New(rand.NewPCG(m.seed, uint64(at))), under: map[*program.Table]bool{}}
+	c := &making{maker: m, chance: chanceOf(m.seed, uint64(at)), under: map[*program.Table]bool{}}
 	m.run.forgets()
 	c.example = example{store: empty(), gone: map[key]row{}}
 	for i, table := range m.tables {

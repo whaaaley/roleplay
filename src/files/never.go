@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"slices"
 	"strings"
 
@@ -44,7 +43,7 @@ func (r *result) asks(paths []string, made []checker.Made, seen *needed.Seen) er
 
 func (r *result) misses(path string, cases []needed.Case, idle []needed.Idle, seen *needed.Seen) error {
 	beside := strings.TrimSuffix(path, ending) + list
-	text, err := os.ReadFile(beside)
+	text, err := readFile(beside)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}

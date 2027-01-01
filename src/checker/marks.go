@@ -143,6 +143,8 @@ func (s *scope) inherits(node *tree.Node, kind program.Type) mark {
 		}
 	case tree.Phrase:
 		return s.behind(node, kind)
+	case tree.Number, tree.Text, tree.Label:
+		// Only its parts can bring a mark.
 	}
 	var made mark
 	for i := range node.Parts {
