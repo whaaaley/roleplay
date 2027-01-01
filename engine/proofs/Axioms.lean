@@ -11,3 +11,5 @@ import Engine
 #print axioms Roleplay.File.read_is
 #print axioms Engine.said_proven_holds
 #print axioms Roleplay.File.readTests_is
+#print axioms Engine.works_out_what_it_says
+#print axioms Roleplay.File.File.stands_at

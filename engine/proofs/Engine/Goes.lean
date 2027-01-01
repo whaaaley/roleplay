@@ -110,9 +110,9 @@ theorem At.word {g : Ground} {a w : Nat} {more : List Nat} (h : At g a (w :: mor
   exact this.2.2.1
 
 /-- A step begins: it gives up, or there is room for one more value and it finds which step it is. -/
-theorem starts {g : Ground} {s : Now} {j : Junk} {so : Now → Prop} (f : Fine g s) {k : Nat} {more : List Nat} (h : At g s.next (k :: more))
-    (goes : Now.Good { s with next := s.next + 4, left := s.left - 1 } → Ends base (within base { s with next := s.next + 4, left := s.left - 1 } { j with op := .ofNat k } dispatch) so) :
-    Ends base (head base s j) so := by
+theorem begins_ {g : Ground} {s : Now} {j : Junk} (f : Fine g s) {k : Nat} {more : List Nat} (h : At g s.next (k :: more)) :
+    Reaches (head base s j) (gaveUp base s.mem) ∨
+      Now.Good { s with next := s.next + 4, left := s.left - 1 } ∧ Reaches (head base s j) (within base { s with next := s.next + 4, left := s.left - 1 } { j with op := .ofNat k } dispatch) := by
   have fits := h.fits
   have := f.small; have := f.front; have := f.low; have := f.fits; have := f.heap; have := f.file; have inside := f.inside
   rw [List.length_cons] at fits
@@ -120,9 +120,16 @@ theorem starts {g : Ground} {s : Now} {j : Junk} {so : Now → Prop} (f : Fine g
   rw [← workBody_is] at r
   by_cases stop : s.left = 0 ∨ s.heap < s.top + 8
   · rw [ite_eq_left stop] at r
-    exact .stop base r
+    exact .inl r
   · rw [ite_eq_right stop, h.word f] at r
-    rcases goes ⟨f.low, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩ with ⟨m, r'⟩ | ⟨t, k, r', is⟩
+    exact .inr ⟨⟨f.low, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩, r⟩
+
+theorem starts {g : Ground} {s : Now} {j : Junk} {so : Now → Prop} (f : Fine g s) {k : Nat} {more : List Nat} (h : At g s.next (k :: more))
+    (goes : Now.Good { s with next := s.next + 4, left := s.left - 1 } → Ends base (within base { s with next := s.next + 4, left := s.left - 1 } { j with op := .ofNat k } dispatch) so) :
+    Ends base (head base s j) so := by
+  rcases begins_ base f h with r | ⟨good, r⟩
+  · exact .stop base r
+  · rcases goes good with ⟨m, r'⟩ | ⟨t, k, r', is⟩
     · exact .inl ⟨m, r.trans r'⟩
     · exact .inr ⟨t, k, r.trans r', is⟩
 
