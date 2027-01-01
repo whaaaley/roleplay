@@ -233,7 +233,11 @@ func (s *scope) math(node *tree.Node, left program.Value, leftKind program.Type,
 		}
 		fail(node, "%s doesn't work between %s and %s", node.Word, called(leftKind), called(rightKind))
 	}
-	return program.Math{Sign: node.Word[0], Left: left, Right: right}, limits(node, a, b)
+	made := program.Math{Sign: node.Word[0], Left: left, Right: right}
+	if s.building != nil && s.building.loose {
+		return made, program.Number{Low: -program.Most, High: program.Most}
+	}
+	return made, limits(node, a, b)
 }
 
 // ends gives the numbers of the right side at which the result can be smallest or largest.

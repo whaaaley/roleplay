@@ -109,6 +109,8 @@ type scope struct {
 	over  bool
 	// written says that a write has already stood on this way, and planned that these lines stand in a together.
 	written, planned bool
+	// dead says that in the case of a function that is looked at nobody gets here.
+	dead bool
 }
 
 func fail(node *tree.Node, says string, with ...any) {
@@ -209,6 +211,9 @@ func (s *scope) block() *scope {
 func (s *scope) steps(lines []*tree.Node, top bool) []program.Step {
 	steps := make([]program.Step, 0, len(lines))
 	for i, line := range lines {
+		if s.dead {
+			break
+		}
 		step := s.step(line, top)
 		if _, back := step.(program.Return); back && i < len(lines)-1 {
 			fail(lines[i+1], "nothing can stand behind a return")

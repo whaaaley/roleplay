@@ -16,6 +16,10 @@ type building struct {
 	smaller map[program.Slot]bool
 	// told says that what it gives stands behind gives.
 	told bool
+	// one is the case that is looked at, or nil when it is about all that can go in.
+	one *one
+	// loose says that no limit is looked at, since each case is looked at by itself.
+	loose bool
 }
 
 // title gives the name behind a word such as function, and refuses one that is taken.
@@ -61,10 +65,29 @@ func (s *scope) parameters(head *tree.Node) []program.Parameter {
 
 func (s *scope) function(line *tree.Node) {
 	title := s.title(line.Parts[0], "function")
+	made, mistake := s.tried(line, title)
+	if mistake != nil {
+		made = s.cased(line, title, mistake)
+	}
+	// Whatever was checked against an older one of this name was checked against something else.
+	if old := s.functions[title.Word]; old != nil {
+		s.forget(old)
+	}
+	s.functions[title.Word], s.fresh[title.Word] = made, true
+}
+
+// built checks a function, for all that can go in or for one case only.
+func (s *scope) built(line, title *tree.Node, only *one, loose bool) *program.Function {
 	made := &program.Function{Name: title.Word, Uses: program.Uses{}, Size: weight(line), First: s.slots + 1}
 	in := s.block()
-	in.names, in.uses, in.building = map[string]name{}, made.Uses, &building{Function: made, smaller: map[program.Slot]bool{}}
+	in.names, in.uses, in.building = map[string]name{}, made.Uses, &building{Function: made, smaller: map[program.Slot]bool{}, one: only, loose: loose}
 	made.Takes = in.parameters(line.Parts[0])
+	if only != nil {
+		word := made.Takes[0].Name
+		is := in.names[word]
+		is.kind = exactly(only.is)
+		in.names[word] = is
+	}
 	if len(line.Block) == 0 {
 		fail(line, "a function has its steps below it. One written by hand doesn't work here yet")
 	}
@@ -76,6 +99,9 @@ func (s *scope) function(line *tree.Node) {
 		in.building.told = true
 	}
 	made.Steps = in.steps(line.Block, false)
+	if only != nil {
+		return made
+	}
 	if _, ends := made.Steps[len(made.Steps)-1].(program.Return); !ends {
 		fail(line.Block[len(line.Block)-1], "a function ends in a return")
 	}
@@ -86,11 +112,7 @@ func (s *scope) function(line *tree.Node) {
 	if unknown(made.Gives) {
 		fail(title, "nothing says what would be in the list that %s gives. gives behind its ( ) can say it", title.Word)
 	}
-	// Whatever was checked against an older one of this name was checked against something else.
-	if old := s.functions[title.Word]; old != nil {
-		s.forget(old)
-	}
-	s.functions[title.Word], s.fresh[title.Word] = made, true
+	return made
 }
 
 // forget takes away what was checked against this table or function.
@@ -111,8 +133,14 @@ func (s *scope) give(line *tree.Node) program.Step {
 		fail(line.Parts[0], "a function can't give %s", called(kind))
 	}
 	made := s.building
+	if made.loose {
+		return program.Return{Is: value}
+	}
 	if made.told {
 		fit(line.Parts[0], made.Name, kind, made.Gives, "gives")
+		if made.one != nil {
+			fit(line.Parts[0], made.Name, kind, made.one.gives(exactly(made.one.is)), "gives")
+		}
 		return program.Return{Is: value}
 	}
 	if made.Gives != nil {
@@ -148,23 +176,30 @@ func (s *scope) call(node *tree.Node) (program.Value, program.Type) {
 	if len(node.Parts) != len(function.Takes) {
 		fail(node, "%s takes %d, and here stand %d", function.Name, len(function.Takes), len(node.Parts))
 	}
-	made := program.Call{Function: function}
+	made, gives := program.Call{Function: function}, function.Gives
 	for i, part := range node.Parts {
 		value, kind := s.value(part)
 		if _, row := kind.(program.Row); row {
 			fail(part, "a row can't be handed to a function, but its fields can")
 		}
 		takes := function.Takes[i]
-		fit(part, takes.Name, kind, takes.Kind, "takes")
+		if !itself || !s.building.loose {
+			fit(part, takes.Name, kind, takes.Kind, "takes")
+		}
 		made.Given = append(made.Given, value)
 		if itself && s.lower(part) != (lower{takes.Slot, true}) {
 			delete(s.building.smaller, takes.Slot)
+		}
+		if itself && s.building.one != nil {
+			if is := s.building.one.gives(kind); is != nil {
+				gives = is
+			}
 		}
 	}
 	if itself {
 		s.building.calls = append(s.building.calls, node)
 	}
-	return made, function.Gives
+	return made, gives
 }
 
 // used notes that what is being checked depends on this table or function.

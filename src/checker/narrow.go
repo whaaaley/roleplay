@@ -91,6 +91,8 @@ func (s *scope) closer(node *tree.Node, kind program.Type, sign string, other pr
 			// Where nothing is left, nobody ever gets there, and the wider limits are true as well.
 			if is.Low <= is.High {
 				one.kind = is
+			} else if s.building != nil && s.building.one != nil {
+				s.dead = true
 			}
 		}
 	case program.Text:

@@ -166,7 +166,9 @@ func (s *scope) condition(line *tree.Node) program.Step {
 	}
 	inner.narrow(head.Parts[0], true)
 	steps := inner.steps(line.Block, false)
-	if _, ends := steps[len(steps)-1].(program.Return); !ends {
+	if inner.dead {
+		steps = nil
+	} else if _, ends := steps[len(steps)-1].(program.Return); !ends {
 		fail(line.Block[len(line.Block)-1], "an if ends in a return")
 	}
 	if name != "" && nothing {
