@@ -225,6 +225,9 @@ func (s *scope) among(node *tree.Node, name string, place program.Type) program.
 }
 
 func (s *scope) in(node *tree.Node) (program.Value, program.Type) {
+	if value, ours := s.plays(node); ours {
+		return value, program.Boolean{}
+	}
 	one, kind := s.value(node.Parts[0])
 	list, _, of, _, _ := s.list(node.Parts[1], "in")
 	if of != nil {

@@ -219,9 +219,13 @@ func (r *Runner) test(test program.Test) {
 	r.store, r.fails, r.now, r.tested = empty(), map[failing]bool{}, clock, map[int]bool{}
 	r.watching, r.watch, r.asks, r.unseen = true, nil, 0, nil
 	defer func() { r.watching, r.watch, r.replay = false, nil, nil }()
+	if test.Given != nil {
+		r.everyCase(test)
+		return
+	}
 	if err := r.trying(func() { r.watches(test.Steps) }); err != nil {
 		if failed, ours := err.(Failed); ours {
-			panic(Failed{fmt.Sprintf("failed: %s\n  %s", test.Title, failed.Says), failed.limit})
+			panic(Failed{Says: fmt.Sprintf("failed: %s\n  %s", test.Title, failed.Says), limit: failed.limit})
 		}
 		panic(err)
 	}
@@ -268,7 +272,7 @@ func (r *Runner) someone(step program.Someone) {
 		}
 		if err := r.try(step.Then); err != nil {
 			if failed, ours := err.(Failed); ours {
-				panic(Failed{fmt.Sprintf("after %s asked, %s", one.Name, failed.Says), failed.limit})
+				panic(Failed{Says: fmt.Sprintf("after %s asked, %s", one.Name, failed.Says), limit: failed.limit})
 			}
 			panic(err)
 		}

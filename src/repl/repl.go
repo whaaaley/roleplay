@@ -245,7 +245,11 @@ func (r *repl) run(steps []program.Step, keep func()) error {
 	}
 	var failed runner.Failed
 	if errors.As(err, &failed) {
-		_, err = fmt.Fprintln(r.out, failed.Says)
+		says := failed.Says
+		if failed.Case != nil {
+			says += "\n" + strings.Join(failed.Case.Show(r.entry), "\n")
+		}
+		_, err = fmt.Fprintln(r.out, says)
 		return err
 	}
 	return err

@@ -57,6 +57,7 @@ type Made struct {
 	Tests      []program.Step
 	Tables     []*program.Table
 	Procedures []*program.Procedure
+	Functions  []*program.Function
 }
 
 // Files checks a program and gives what each file holds.
@@ -83,6 +84,9 @@ func (c *Checker) Files(sources []Source) (files []Made, mistake *tree.Mistake) 
 		var made Made
 		for _, line := range s.waiting.lines["table"] {
 			made.Tables = append(made.Tables, s.tables[line.Parts[0].Word])
+		}
+		for _, line := range s.waiting.lines["function"] {
+			made.Functions = append(made.Functions, s.functions[line.Parts[0].Of.Word])
 		}
 		for _, line := range s.waiting.lines["procedure"] {
 			made.Procedures = append(made.Procedures, s.procedures[line.Parts[0].Of.Word])

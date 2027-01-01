@@ -16,6 +16,9 @@ type origin struct {
 	latest int
 	// packed says that an answer was put into a set or a list of the test's own, where other things can stand beside it.
 	packed bool
+	// stored is the last request above the read that it is a part of, and mixed says that it was put into something of the test's own.
+	stored int
+	mixed  bool
 }
 
 // and puts the origins of two parts together.
@@ -25,6 +28,7 @@ func (o *origin) and(other origin) {
 	}
 	maps.Copy(o.answers, other.answers)
 	o.latest, o.packed = max(o.latest, other.latest), o.packed || other.packed
+	o.stored, o.mixed = max(o.stored, other.stored), o.mixed || other.mixed
 }
 
 // beside adds where a value comes from that only helped to find or make this one, as in where { title: answer.title } or in
@@ -33,6 +37,7 @@ func (o *origin) beside(other origin) {
 	for at := range other.answers {
 		other.packed = other.packed || at > 0
 	}
+	other.stored, other.mixed = 0, false
 	o.and(other)
 }
 
@@ -66,6 +71,13 @@ func (s *scope) from(node *tree.Node) origin {
 			made.beside(s.from(one))
 		}
 		return made
+	case begins && node.Kind == tree.Brackets:
+		// A role is looked up in the rows, like a read.
+		made.beside(s.from(node.Parts[0]))
+		made.latest, made.stored = max(made.latest, at), at
+		return made
+	case begins && node.Kind == tree.Phrase:
+		return origin{latest: at, stored: at}
 	case node.Kind == tree.Brackets && node.Word == "(" && node.Of != nil && node.Of.Kind == tree.Name && !s.ours(node):
 		return s.fromWord(node)
 	case node.Kind == tree.Symbol && slices.Contains([]string{"-", "*", "/", "%"}, node.Word), node.Kind == tree.Symbol && s.numeric(node):
@@ -77,12 +89,12 @@ func (s *scope) from(node *tree.Node) origin {
 	if s.ours(node) {
 		made.answers = map[int]bool{0: true}
 	}
-	made.latest = max(made.latest, at)
 	part(node.Of)
 	for _, one := range node.Parts {
 		part(one)
 	}
 	made.packed = made.packed || len(made.answers) > 0
+	made.mixed = made.mixed || made.stored > 0
 	return made
 }
 
@@ -136,6 +148,14 @@ func (o origin) shows(other origin) []int {
 	return made
 }
 
+// left says whether a comparison looks at rows that a request left, and holds them against something known before it.
+func (o origin) left(other origin) []int {
+	if o.stored > other.latest && !o.mixed {
+		return []int{program.Stored}
+	}
+	return nil
+}
+
 // against says how an expect compares these two, and which requests or function that tests. When what comes from there is
 // itself a condition, such as f(1) == 2 || 1 == 1, it says which side it is, since then more has to be looked at.
 func (s *scope) against(a, b *tree.Node) (tests []int, weighs program.Side) {
@@ -144,6 +164,9 @@ func (s *scope) against(a, b *tree.Node) (tests []int, weighs program.Side) {
 	}
 	from, other := s.from(a), s.from(b)
 	left, right := from.shows(other), other.shows(from)
+	if s.trial.every {
+		left, right = append(left, from.left(other)...), append(right, other.left(from)...)
+	}
 	for _, one := range []struct {
 		node  *tree.Node
 		shows []int

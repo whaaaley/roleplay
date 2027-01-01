@@ -86,21 +86,61 @@ test "Only the owner of a team gives out roles"
 
   expect read TeamMember where { team: design.id, user: ana.id } == member with { role: TeamRole.editor }
 
-test "A deleted team takes its members with it"
+test "An editor brings nobody in"
   const cleo = new User { name: "Cleo" }
   save cleo
   const ana = new User { name: "Ana" }
   save ana
+  const dan = new User { name: "Dan" }
+  save dan
 
   const design = new Team { owner: cleo.id, name: "Design" }
   save design
   save new TeamMember { team: design.id, user: ana.id, role: TeamRole.editor }
 
-  const answer = cleo asks deleteTeam(design.id)
+  expect someone asks setRole(design.id, dan.id, TeamRole.reader)
+    cleo: Worked
+    ana: Refused
 
-  expect answer == Done
+  const made = read TeamMember where { team: design.id, user: dan.id }
+  expect made != Nothing
+  expect made.role == TeamRole.reader
+
+test "A deleted team takes its members with it"
+  const cleo = new User { name: "Cleo" }
+  save cleo
+  const ana = new User { name: "Ana" }
+  save ana
+  const ben = new User { name: "Ben" }
+  save ben
+  const dan = new User { name: "Dan" }
+  save dan
+
+  const design = new Team { owner: cleo.id, name: "Design" }
+  save design
+  save new TeamMember { team: design.id, user: ana.id, role: TeamRole.editor }
+  save new TeamMember { team: design.id, user: ben.id, role: TeamRole.reader }
+
+  expect someone asks deleteTeam(design.id)
+    cleo: Worked
+    ana: Refused
+    ben: Refused
+    dan: NotFound
+    visitor: SignedOut
+
   expect read Team where { id: design.id } == Nothing
   expect count TeamMember where { team: design.id } == 0
+
+test "A new team belongs to whoever makes it"
+  const cleo = new User { name: "Cleo" }
+  save cleo
+
+  const answer = cleo asks createTeam("Design")
+
+  expect answer.name == "Design"
+  const made = read Team where { id: answer.id }
+  expect made != Nothing
+  expect made pick { owner, name } == { owner: cleo.id, name: "Design" }
 
 test "Whoever makes a team owns it"
   given asker: User, name: Team.name
@@ -121,9 +161,9 @@ test "A team's owner gives out any role to anyone"
 
   if (asker.id == design.owner)
     expect answer == Done
-    const after = read TeamMember where { team: design.id, user: person.id }
-    expect after != Nothing
-    expect after.role == newRole
+    const member = read TeamMember where { team: design.id, user: person.id }
+    expect member != Nothing
+    expect member.role == newRole
 
 test "Nobody else gives out a role, in any team"
   given design: Team, person: User, asker: User, newRole: TeamRole
@@ -135,7 +175,7 @@ test "Nobody else gives out a role, in any team"
     expect answer == Refused
     expect list TeamMember == before
 
-test "A team's owner can delete it, and visitor stays behind"
+test "A team's owner can delete it, and nobody stays behind"
   given design: Team, asker: User
 
   const answer = asker asks deleteTeam(design.id)
@@ -159,7 +199,7 @@ test "Nobody else deletes a team"
       expect answer == NotFound
 ```
 
-The table `User` has a file of its own, since every domain uses it. The last five tests are about every case, as [tests.md](tests.md#about-every-case) explains. A few tests are missing here that the compiler would still ask for, such as one for `createTeam`.
+The table `User` has a file of its own, since every domain uses it. The last five tests are about every case, as [tests.md](tests.md#about-every-case) explains. With the table `User`, all of it stands in `testdata/domain`, and `roleplay test testdata/domain` runs it.
 
 ## What the compiler insists on
 

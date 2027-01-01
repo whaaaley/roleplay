@@ -1,0 +1,194 @@
+// teams
+
+enum TeamRole { reader, editor }
+
+role reader(t: Team.id) from TeamMember where { team: t, role: TeamRole.reader } take user
+role editor(t: Team.id) from TeamMember where { team: t, role: TeamRole.editor } take user
+
+table Team
+  owner: User
+  name: text(1 to 100)
+
+  can
+    read: owner, reader(id), editor(id)
+    attach: owner, editor(id)
+    add: owner
+    edit(name): owner
+    remove: owner
+
+table TeamMember
+  team: partOf Team
+  user: User
+  role: TeamRole
+  unique(team, user)
+
+  can
+    read: user, team.owner
+    add: team.owner
+    edit(role): team.owner
+    remove: user, team.owner
+
+procedure createTeam(name: Team.name)
+  fails: "Failed to create the team."
+  only: adds Team
+
+  const made = new Team { owner: me, name }
+  save made
+  return made pick { id, name }
+
+procedure setRole(team: Team.id, user: User.id, role: TeamRole)
+  fails: "Failed to change the role."
+  only:
+    adds TeamMember where { team, user }
+    edits TeamMember where { team, user }
+
+  const found = read TeamMember where { team, user } pick { id }
+  if (found == Nothing)
+    save new TeamMember { team, user, role }
+    return Done
+
+  save found with { role: role }
+  return Done
+
+procedure deleteTeam(id: Team.id)
+  fails: "Failed to delete the team."
+  only: removes Team where { id }
+
+  const found = read Team where { id } pick { id }
+  if (found == Nothing) return NotFound
+
+  remove found
+  return Done
+
+test "Only the owner of a team gives out roles"
+  const cleo = new User { name: "Cleo" }
+  save cleo
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+
+  const design = new Team { owner: cleo.id, name: "Design" }
+  save design
+  const member = new TeamMember { team: design.id, user: ana.id, role: TeamRole.reader }
+  save member
+
+  expect someone asks setRole(design.id, ana.id, TeamRole.editor)
+    cleo: Worked
+    ana: Refused
+    dan: Refused
+    visitor: SignedOut
+
+  expect read TeamMember where { team: design.id, user: ana.id } == member with { role: TeamRole.editor }
+
+test "An editor brings nobody in"
+  const cleo = new User { name: "Cleo" }
+  save cleo
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+
+  const design = new Team { owner: cleo.id, name: "Design" }
+  save design
+  save new TeamMember { team: design.id, user: ana.id, role: TeamRole.editor }
+
+  expect someone asks setRole(design.id, dan.id, TeamRole.reader)
+    cleo: Worked
+    ana: Refused
+
+  const made = read TeamMember where { team: design.id, user: dan.id }
+  expect made != Nothing
+  expect made.role == TeamRole.reader
+
+test "A deleted team takes its members with it"
+  const cleo = new User { name: "Cleo" }
+  save cleo
+  const ana = new User { name: "Ana" }
+  save ana
+  const ben = new User { name: "Ben" }
+  save ben
+  const dan = new User { name: "Dan" }
+  save dan
+
+  const design = new Team { owner: cleo.id, name: "Design" }
+  save design
+  save new TeamMember { team: design.id, user: ana.id, role: TeamRole.editor }
+  save new TeamMember { team: design.id, user: ben.id, role: TeamRole.reader }
+
+  expect someone asks deleteTeam(design.id)
+    cleo: Worked
+    ana: Refused
+    ben: Refused
+    dan: NotFound
+    visitor: SignedOut
+
+  expect read Team where { id: design.id } == Nothing
+  expect count TeamMember where { team: design.id } == 0
+
+test "A new team belongs to whoever makes it"
+  const cleo = new User { name: "Cleo" }
+  save cleo
+
+  const answer = cleo asks createTeam("Design")
+
+  expect answer.name == "Design"
+  const made = read Team where { id: answer.id }
+  expect made != Nothing
+  expect made pick { owner, name } == { owner: cleo.id, name: "Design" }
+
+test "Whoever makes a team owns it"
+  given asker: User, name: Team.name
+
+  const before = list Team
+  const answer = asker asks createTeam(name)
+
+  expect answer == Worked
+  expect every (old of before, old.id != answer.id)
+  const made = read Team where { id: answer.id }
+  expect made != Nothing
+  expect made pick { owner, name } == { owner: asker.id, name }
+
+test "A team's owner gives out any role to anyone"
+  given design: Team, person: User, asker: User, newRole: TeamRole
+
+  const answer = asker asks setRole(design.id, person.id, newRole)
+
+  if (asker.id == design.owner)
+    expect answer == Done
+    const member = read TeamMember where { team: design.id, user: person.id }
+    expect member != Nothing
+    expect member.role == newRole
+
+test "Nobody else gives out a role, in any team"
+  given design: Team, person: User, asker: User, newRole: TeamRole
+
+  const before = list TeamMember
+  const answer = asker asks setRole(design.id, person.id, newRole)
+
+  if (asker.id != design.owner)
+    expect answer == Refused
+    expect list TeamMember == before
+
+test "A team's owner can delete it, and nobody stays behind"
+  given design: Team, asker: User
+
+  const answer = asker asks deleteTeam(design.id)
+
+  if (asker.id == design.owner)
+    expect answer == Done
+    expect read Team where { id: design.id } == Nothing
+    expect count TeamMember where { team: design.id } == 0
+
+test "Nobody else deletes a team"
+  given design: Team, asker: User
+
+  const before = list Team
+  const answer = asker asks deleteTeam(design.id)
+
+  if (asker.id != design.owner)
+    expect list Team == before
+    if (asker.id in reader(design.id) || asker.id in editor(design.id))
+      expect answer == Refused
+    if (!(asker.id in reader(design.id) || asker.id in editor(design.id)))
+      expect answer == NotFound

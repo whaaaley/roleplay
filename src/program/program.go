@@ -64,6 +64,9 @@ func (Join) isValue()        {}
 func (AsText) isValue()      {}
 func (Range) isValue()       {}
 
+// Lines says on which lines of its file something stands. When brackets go on, there are several.
+type Lines struct{ From, To int }
+
 // Step is something the program does.
 type Step interface{ isStep() }
 
@@ -71,6 +74,9 @@ type (
 	Const struct {
 		Slot Slot
 		Is   Value
+		// Name is how it is written, and At where.
+		Name string
+		At   Lines
 	}
 	// For does its steps once for each number of the range.
 	For struct {

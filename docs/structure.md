@@ -172,8 +172,9 @@ Each stands in a folder of its own in `src/`, and knows only those named in its 
 | program | | how a checked program looks: each name, type, limit and right is known, and each thing it wants from outside is named. Also how it is written to a file, and read again | nothing |
 | checker | the trees of all files, and what the tools promise | a checked program, or mistakes | tree, program |
 | needed | a checked program | the tests it has to have, and which of them nothing has shown yet | program |
-| runner | a checked program, and the tools | what it does, step by step | program, needed |
-| files | the names of files and folders | the tests of the programs in them: passed, failed or missing | all above but repl |
+| breaks | a checked program | small ways to break it, each with a way to mend it again | program, needed |
+| runner | a checked program, and the tools | what it does, step by step. It also makes up the cases for a test about every case | program, needed |
+| files | the names of files and folders | the tests of the programs in them: passed, failed or missing, and the breaks that none of them notices | all above but repl |
 | repl | what is typed | what comes out | all above but files |
 | engine | the file of a checked program, a request, and what the tools answered | what it wants from the tools next, or the answer | nothing. It is one WebAssembly file, in `engine/` |
 

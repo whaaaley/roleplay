@@ -357,7 +357,15 @@ func (r row) bare() row { return row{key: r.key, madeAt: r.madeAt, fields: r.fie
 
 // breaks names the line of always that isn't true for this row, or nothing.
 func breaks(one row) string {
-	for _, rule := range one.of.Always {
+	if rule := untrue(one); rule != nil {
+		return rule.Says
+	}
+	return ""
+}
+
+// untrue gives the first line of always that isn't true for this row, or nil.
+func untrue(one row) *program.Rule {
+	for i, rule := range one.of.Always {
 		if slices.ContainsFunc(rule.Unless, func(name string) bool { return one.fields[name] == nothing{} }) {
 			continue
 		}
@@ -368,8 +376,8 @@ func breaks(one row) string {
 			right = asker{}.set(rule.Is)
 		}
 		if !compare(rule.Sign, one.fields[rule.Left], right) {
-			return rule.Says
+			return &one.of.Always[i]
 		}
 	}
-	return ""
+	return nil
 }

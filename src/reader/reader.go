@@ -132,6 +132,7 @@ func (r *reader) block(indent int, open *bool) []*tree.Node {
 		place := r.line[0].place
 		r.next++
 		node, under := r.wholeLine()
+		node.Last = r.line[len(r.line)-1].place.Line
 		nodes = append(nodes, node)
 		last := r.next == len(r.lines)
 		*open = last && under != tree.Nothing

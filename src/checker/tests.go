@@ -1,6 +1,7 @@
 package checker
 
 import (
+	"maps"
 	"slices"
 
 	"github.com/whaaaley/roleplay/src/program"
@@ -24,12 +25,15 @@ type trial struct {
 	// a function.
 	expecting bool
 	compared  map[int]bool
+	// every says that the test is about every case, and given what it goes through. begun says that a line other than given stands above.
+	every, begun bool
+	given        []program.Parameter
 }
 
 func (s *scope) test(line *tree.Node) program.Step {
 	in := s.block()
 	// A test begins with an empty database, so it sees no row that was made outside of it.
-	in.names, in.trial = map[string]name{}, &trial{at: map[*tree.Node]int{}, compared: map[int]bool{}}
+	in.names, in.trial = map[string]name{}, &trial{at: map[*tree.Node]int{}, compared: map[int]bool{}, every: slices.ContainsFunc(line.Block, typed)}
 	steps := in.steps(line.Block, false)
 	for i, step := range steps {
 		if table, ours := step.(program.Someone); ours {
@@ -37,6 +41,9 @@ func (s *scope) test(line *tree.Node) program.Step {
 			steps = append(steps[:i:i], table)
 			break
 		}
+	}
+	if in.trial.every {
+		return in.everyCase(line, steps)
 	}
 	var needs []int
 	for _, request := range in.trial.requests {
@@ -56,6 +63,117 @@ func (s *scope) test(line *tree.Node) program.Step {
 		needs = []int{0}
 	}
 	return program.Test{Title: line.Parts[0].Word, Steps: steps, Needs: needs}
+}
+
+// typed says whether this is a given with a type.
+func typed(line *tree.Node) bool {
+	return line.Kind == tree.Phrase && line.Word == "given" && slices.ContainsFunc(line.Parts, func(part *tree.Node) bool { return part.Kind == tree.Label })
+}
+
+// everyCase ends a test about every case. What nobody looks at isn't covered there, so one expect about what came of it is enough.
+func (s *scope) everyCase(line *tree.Node, steps []program.Step) program.Step {
+	if s.trial.asks == 0 && s.trial.rows {
+		fail(line, "nobody asks for anything in this test. One about a function alone has no rows")
+	}
+	if len(s.trial.compared) == 0 {
+		fail(line, "a test needs an expect that compares what came of it, such as an answer or a row that is read below the request, with a value known without it")
+	}
+	made := program.Test{Title: line.Parts[0].Word, Steps: steps, Given: s.trial.given, Called: map[any]string{}, Names: map[string]bool{}}
+	if s.trial.rows || s.trial.asks > 0 {
+		made.Tables = s.stands()
+	}
+	for word, table := range s.tables {
+		made.Called[table] = word
+	}
+	for word, enum := range s.enums {
+		made.Called[enum] = word
+	}
+	within(line, made.Names)
+	return made
+}
+
+// stands gives all tables of the program, in the order they stand there.
+func (s *scope) stands() []*program.Table {
+	made := []*program.Table{s.tables["User"]}
+	if s.waiting == nil {
+		for _, word := range slices.Sorted(maps.Keys(s.tables)) {
+			if word != "User" {
+				made = append(made, s.tables[word])
+			}
+		}
+		return made
+	}
+	for _, file := range s.waiting.files {
+		for _, line := range file.waiting.lines["table"] {
+			if table := file.tables[line.Parts[0].Word]; table != made[0] {
+				made = append(made, table)
+			}
+		}
+	}
+	return made
+}
+
+// within notes all names that stand in these lines.
+func within(node *tree.Node, names map[string]bool) {
+	if node == nil {
+		return
+	}
+	names[node.Word] = true
+	within(node.Of, names)
+	for _, part := range slices.Concat(node.Parts, node.Block) {
+		within(part, names)
+	}
+}
+
+// forks reads an if of a test. Nothing ends there, so below it all goes on as above.
+func (s *scope) forks(line, head *tree.Node) program.Step {
+	if !s.trial.every {
+		fail(line, "a test with rows of its own has no if, since it is clear what happens there")
+	}
+	s.settled(head)
+	holds, name, nothing := s.holds(head)
+	inner, last := s.block(), s.trial.last
+	if name != "" && !nothing {
+		inner.ruleOut(name)
+	}
+	inner.narrow(head, true)
+	steps := inner.steps(line.Block, false)
+	// Whether anybody has asked in there isn't known below it.
+	s.trial.last = last
+	return program.If{Holds: holds, Steps: steps, Line: line.Place.Line}
+}
+
+// plays reads a role behind in, such as asker.id in editor(design.id), or says that there is none.
+func (s *scope) plays(node *tree.Node) (program.Value, bool) {
+	of := bare(node.Parts[1])
+	if of.Kind != tree.Brackets || of.Word != "(" || of.Of == nil || of.Of.Kind != tree.Name || s.roles[of.Of.Word] == nil {
+		return nil, false
+	}
+	if s.trial == nil {
+		fail(of, "only a test asks whether somebody has a role. In a program it stands under can")
+	}
+	role := s.roles[of.Of.Word]
+	s.home(of.Of.Word)
+	if role.Take == "holder" {
+		fail(of, "%s is whoever sends a secret, and no person has it for good", role.Name)
+	}
+	who, kind := s.value(node.Parts[0])
+	if table := pointsTo(kind); table == nil || table.Name != "User" {
+		fail(node.Parts[0], "a user has to stand here, and this is %s", called(kind))
+	}
+	if len(of.Parts) != 1 {
+		fail(of, "%s takes 1, and here stand %d", role.Name, len(of.Parts))
+	}
+	given, kind := s.value(of.Parts[0])
+	if optional, ours := kind.(program.Optional); ours {
+		kind = optional.Of
+	}
+	if pointsTo(kind) != role.Of {
+		fail(of.Parts[0], "%s takes the id of a %s, and this is %s", role.Name, role.Of.Name, called(kind))
+	}
+	s.trial.rows, s.trial.at[of] = true, s.trial.asks
+	tests, _ := s.against(node.Parts[0], of)
+	return program.Plays{Who: who, Role: role, Of: given, Tests: tests}, true
 }
 
 // judged says whether a condition stands in this value, other than in what a function takes.
@@ -124,7 +242,7 @@ func (s *scope) again(node *tree.Node) (program.Value, program.Type) {
 	s.trial.asks++
 	s.trial.at[node] = s.trial.asks
 	s.trial.requests = append(s.trial.requests, node)
-	return program.Again{}, program.Answer{Gives: s.trial.last.Gives}
+	return program.Again{Number: s.trial.asks}, program.Answer{Gives: s.trial.last.Gives}
 }
 
 // already reads the rows behind AlreadyDone.

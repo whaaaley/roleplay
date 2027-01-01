@@ -32,6 +32,10 @@ func FuzzPrograms(f *testing.F) {
 			}
 		}
 	}
+	for _, text := range []string{boards, links} {
+		programs = append(programs, strings.Split(text, "\n"))
+		all = append(all, strings.Split(text, "\n")...)
+	}
 	for i := range programs {
 		f.Add(uint8(i), []byte{})
 		f.Add(uint8(i), []byte{1, byte(i), 2, 7, byte(i), 3})
@@ -69,7 +73,7 @@ func FuzzPrograms(f *testing.F) {
 				t.Fatal(err)
 			}
 		}
-		ctx, stop := context.WithTimeout(t.Context(), 5*time.Second)
+		ctx, stop := context.WithTimeout(t.Context(), 20*time.Second)
 		defer stop()
 		var out bytes.Buffer
 		_ = Test(ctx, &out, []string{folder})

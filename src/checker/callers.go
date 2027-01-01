@@ -165,7 +165,16 @@ func (s *scope) givens(line *tree.Node) program.Step {
 	if s.over {
 		fail(line, "somebody has asked already, so nothing is given any more")
 	}
-	var made program.Several
+	made := program.Several{At: lines(line)}
+	if s.trial.every && s.trial.begun {
+		fail(line, "in a test about every case, each given stands on top")
+	}
+	if typed(line) {
+		for _, part := range line.Parts {
+			s.any(part)
+		}
+		return nil
+	}
 	for _, part := range line.Parts {
 		if part.Kind == tree.Symbol && part.Word == "=" && part.Parts[0].Kind == tree.Name && part.Parts[0].Word == "now" {
 			made.Steps = append(made.Steps, s.clock(part.Parts[1]))
@@ -185,6 +194,29 @@ func (s *scope) givens(line *tree.Node) program.Step {
 		made.Steps = append(made.Steps, program.Given{Check: check.Of.Word, Who: who})
 	}
 	return made
+}
+
+// any reads article: Bookmark, which stands for every row, person or value of this type.
+func (s *scope) any(part *tree.Node) {
+	if part.Kind != tree.Label || part.Of != nil || len(part.Parts) != 1 {
+		fail(part, "a given that sets something has a line of its own, apart from those with a type")
+	}
+	var kind program.Type
+	if of := part.Parts[0]; of.Kind == tree.Name && s.tables[of.Word] != nil {
+		table := s.table(of)
+		s.trial.rows = true
+		kind = program.Row{Of: table, Known: append(names(all(table)), "madeAt")}
+	} else {
+		var partOf bool
+		if kind, partOf = s.kind(of); partOf {
+			fail(of, "partOf stands only in a table")
+		}
+		if _, secret := kind.(program.Secret); !secret && carries(kind) {
+			fail(part, "a secret comes in by itself, and in nothing else")
+		}
+	}
+	slot := s.make(&tree.Node{Kind: tree.Name, Word: part.Word, Place: part.Place}, kind)
+	s.trial.given = append(s.trial.given, program.Parameter{Name: part.Word, Slot: slot, Kind: kind})
 }
 
 // clock reads the time behind given now =.

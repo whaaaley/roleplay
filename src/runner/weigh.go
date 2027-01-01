@@ -25,6 +25,8 @@ func (r *Runner) weigh(value program.Value) (is bool, tests []int) {
 			return false, nil
 		}
 		return r.in(item, all), value.Tests
+	case program.Plays:
+		return r.plays(value), value.Tests
 	case program.Not:
 		is, tests = r.weigh(value.Of)
 		return !is, tests

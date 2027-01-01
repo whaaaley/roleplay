@@ -165,7 +165,7 @@ type (
 	// Already is AlreadyDone. With Rows, it is held against the rows that were added.
 	Already struct{ Rows []Value }
 	// Again is the last request once more, with the same number.
-	Again struct{}
+	Again struct{ Number int }
 	// FixedOutcome is Done, NotFound, Refused, SignedOut or Worked. Says is the text behind Refused.
 	FixedOutcome struct{ Is, Says string }
 	Me           struct{}
@@ -178,7 +178,7 @@ type (
 	Compare struct {
 		Sign        string
 		Left, Right Value
-		// Tests are the requests whose answer is held against something known before, and 0 stands for a function.
+		// Tests are the requests whose answer is held against something known before. 0 stands for a function, and Stored for rows that were read after a request.
 		Tests []int
 		// Weighs is the side that is a condition about a function, when only one is.
 		Weighs Side
@@ -226,6 +226,8 @@ type (
 		Given     []Value
 		// After is where a list goes on, or nil.
 		After Value
+		// Number says which request of its test this is.
+		Number int
 	}
 )
 
@@ -253,6 +255,7 @@ type (
 	If struct {
 		Holds Value
 		Steps []Step
+		Line  int
 	}
 	Return struct {
 		Is Value
@@ -280,12 +283,19 @@ type (
 	Test struct {
 		Title string
 		Steps []Step
+		// Given are the rows and values that a test about every case goes through, or nil in one with rows of its own.
+		Given []Parameter
+		// Tables are all there are in the program, and Called says how this file calls a table or an enum. Names are those that stand in the test. All three are only there with Given.
+		Tables []*Table
+		Called map[any]string
+		Names  map[string]bool
 		// Needs are the requests of which an expect has to be about, or 0 when nobody asks, so it is about a function.
 		Needs []int
 	}
 	Expect struct {
 		Holds Value
 		Line  int
+		At    Lines
 	}
 	// Someone lets each of these people ask the same, each from the same start.
 	Someone struct {
@@ -344,8 +354,12 @@ type Procedure struct {
 type Parameter struct {
 	Name string
 	Slot Slot
+	// Kind is a Row only behind given, where the name of a table means a whole one.
 	Kind Type
 }
+
+// Stored stands among the requests that an expect tests for the rows they left.
+const Stored = -1
 
 // Promise is one line under only.
 type Promise struct {
@@ -354,6 +368,17 @@ type Promise struct {
 	Where []Pair
 	Most  int64
 }
+
+// Plays asks whether somebody has a role. It stands only in a test.
+type Plays struct {
+	Who  Value
+	Role *Role
+	Of   Value
+	// Tests is as in Compare.
+	Tests []int
+}
+
+func (Plays) isValue() {}
 
 // Role is a lookup: the id of a row goes in, and people come out.
 type Role struct {

@@ -104,7 +104,7 @@ test "A friend gets the bookmark"
 
   expect second == AlreadyDone [sent]
 
-test "Sharing with a stranger shares with visitor"
+test "Sharing with a stranger shares with nobody"
   const mia = new User { name: "Mia" }
   save mia
   const ana = new User { name: "Ana" }
@@ -236,25 +236,38 @@ test "Who can only read a bookmark is refused, and who can't read it doesn't fin
 
 The first says who has to succeed, the second that everyone else changes nothing, and the third what they are told. None is enough alone: a program that refuses every editor would pass the second, and one that lets everybody in would pass the first. In the third, a program that says `Refused` to a stranger instead of `NotFound` gives the wrong answer, though it changes nothing.
 
-- **`given article: Bookmark`** is any bookmark in any database that keeps to the tables: their types, `unique`, what points to what, and `always`. `given newTitle: Bookmark.title` is any value that fits this field, and `given newRole: TeamRole` any of an enum. What stands behind the colon is written as for a parameter, or is the name of a table. Several can stand on one line, with commas, each with its own type. The name in front of the colon is one of our own, so unlike a parameter it can't be a word of the language.
+- **`given article: Bookmark`** is any bookmark in any database that keeps to the tables: their types, `unique`, what points to what, and `always`. `given newTitle: Bookmark.title` is any value that fits this field, and `given newRole: TeamRole` any of an enum. What stands behind the colon is written as for a parameter, or is the name of a table. Several can stand on one line, with commas, each with its own type. What sets something, such as `given now = "2030-02-01"`, has a line of its own. The name in front of the colon is one of our own, so unlike a parameter it can't be a word of the language.
 - **One such line makes the whole test one about every case.** `new`, `save` and `expect someone asks` can't stand in it. Without such a line, it is a test with rows of its own.
 - **Two names can stand for the same row.** `given person: User, asker: User` includes the case in which people ask about themselves. A test that means two different people says so with an `if`.
 - **Rows and values are any, and tools do their work.** What else is stored is any too. Tools, checks and the time are as in every test: each tool works, each check passes, and it is January 1, 2030, unless a line such as `given !copyFiles` says otherwise. So a test can say that something has to work. A query or a `call` without such a line gives any value of its type, and within one case the same for the same input. With such a line it gives what the line says for this input, and any value for others. Such a line has to be used in at least one case.
-- **`asker.id in editor(article.team)`** asks whether somebody has a role. Only a test can use a role like this, and it asks for no right. If what goes in is nothing, nobody has it.
+- **`asker.id in editor(article.team)`** asks whether somebody has a role. Only a test can use a role like this, and it asks for no right. If what goes in is nothing, nobody has it. Like a `read`, it looks at the rows as they are after the last `asks` above it. A role that takes its `holder` can't stand here, since nobody has it for good.
 - **The `given` lines stand on top,** before every `const` and `asks`. A `where { id: article.team }` with nothing in it finds nothing.
 - **`visitor asks`** is about somebody without an account. `given asker: User` never is one.
 - **A `const` before the first `asks`** holds what was there before: `const before = list TeamMember`. A `list` in a test needs no `limit`. Without one it is a plain list of all rows that fit, in the order of their ids, with no `rows` and no `next`. So `expect list TeamMember == before` says that nothing in this table has changed, been added or gone.
 - **`if` needs no `return` here** and may hold `expect`, `const` and a further `if`. A `const` made inside is known only inside. What its condition says holds inside, and what an `expect` says holds below it. After `answer == Worked` the fields of the answer can be used. An `expect` that stands under no `if` has to be true each time.
 - **What isn't looked at isn't covered.** Unlike in a test with its own rows, a change that no `expect` names doesn't make it fail, and no `expect` about the answer is asked for. Which rows can change at most is what `only` says, and that is proven for each procedure anyway.
 
-**The compiler says how far it got.** It first tries the test with made-up cases, a few hundred, always the same ones for the same program. If one fails, the program doesn't compile, and the compiler prints this case as a test with rows of its own. Then it tries to prove it. In the end it says one of two things for each test:
+**The compiler says how far it got.** It first tries the test with made-up cases, a few hundred, always the same ones for the same program. If one fails, the program doesn't compile, and the compiler prints this case as a test with rows of its own, with as little in it as it needs to fail. Then it tries to prove it. In the end it says one of two things for each test:
 
 - `proven for every case`
 - `tried with 500 cases, 237 of them reached an expect`
 
-The two aren't the same, and the second is never called proven. Whoever wants only proven tests can ask for that when it compiles. Unless it is about a [function](functions.md#tests), a test needs at least one `asks`, and at least one `expect` that holds what came of it against something known without it. What came of it is the answer, the stored rows or the messages. Known without it are a fixed value, a `given`, and a `const` from above the request. So `expect answer == answer` may be written, but isn't enough. Each `expect` has to be reached by at least one of the made-up cases. Otherwise the test fails, also when it is proven: one that never looks at anything is always true.
+The two aren't the same, and the second is never called proven. Whoever wants only proven tests can ask for that when it compiles. Unless it is about a [function](functions.md#tests), a test needs at least one `asks`, and at least one `expect` that holds what came of it against something known without it. What came of it is the answer, the stored rows or the messages. Known without it are a fixed value, a `given`, and a `const` from above the request. So `expect answer == answer` may be written, but isn't enough. Each `expect` has to be reached by at least one of the made-up cases. Otherwise the test fails, also when it is proven: one that never looks at anything is always true. The message says that these cases missed the `expect`, and not that nothing can reach it.
 
-The compiler can't see that a test asks too little. It helps by breaking the program on purpose, such as leaving out a `save` or letting nobody in, and names each break that no test notices.
+**The cases are made to aim.** Most have few rows, so that people often own the row they ask about, and some are given a role on purpose. Numbers and texts are often the ones that the test or the program names, or right beside them, and the same value often stands in two places. A few things are not as free as the types are:
+
+- `madeAt` is the time of the test in every row.
+- The id of a person is always that of somebody who is there. Any other id can also be one of a row that was never saved.
+- A test with rows can't name a time other than `now` yet. A case that needs one is printed with the time written out, so that a person can read it, but it doesn't compile.
+
+**The compiler can't see that a test asks too little.** It helps by breaking the program on purpose, in one small way at a time, and runs the tests again. It names each break that no test notices:
+
+```
+line 52: no test notices when this save is left out
+line 14: no test notices when everybody has the right to attach
+```
+
+It leaves out a `save`, `saveOnce`, `remove` or `if`, or one field that a row sets. It takes a name away from a line under `can`, opens the line to everybody, or lets any value through where `to` names one. It leaves out what it can see to make no difference. Of the rest, some still don't matter: an editor's right to attach does nothing where only the owner may add. So this fails nothing, and a person looks at it. It only does this once all tests have passed and none is missing. For a big program there is a limit to how much it tries, and then it says how many breaks are left.
 
 A test about every case doesn't count for [what is needed](#what-is-needed). Those cases need a test with rows, so that a person sees who gets what.
 

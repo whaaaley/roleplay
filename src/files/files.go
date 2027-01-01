@@ -29,11 +29,13 @@ var ErrFailed = errors.New("not all is right")
 
 // Test checks programs, runs their tests and names those that are missing. A file is a program of its own, and a folder is one with all the files in it, also those further in.
 func Test(ctx context.Context, out io.Writer, paths []string) error {
-	return test(ctx, out, paths, true)
+	return test(ctx, out, paths, looks{needs: true, breaks: true})
 }
 
-// test does it. Without needs, no test can be missing.
-func test(ctx context.Context, out io.Writer, paths []string, needs bool) error {
+// looks says what is looked for beside the tests: those that are missing, and breaks that none of them notices.
+type looks struct{ needs, breaks bool }
+
+func test(ctx context.Context, out io.Writer, paths []string, more looks) error {
 	// All paths are looked at first, so that a wrong one is known before anything runs.
 	programs := make([][]string, len(paths))
 	for i, path := range paths {
@@ -43,7 +45,7 @@ func test(ctx context.Context, out io.Writer, paths []string, needs bool) error 
 		}
 		programs[i] = files
 	}
-	all := &result{out: out, needs: needs}
+	all := &result{out: out, looks: more}
 	for _, program := range programs {
 		if err := all.test(ctx, program); err != nil {
 			return err
@@ -70,8 +72,7 @@ type result struct {
 	out io.Writer
 	// under is the file whose name was written last.
 	under string
-	// needs says that missing tests are looked for.
-	needs                   bool
+	looks
 	passed, failed, missing int
 }
 
@@ -103,25 +104,42 @@ func (r *result) test(ctx context.Context, paths []string) error {
 		}
 		r.under = path
 		for _, test := range made[i].Tests {
-			if err := r.runs(ctx, test, seen); err != nil {
+			if err := r.runs(ctx, test, texts[i], seen); err != nil {
 				return err
 			}
 		}
 	}
-	if !r.needs || r.failed > failed {
+	if r.failed > failed {
 		// What a failed test would have shown isn't known.
 		return nil
 	}
-	return r.asks(paths, made, seen)
+	if missing := r.missing; r.needs {
+		if err := r.asks(paths, made, seen); err != nil || r.missing > missing {
+			return err
+		}
+	}
+	if !r.looks.breaks {
+		return nil
+	}
+	return r.breaks(ctx, paths, made)
 }
 
 // runs does one test. It has a runner of its own, so nothing of it is there in the next.
-func (r *result) runs(ctx context.Context, test program.Step, seen *needed.Seen) error {
+func (r *result) runs(ctx context.Context, test program.Step, source string, seen *needed.Seen) error {
 	err := runner.New(paper{r.out}).Notes(seen).Run(ctx, []program.Step{test})
 	var wrong runner.Failed
 	if errors.As(err, &wrong) {
 		r.failed++
-		_, err := fmt.Fprintf(r.out, "  %s\n", strings.ReplaceAll(wrong.Says, "\n", "\n  "))
+		says := strings.Split(wrong.Says, "\n")
+		if wrong.Case != nil {
+			for _, line := range wrong.Case.Show(strings.Split(source, "\n")) {
+				says = append(says, "    "+line)
+			}
+		}
+		for i, line := range says {
+			says[i] = strings.TrimRight("  "+line, " ")
+		}
+		_, err := fmt.Fprintln(r.out, strings.Join(says, "\n"))
 		return err
 	}
 	if err != nil {

@@ -68,8 +68,8 @@ A test fails when a request changed something that no `expect` notices.
 
 It is early, and nothing here is ready for a real app.
 
-- **Works:** a REPL, functions, lists, tables with rights, roles and secrets, programs in one file or several, writes that go through as one or not at all, and tests. It names each test that a right still needs. Rows are kept in memory.
-- **Not built yet:** tests about every case, calling on other code, the engine in WebAssembly, and everything that connects it to a real database or puts it online.
+- **Works:** a REPL, functions, lists, tables with rights, roles and secrets, programs in one file or several, writes that go through as one or not at all, and tests. A test can be about every case: it is tried with 500 made-up ones, and one that fails is shown as a small test of its own. It names each test that a right still needs, and each way to break the program that no test notices. Rows are kept in memory.
+- **Not built yet:** proofs of tests about every case, calling on other code, the engine in WebAssembly, and everything that connects it to a real database or puts it online.
 - **Proven in Lean:** the rules for one table, and two procedures written as WebAssembly by hand. The runner here is tested, not proven.
 
 [docs/pieces.md](docs/pieces.md) has the order in which the rest gets built.

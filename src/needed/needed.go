@@ -56,6 +56,7 @@ type (
 
 	// File is what stands in one file of a program.
 	File struct {
+		Functions  []*program.Function
 		Tables     []*program.Table
 		Procedures []*program.Procedure
 	}
@@ -64,6 +65,8 @@ type (
 		Says string
 		Line int
 		Was  func(*Seen) bool
+		// No is the question that somebody has to get a no to, or nil.
+		No *Question
 	}
 	// Idle is a right that no test can be about.
 	Idle struct {
@@ -71,6 +74,8 @@ type (
 		Line int
 		// Wrong says that the program asks for something that nobody may do.
 		Wrong bool
+		// Right is the one that no procedure needs, or nil.
+		Right *program.Right
 	}
 )
 
@@ -96,7 +101,7 @@ func Of(files []File) (cases [][]Case, idle [][]Idle) {
 			for at := range table.Rights {
 				right := &table.Rights[at]
 				if !asked.rights[right] {
-					idle[i] = append(idle[i], Idle{Says: fmt.Sprintf("no procedure needs %s of %s", written(right), table.Name), Line: right.Line})
+					idle[i] = append(idle[i], Idle{Says: fmt.Sprintf("no procedure needs %s of %s", Written(right), table.Name), Line: right.Line, Right: right})
 					continue
 				}
 				cases[i] = append(cases[i], asked.of(table, right)...)
@@ -134,7 +139,7 @@ func (u *uses) of(table *program.Table, right *program.Right) []Case {
 	var made []Case
 	for i, all := range right.Who {
 		name := Name{right, i}
-		made = append(made, Case{Says: fmt.Sprintf("%s of %s: %s", written(right), table.Name, people(all)), Line: right.Line, Was: func(s *Seen) bool { return s.Yes[name] }})
+		made = append(made, Case{Says: fmt.Sprintf("%s of %s: %s", Written(right), table.Name, People(all)), Line: right.Line, Was: func(s *Seen) bool { return s.Yes[name] }})
 	}
 	for i, to := range right.To {
 		for _, other := range []bool{false, true} {
@@ -142,9 +147,9 @@ func (u *uses) of(table *program.Table, right *program.Right) []Case {
 			if !u.sets[setting] {
 				continue
 			}
-			says := fmt.Sprintf("%s of %s: %s gets %s", written(right), table.Name, to.Name, fixed(to.Is))
+			says := fmt.Sprintf("%s of %s: %s gets %s", Written(right), table.Name, to.Name, fixed(to.Is))
 			if other {
-				says = fmt.Sprintf("%s of %s: somebody who may set %s only to %s tries another value", written(right), table.Name, to.Name, fixed(to.Is))
+				says = fmt.Sprintf("%s of %s: somebody who may set %s only to %s tries another value", Written(right), table.Name, to.Name, fixed(to.Is))
 			}
 			made = append(made, Case{Says: says, Line: right.Line, Was: func(s *Seen) bool { return s.Set[setting] }})
 		}
@@ -162,7 +167,7 @@ func (u *uses) mixes(table *program.Table) []Case {
 				continue
 			}
 			mix := Mix{one, other}
-			made = append(made, Case{Says: fmt.Sprintf("%s of %s: a row mixes it with %s", written(one), table.Name, written(other)), Line: other.Line, Was: func(s *Seen) bool { return s.Mixed[mix] }})
+			made = append(made, Case{Says: fmt.Sprintf("%s of %s: a row mixes it with %s", Written(one), table.Name, Written(other)), Line: other.Line, Was: func(s *Seen) bool { return s.Mixed[mix] }})
 		}
 	}
 	return made
@@ -192,8 +197,8 @@ func Plain(field string) string {
 	return field
 }
 
-// written gives a line under can as it stands there, without its names.
-func written(right *program.Right) string {
+// Written gives a line under can as it stands there, without its names.
+func Written(right *program.Right) string {
 	fields := slices.Clone(right.Fields)
 	for i, field := range fields {
 		if at := slices.IndexFunc(right.To, func(to program.Pair) bool { return to.Name == field }); at >= 0 {
@@ -206,7 +211,7 @@ func written(right *program.Right) string {
 	return string(right.Verb) + "(" + strings.Join(fields, ", ") + ")"
 }
 
-func people(all []program.Who) string {
+func People(all []program.Who) string {
 	names := make([]string, len(all))
 	for i, who := range all {
 		switch {

@@ -1,0 +1,196 @@
+package runner
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/whaaaley/roleplay/src/program"
+)
+
+// Cases is how many made-up cases each test about every case is tried with.
+const Cases = 500
+
+type (
+	// hunt is what is known of a test about every case while it runs.
+	hunt struct {
+		// reached are the lines of the expects that the case came to, and at is the line of the test that runs.
+		reached map[int]bool
+		at      int
+		// shows says that the test runs to be written down. Then nothing ends it, and trail are the lines it came to.
+		shows bool
+		// failed says that an expect wasn't true. Which way an if goes from there on may be part of the mistake.
+		failed bool
+		trail  []program.Step
+	}
+	// Case is a made-up case, as a test with rows of its own.
+	Case struct{ lines []line }
+	// line is one of its lines: a text, or with from some of the lines that the test itself has.
+	line struct {
+		text string
+		from program.Lines
+	}
+)
+
+// hunts does a step of such a test.
+func (r *Runner) hunts(step program.Step) {
+	h := r.hunt
+	switch step := step.(type) {
+	case program.Const:
+		h.at = step.At.From
+	case program.Expect:
+		h.at, h.reached[step.Line] = step.Line, true
+	case program.Several:
+		h.at = step.At.From
+	case program.If:
+		h.at = step.Line
+		if !h.failed {
+			r.step(step)
+		}
+		return
+	default:
+		// What stands on a line with others belongs to that one.
+		r.step(step)
+		return
+	}
+	if !h.shows {
+		r.step(step)
+		return
+	}
+	h.trail = append(h.trail, step)
+	if r.survives(func() { r.step(step) }) {
+		return
+	}
+	if step, ours := step.(program.Const); ours {
+		// What stands below may still be worked out without it.
+		r.name(step.Slot, outcome{is: "Failed"})
+		return
+	}
+	h.failed = true
+}
+
+// survives says whether this comes to its end.
+func (r *Runner) survives(work func()) (is bool) {
+	depth := r.depth
+	defer func() {
+		if caught := recover(); caught != nil {
+			if err := r.ctx.Err(); err != nil {
+				panic(err)
+			}
+			r.depth, is = depth, false
+		}
+	}()
+	work()
+	return true
+}
+
+// everyCase tries a test with cases that are made up, the same ones each time.
+func (r *Runner) everyCase(test program.Test) {
+	values, sizes, held, seen := r.values, r.sizes, r.held, r.seen
+	h, m := &hunt{reached: map[int]bool{}}, r.maker(test)
+	r.hunt, r.seen = h, nil
+	defer func() { r.values, r.sizes, r.held, r.seen, r.hunt = values, sizes, held, seen, nil }()
+	some, all := 0, map[int]bool{}
+	for at := range Cases {
+		one, lacks := m.made(at)
+		if lacks != "" {
+			stop("failed: %s\n  no row of %s could be made up that fits what its table says", test.Title, lacks)
+		}
+		err := r.trial(test, one)
+		maps.Copy(all, h.reached)
+		if len(h.reached) > 0 {
+			some++
+		}
+		if err != nil {
+			r.shrinks(test, m, one, at, err)
+		}
+	}
+	for _, line := range expects(test.Steps) {
+		if !all[line] {
+			stop("failed: %s\n  these %d cases missed the expect in line %d, so nothing is known about it", test.Title, Cases, line)
+		}
+	}
+	if len(r.tested) == 0 {
+		stop("failed: %s\n  no expect was decided by comparing what came of it with something known", test.Title)
+	}
+	r.print("passed: " + test.Title)
+	r.print(fmt.Sprintf("  tried with %d cases, %d of them reached an expect", Cases, some))
+}
+
+// expects gives the lines of all expects, also those below an if.
+func expects(steps []program.Step) []int {
+	var made []int
+	for _, step := range steps {
+		switch step := step.(type) {
+		case program.Expect:
+			made = append(made, step.Line)
+		case program.If:
+			made = append(made, expects(step.Steps)...)
+		}
+	}
+	return made
+}
+
+// trial runs the test with one case.
+func (r *Runner) trial(test program.Test, one example) error {
+	clear(r.hunt.reached)
+	r.hunt.trail = nil
+	r.store, r.now, r.last, r.fails = one.store.copy(), clock, request{}, map[failing]bool{}
+	r.values, r.sizes, r.held, r.pending, r.kept, r.depth = map[program.Slot]any{}, map[program.Slot]int{}, 0, 0, 0, 0
+	return r.trying(func() {
+		for i, given := range test.Given {
+			r.name(given.Slot, one.given[i])
+		}
+		r.steps(test.Steps)
+	})
+}
+
+// shrinks ends the test with the smallest case that still fails in the same place.
+func (r *Runner) shrinks(test program.Test, m *maker, one example, at int, err error) {
+	var failed Failed
+	if !errors.As(err, &failed) || failed.limit {
+		panic(err)
+	}
+	place := r.hunt.at
+	// Making it smaller and writing it down is work of its own.
+	r.left = r.Most
+	if r.brief {
+		panic(err)
+	}
+	one = m.smaller(one, func(one example) bool {
+		var other Failed
+		return errors.As(r.trial(test, one), &other) && !other.limit && r.hunt.at == place
+	})
+	if err := r.trial(test, one); errors.As(err, &failed) && failed.limit {
+		panic(err)
+	}
+	r.hunt.shows = true
+	if err := r.trial(test, one); err != nil {
+		// Only an if can end it here. What stands above is written down all the same.
+		var ended Failed
+		if !errors.As(err, &ended) {
+			panic(err)
+		}
+	}
+	says := fmt.Sprintf("failed: %s\n  %s\n  case %d of %d shows it, here with as little as it needs:", test.Title, failed.Says, at+1, Cases)
+	panic(Failed{Says: says, Case: r.written(test, one)})
+}
+
+// tested gives the requests that the expects among these steps hold against something known.
+func tested(steps []program.Step) []int {
+	var made []int
+	program.Walk(steps, func(at any) bool {
+		switch at := at.(type) {
+		case program.Compare:
+			made = append(made, at.Tests...)
+		case program.In:
+			made = append(made, at.Tests...)
+		case *program.Procedure, *program.Function, *program.Table, *program.Enum, *program.Role:
+			return false
+		}
+		return true
+	})
+	slices.Sort(made)
+	return slices.Compact(made)
+}

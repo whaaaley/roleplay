@@ -55,6 +55,12 @@ func (a asker) passes(caller *program.Caller) bool {
 	})
 }
 
+// plays says whether somebody has a role, as far as the rows say.
+func (r *Runner) plays(value program.Plays) bool {
+	who := asker{me: plain(r.value(value.Who)), spend: r.spend}
+	return r.store.has(value.Role, plain(r.value(value.Of)), who)
+}
+
 // set gives the value behind to in a right.
 func (a asker) set(value program.Value) any {
 	switch value := value.(type) {

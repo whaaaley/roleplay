@@ -39,7 +39,7 @@ func (r *Runner) watched(ask func() any) any {
 		r.replay.next++
 		return r.replay.answers[r.replay.next-1]
 	}
-	if !r.watching {
+	if !r.watching || r.hunt != nil {
 		return ask()
 	}
 	r.unwatch()

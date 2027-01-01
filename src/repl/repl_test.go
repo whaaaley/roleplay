@@ -95,6 +95,17 @@ func TestPastedBlocksRunAtTheNextLineFurtherOut(t *testing.T) {
 	same(t, play(t, keyboard), "1\n10\n2\n20\n7\n")
 }
 
+func TestACaseThatFailsIsShown(t *testing.T) {
+	keyboard := &script{}
+	for _, line := range []string{"function double(n: number(0 to 9))", "  if (n == 7) return 0", "  return n + n", "", `test "Twice as much"`, "  given n: number(0 to 9)", "  expect double(n) == (", "    n * 2", "  )", "7"} {
+		keyboard.lines = append(keyboard.lines, typed{line: line, given: true})
+	}
+	got := play(t, keyboard)
+	if _, shown, _ := strings.Cut(got, "as little as it needs:\n"); shown != "test \"Twice as much\"\n  const n = 7\n\n  expect double(n) == (\n    n * 2\n  )\n7\n" {
+		t.Errorf("got:\n%s", got)
+	}
+}
+
 func TestADroppedEntryLeavesNothingBehind(t *testing.T) {
 	keyboard := byHand("for (n of 1 to 2)", "print n")
 	keyboard.lines = append(keyboard.lines, typed{err: ErrDropped}, typed{line: "7"})

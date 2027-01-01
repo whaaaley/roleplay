@@ -65,6 +65,10 @@ type Runner struct {
 	tested map[int]bool
 	// seen is where it notes which rights were asked for, or nil.
 	seen *needed.Seen
+	// hunt is there while a test about every case runs.
+	hunt *hunt
+	// brief says that nobody reads how it failed.
+	brief bool
 	// Most is how much work one entry may take, and left what remains of it. loop is the line of the loop that runs.
 	Most, left, loop int
 	// Room is how many bytes all names and rows take at most, about.
@@ -86,6 +90,8 @@ type span struct{ from, to int64 }
 // Failed says that a program did something that can't go on, such as an expect that isn't true.
 type Failed struct {
 	Says string
+	// Case shows what went wrong in a test about every case, or is nil.
+	Case *Case
 	// limit says that there was too much work or too little memory, so that nothing is known about the program.
 	limit bool
 }
@@ -95,7 +101,7 @@ func (f Failed) Error() string { return f.Says }
 func stop(says string, with ...any) { panic(Failed{Says: fmt.Sprintf(says, with...)}) }
 
 // full stops a program that needs more than there is.
-func full(says string, with ...any) { panic(Failed{fmt.Sprintf(says, with...), true}) }
+func full(says string, with ...any) { panic(Failed{Says: fmt.Sprintf(says, with...), limit: true}) }
 
 // Run does the steps of one entry. It stops when the context ends, a tool fails or the work gets too much.
 func (r *Runner) Run(ctx context.Context, steps []program.Step) error {
@@ -112,6 +118,15 @@ func (r *Runner) Run(ctx context.Context, steps []program.Step) error {
 	}
 	return err
 }
+
+// Briefly leaves out what is only there to be read, such as a smaller case of the same mistake.
+func (r *Runner) Briefly() *Runner {
+	r.brief = true
+	return r
+}
+
+// Worked says how much work the last entry took.
+func (r *Runner) Worked() int { return r.Most - r.left }
 
 // Keep lets go of every value and row that no later line can reach.
 func (r *Runner) Keep(slots map[program.Slot]bool, tables map[*program.Table]bool) {
@@ -178,7 +193,11 @@ func (r *Runner) steps(steps []program.Step) {
 		}
 		r.spend(1)
 		before := r.pending
-		r.step(step)
+		if r.hunt != nil && r.depth == 0 && r.asked == nil {
+			r.hunts(step)
+		} else {
+			r.step(step)
+		}
 		r.pending = before
 		if r.back != nil {
 			return
@@ -438,6 +457,8 @@ func (r *Runner) once(value program.Value) any {
 		return r.some(of, 0, int(min(int64(r.long(of)), count)))
 	case program.Where:
 		return r.where(value)
+	case program.Plays:
+		return r.plays(value)
 	case program.In:
 		item := plain(r.value(value.Item))
 		return r.in(item, r.value(value.List))

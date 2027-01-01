@@ -159,3 +159,12 @@ test "One counts one's own"
   expect (mia asks myNotes(Shelf.open)) == { count: 1 }
   expect (dan asks myNotes(Shelf.open)) == SignedOut
   expect (visitor asks myNotes(Shelf.open)) == SignedOut
+
+test "A note that isn't there can't be found"
+  given id: Note.id, asker: User
+
+  const note = read Note where { id }
+  const answer = asker asks oneNote(id)
+
+  if (note == Nothing)
+    expect answer == NotFound

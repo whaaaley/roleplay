@@ -31,6 +31,8 @@ type Node struct {
 	Parts []*Node
 	// Block holds the lines two spaces further in.
 	Block []*Node
+	// Last is the line it ends on, without its block. Only what begins a line has it.
+	Last int
 }
 
 // Mistake is what is wrong with a file, and where.

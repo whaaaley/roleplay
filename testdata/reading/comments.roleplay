@@ -84,3 +84,12 @@ test "Who may not read a field finds nothing by it, though the row it points to 
 
   const missing = ana asks answered(unsaved.id)
   expect missing == NotFound
+
+test "A comment that isn't there can't be found"
+  given id: Comment.id, asker: User
+
+  const comment = read Comment where { id }
+  const answer = asker asks oneComment(id)
+
+  if (comment == Nothing)
+    expect answer == NotFound

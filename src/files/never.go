@@ -22,13 +22,18 @@ type never struct {
 	why  bool
 }
 
-// asks writes out which cases no test has shown.
-func (r *result) asks(paths []string, made []checker.Made, seen *needed.Seen) error {
+// parts gives what of each file has to do with rights.
+func parts(made []checker.Made) []needed.File {
 	files := make([]needed.File, len(made))
 	for i, one := range made {
-		files[i] = needed.File{Tables: one.Tables, Procedures: one.Procedures}
+		files[i] = needed.File{Tables: one.Tables, Procedures: one.Procedures, Functions: one.Functions}
 	}
-	cases, idle := needed.Of(files)
+	return files
+}
+
+// asks writes out which cases no test has shown.
+func (r *result) asks(paths []string, made []checker.Made, seen *needed.Seen) error {
+	cases, idle := needed.Of(parts(made))
 	for i, path := range paths {
 		if err := r.misses(path, cases[i], idle[i], seen); err != nil {
 			return err

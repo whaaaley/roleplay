@@ -149,12 +149,15 @@ func (s *scope) often(line *tree.Node, made *program.Procedure) {
 }
 
 func (s *scope) condition(line *tree.Node) program.Step {
-	if s.inside == nil && s.building == nil {
-		fail(line, "an if stands only in a procedure or a function")
+	if s.inside == nil && s.building == nil && s.trial == nil {
+		fail(line, "an if stands only in a procedure, a function or a test about every case")
 	}
 	head := line.Parts[0]
 	if len(head.Parts) != 1 {
 		fail(head, "one condition stands behind if")
+	}
+	if s.trial != nil {
+		return s.forks(line, head.Parts[0])
 	}
 	holds, name, nothing := s.holds(head.Parts[0])
 	inner := s.block()
@@ -170,7 +173,7 @@ func (s *scope) condition(line *tree.Node) program.Step {
 		s.ruleOut(name)
 	}
 	s.narrow(head.Parts[0], false)
-	return program.If{Holds: holds, Steps: steps}
+	return program.If{Holds: holds, Steps: steps, Line: line.Place.Line}
 }
 
 // ruleOut says that this name or field is not Nothing from here on.
@@ -297,6 +300,9 @@ func (s *scope) write(line *tree.Node) program.Step {
 	} else if row.New || row.Set {
 		fail(line.Parts[0], "only a row that was read can be removed")
 	}
+	if s.trial != nil && s.trial.every {
+		fail(line, "in a test about every case its rows are made up, so it saves and removes none itself")
+	}
 	if s.over {
 		fail(line, "somebody has asked already, so the test saves and removes nothing any more")
 	}
@@ -419,7 +425,7 @@ func (s *scope) expect(line *tree.Node) program.Step {
 		s.ruleOut(name)
 	}
 	s.narrow(what, true)
-	return program.Expect{Holds: holds, Line: line.Place.Line}
+	return program.Expect{Holds: holds, Line: line.Place.Line, At: lines(line)}
 }
 
 func (s *scope) someone(line, what *tree.Node) program.Step {
@@ -428,6 +434,9 @@ func (s *scope) someone(line, what *tree.Node) program.Step {
 	}
 	procedure, given, after := s.asked(what.Parts[1])
 	if s.trial != nil {
+		if s.trial.every {
+			fail(what, "someone asks is for a test with rows of its own")
+		}
 		// Who gets what stands below it, so nothing else has to be about the answer.
 		s.trial.asks++
 	}

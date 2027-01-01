@@ -64,6 +64,9 @@ func (s *scope) fresher(node *tree.Node) (program.Value, program.Type) {
 	}
 	table := s.table(of.Of)
 	if s.trial != nil {
+		if s.trial.every {
+			fail(node, "in a test about every case its rows are made up, so it makes none itself. given design: Team is any row of Team")
+		}
 		s.trial.rows = true
 	}
 	pairs := s.pairs(of, table, false)
@@ -369,13 +372,15 @@ func (s *scope) asks(node *tree.Node) (program.Value, program.Type) {
 	}
 	who := s.person(node.Parts[0])
 	procedure, given, after := s.asked(node.Parts[1])
+	number := 0
 	if s.trial != nil {
 		s.trial.asks++
 		s.trial.last = procedure
 		s.trial.at[node] = s.trial.asks
 		s.trial.requests = append(s.trial.requests, node)
+		number = s.trial.asks
 	}
-	return program.Ask{Who: who, Procedure: procedure, Given: given, After: after}, program.Answer{Gives: procedure.Gives}
+	return program.Ask{Who: who, Procedure: procedure, Given: given, After: after, Number: number}, program.Answer{Gives: procedure.Gives}
 }
 
 func (s *scope) person(node *tree.Node) program.Value {

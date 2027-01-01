@@ -36,7 +36,7 @@ func without(t *testing.T, text, title string) string {
 // missing gives the lines about missing tests and the last line, without numbers.
 func missing(t *testing.T, program, list string) string {
 	t.Helper()
-	got, err := runs(t, map[string]string{"x.roleplay": program, "x.never": list}, true, "x.roleplay")
+	got, err := runs(t, map[string]string{"x.roleplay": program, "x.never": list}, looks{needs: true}, "x.roleplay")
 	if err != nil && !errors.Is(err, ErrFailed) {
 		t.Fatal(err)
 	}

@@ -137,3 +137,16 @@ test "Members say themselves that they stay, and nobody else speaks for them"
   expect (ana asks leave(member.id, Nothing)) == Refused
   expect (ana asks leaveNow(member.id)) == Refused
   expect (ana asks leaveNow(other.id)) == Refused
+
+test "A member who isn't there can't be changed"
+  given id: Member.id, asker: User, rank: Rank
+
+  const member = read Member where { id }
+  const ranked = asker asks setRank(id, rank)
+  const left = asker asks leave(id, Nothing)
+  const leftNow = asker asks leaveNow(id)
+
+  if (member == Nothing)
+    expect ranked == NotFound
+    expect left == NotFound
+    expect leftNow == NotFound

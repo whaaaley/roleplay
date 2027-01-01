@@ -349,6 +349,7 @@ func (w *walk) no(question Question, fields []string) {
 		Says: w.procedure.Name + ": somebody may not " + asksFor(question, fields),
 		Line: question.At.Line,
 		Was:  func(s *Seen) bool { return s.No[question] },
+		No:   &question,
 	})
 }
 

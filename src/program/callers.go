@@ -60,7 +60,10 @@ type Given struct {
 }
 
 // Several steps stand on one line.
-type Several struct{ Steps []Step }
+type Several struct {
+	Steps []Step
+	At    Lines
+}
 
 func (Given) isStep()   {}
 func (Several) isStep() {}

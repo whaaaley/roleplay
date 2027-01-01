@@ -1,0 +1,600 @@
+package files
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/whaaaley/roleplay/src/breaks"
+	"github.com/whaaaley/roleplay/src/program"
+	"github.com/whaaaley/roleplay/src/runner"
+)
+
+// boards is a program with a role, an always, a limit and two tests about every case.
+const boards = `use memory for read, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Rank { guest, writer }
+
+role writer(b: Board.id) from Member where { board: b, rank: Rank.writer } take user
+
+table Board
+  owner: User
+  title: text(1 to 40)
+  seats: number(1 to 20)
+  taken: number(0 to 20)
+
+  always
+    taken <= seats
+
+  can
+    read: signedIn
+    edit(title): owner, writer(id)
+    edit(taken): owner
+
+table Member
+  board: partOf Board
+  user: User
+  rank: Rank
+  unique(board, user)
+
+procedure rename(id: Board.id, newTitle: Board.title)
+  fails: "Failed to rename the board."
+  only: edits Board where { id }
+
+  const found = read Board where { id } pick { title }
+  if (found == Nothing) return NotFound
+
+  save found with { title: newTitle }
+  return Done
+
+procedure take(id: Board.id, seats: Board.taken)
+  fails: "Failed to take the seats."
+  only: edits Board where { id }
+
+  const found = read Board where { id } pick { seats }
+  if (found == Nothing) return NotFound
+  if (seats > found.seats) return Refused "There aren't that many seats."
+
+  save found with { taken: seats }
+  return Done
+
+test "Who may rename a board does, and nobody else"
+  given board: Board, asker: User, newTitle: Board.title
+
+  const answer = asker asks rename(board.id, newTitle)
+
+  if (asker.id == board.owner || asker.id in writer(board.id))
+    expect answer == Done
+    expect read Board where { id: board.id } == board with { title: newTitle }
+  if (asker.id != board.owner && !(asker.id in writer(board.id)))
+    expect answer == Refused
+    expect read Board where { id: board.id } == board
+
+test "An owner takes as many seats as there are"
+  given board: Board, asker: User, seats: Board.taken
+
+  const answer = asker asks take(board.id, seats)
+
+  if (asker.id == board.owner)
+    if (seats <= board.seats)
+      expect answer == Done
+      expect read Board where { id: board.id } == board with { taken: seats }
+    if (seats > board.seats)
+      expect answer == Refused "There aren't that many seats."
+  if (asker.id != board.owner)
+    expect answer != Done
+
+test "A board that isn't there can't be found"
+  given id: Board.id, asker: User
+
+  const board = read Board where { id }
+  const renamed = asker asks rename(id, "New")
+  const taken = asker asks take(id, 1)
+
+  if (board == Nothing)
+    expect renamed == NotFound
+    expect taken == NotFound
+`
+
+// changed puts one text in the place of another, which has to be there.
+func changed(t *testing.T, in, old, with string) string {
+	t.Helper()
+	if strings.Count(in, old) != 1 {
+		t.Fatalf("%q stands there %d times", old, strings.Count(in, old))
+	}
+	return strings.Replace(in, old, with, 1)
+}
+
+func TestEveryCase(t *testing.T) {
+	first, err := run(t, map[string]string{"x.roleplay": boards}, "x.roleplay")
+	if err != nil {
+		t.Fatalf("it gives %v and\n%s", err, first)
+	}
+	if found := regexp.MustCompile(`tried with 500 cases, \d+ of them reached an expect\n`).FindAllString(first, -1); len(found) != 3 || strings.Contains(first, "proven") {
+		t.Errorf("each says with how many cases it was tried, and none that it is proven, and not\n%s", first)
+	}
+	second, _ := run(t, map[string]string{"x.roleplay": boards}, "x.roleplay")
+	if first != second {
+		t.Errorf("the cases are the same on every run, and not\n%s\nand\n%s", first, second)
+	}
+}
+
+// TestFoundByCases puts a mistake into the program, and wants the test that it breaks to fail with a case that shows it. That case is a test with rows, which fails in the same place, and passes once the mistake is gone.
+func TestFoundByCases(t *testing.T) {
+	for name, one := range map[string]struct{ old, with, says string }{
+		"a guest may write":     {"rank: Rank.writer } take", "rank: Rank.guest } take", ""},
+		"everybody may write":   {"edit(title): owner, writer(id)", "edit(title): owner, signedIn", "it is Done, and not Refused"},
+		"an owner may not":      {"edit(title): owner, writer(id)", "edit(title): writer(id)", "it is Refused, and not Done"},
+		"one seat is missing":   {"if (seats > found.seats)", "if (seats >= found.seats)", "and not Done"},
+		"a forgotten limit":     {"  if (seats > found.seats) return Refused \"There aren't that many seats.\"\n", "", "taken <= seats isn't true"},
+		"a title nobody wanted": {"with { title: newTitle }\n  return Done", "with { title: \"x\" }\n  return Done", "isn't true"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			wrong := changed(t, boards, one.old, one.with)
+			if name == "a guest may write" {
+				// The role itself is wrong, in the test as well, so a third one has to say what was meant.
+				wrong += "\ntest \"A guest renames nothing\"\n  given member: Member, asker: User\n\n  const answer = asker asks rename(member.board, \"New\")\n\n  const board = read Board where { id: member.board }\n  expect board != Nothing\n  if (asker.id == member.user && member.rank == Rank.guest && asker.id != board.owner)\n    expect answer == Refused\n"
+			}
+			got, err := run(t, map[string]string{"x.roleplay": wrong}, "x.roleplay")
+			if !errors.Is(err, ErrFailed) || !strings.Contains(got, one.says) {
+				t.Fatalf("it gives %v and\n%s", err, got)
+			}
+			shown := shownCase(got)
+			if shown == "" {
+				t.Fatalf("it shows no case\n%s", got)
+			}
+			program := func(from string) string { return from[:strings.Index(from, "\ntest ")+1] + shown + others }
+			again, err := run(t, map[string]string{"x.roleplay": program(wrong)}, "x.roleplay")
+			if !errors.Is(err, ErrFailed) || !strings.Contains(again, "1 passed, 1 failed") || one.says != "" && !strings.Contains(again, one.says) {
+				t.Errorf("the case\n%s\ngives %v and\n%s", shown, err, again)
+			}
+			// What the test about every case doesn't look at, one with rows wants to have looked at.
+			if again, err := run(t, map[string]string{"x.roleplay": program(boards)}, "x.roleplay"); err != nil && !strings.Contains(again, "no expect notices that") {
+				t.Errorf("without the mistake the case\n%s\ngives %v and\n%s", shown, err, again)
+			}
+		})
+	}
+}
+
+// others keeps each procedure asked.
+const others = `
+test "Both are asked"
+  const answer = visitor asks rename(new Board { owner: new User { name: "a" }, title: "a", seats: 1, taken: 0 }, "b")
+  expect answer == SignedOut
+  const other = visitor asks take(new Board { owner: new User { name: "a" }, title: "a", seats: 1, taken: 0 }, 1)
+  expect other == SignedOut
+`
+
+// shownCase takes the test out of what was written, without the spaces in front.
+func shownCase(out string) string {
+	var lines []string
+	for line := range strings.Lines(out) {
+		text := strings.TrimPrefix(line, "      ")
+		if strings.HasPrefix(line, "      test ") || lines != nil && (text != line || strings.TrimSpace(line) == "") {
+			lines = append(lines, text)
+			continue
+		}
+		if lines != nil {
+			break
+		}
+	}
+	return strings.Join(lines, "")
+}
+
+func TestMissedExpect(t *testing.T) {
+	never := changed(t, boards, "    if (seats > board.seats)\n", "    if (seats > board.seats && seats < board.taken && board.taken < 1)\n")
+	got, err := run(t, map[string]string{"x.roleplay": never}, "x.roleplay")
+	if !errors.Is(err, ErrFailed) || !strings.Contains(got, "these 500 cases missed the expect in line 73") || strings.Contains(got, "can't be reached") {
+		t.Errorf("it gives %v and\n%s", err, got)
+	}
+}
+
+// TestEveryCaseRefused has what doesn't compile in such a test, or in one with its own rows.
+func TestEveryCaseRefused(t *testing.T) {
+	begins := "\ntest \"T\"\n"
+	given := begins + "  given board: Board, asker: User\n"
+	asks := "  const answer = asker asks rename(board.id, \"b\")\n"
+	for name, one := range map[string]struct{ test, says string }{
+		"a new row":             {given + "  const made = new User { name: \"a\" }\n", "its rows are made up"},
+		"somebody of a table":   {given + "  expect someone asks rename(board.id, \"b\")\n    asker: Done\n", "someone asks"},
+		"no expect":             {given + asks, "needs an expect"},
+		"nothing known":         {given + asks + "  expect answer == answer\n", "needs an expect"},
+		"only what was there":   {given + asks + "  expect board.title == board.title\n", "needs an expect"},
+		"nobody asks":           {given + "  expect board.title == \"b\"\n", "nobody asks"},
+		"given below a const":   {begins + "  const one = 1\n  given board: Board\n", "stands on top"},
+		"a word as a name":      {begins + "  given title: Board.title, read: User\n", "read"},
+		"twice":                 {begins + "  given board: Board, board: User\n", "has a value already"},
+		"no such type":          {begins + "  given board: Bord\n", "no table or enum is called Bord"},
+		"with the time":         {begins + "  given board: Board, now = \"2030-02-01\"\n", "a line of its own"},
+		"a return":              {given + asks + "  if (asker.id == board.owner)\n    return Done\n", "return"},
+		"an if of its own rows": {begins + "  const ana = new User { name: \"a\" }\n  save ana\n  if (ana.name == \"a\")\n    expect ana.name == \"a\"\n", "rows of its own has no if"},
+		"no such role":          {given + asks + "  if (asker.id in reader(board.id))\n    expect answer == Done\n", "reader"},
+		"a role of another":     {given + asks + "  if (asker.id in writer(asker.id))\n    expect answer == Done\n", "writer takes the id of a Board"},
+		"no person":             {given + asks + "  if (board.id in writer(board.id))\n    expect answer == Done\n", "a user"},
+		"a name from an if":     {given + asks + "  if (asker.id == board.owner)\n    const one = 1\n    expect answer == Done\n  expect one == 1\n", "nothing is called one"},
+		"again below an if":     {given + "  if (asker.id == board.owner)\n    const one = asker asks rename(board.id, \"b\")\n    expect one == Done\n  const two = again\n  expect two == Done\n", "nobody has asked for anything yet"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := run(t, map[string]string{"x.roleplay": boards + one.test}, "x.roleplay")
+			if !errors.Is(err, ErrFailed) || !strings.Contains(got, one.says) || !strings.Contains(got, "0 passed, 1 failed") {
+				t.Errorf("it gives %v and\n%s", err, got)
+			}
+		})
+	}
+	procedure := changed(t, boards, "  if (seats > found.seats)", "  if (me in writer(id)) return NotFound\n  if (seats > found.seats)")
+	if got, err := run(t, map[string]string{"x.roleplay": procedure}, "x.roleplay"); err == nil || !strings.Contains(got, "only a test asks whether somebody has a role") {
+		t.Errorf("a role in a procedure gives %v and\n%s", err, got)
+	}
+}
+
+// TestEveryCaseShowsNoRight wants a test with rows for each right, whatever a test about every case has come to.
+func TestEveryCaseShowsNoRight(t *testing.T) {
+	got, err := runs(t, map[string]string{"x.roleplay": boards}, looks{needs: true}, "x.roleplay")
+	if !errors.Is(err, ErrFailed) || !strings.Contains(got, "no test shows this: edit(title) of Board: owner") {
+		t.Errorf("it gives %v and\n%s", err, got)
+	}
+}
+
+func TestEveryNumber(t *testing.T) {
+	program := "function double(n: number(0 to 1000))\n  if (n == 777) return 0\n  return n + n\n\ntest \"It is twice as much\"\n  given n: number(0 to 1000)\n\n  expect double(n) == n * 2\n"
+	got, err := run(t, map[string]string{"x.roleplay": program}, "x.roleplay")
+	if !errors.Is(err, ErrFailed) || !strings.Contains(got, "const n = 777") {
+		t.Errorf("a number that the program names is among the cases, and it gives %v and\n%s", err, got)
+	}
+}
+
+// TestBreaks leaves tests out, and wants each break named that nothing notices any more.
+func TestBreaks(t *testing.T) {
+	got, err := runs(t, map[string]string{"x.roleplay": boards}, looks{breaks: true}, "x.roleplay")
+	if err != nil || strings.Contains(got, "no test notices") {
+		t.Errorf("both tests notice everything, and it gives %v and\n%s", err, got)
+	}
+	weak := changed(t, boards, "    expect answer == Refused\n    expect read Board where { id: board.id } == board\n", "    expect answer != NotFound\n")
+	weak = changed(t, weak, "    expect answer == Done\n    expect read Board where { id: board.id } == board with { title: newTitle }\n", "    expect answer == Done\n")
+	got, err = runs(t, map[string]string{"x.roleplay": weak}, looks{breaks: true}, "x.roleplay")
+	if err != nil {
+		t.Errorf("a break that nothing notices is no failure, and it gives %v", err)
+	}
+	for _, says := range []string{"line 37: no test notices when this save is left out", "line 21: no test notices when everybody has the right to edit(title)"} {
+		if !strings.Contains(got, says) {
+			t.Errorf("%q is missing in\n%s", says, got)
+		}
+	}
+}
+
+// TestDomain runs the whole domain of docs/domain.md, which stands in testdata/domain as well.
+func TestDomain(t *testing.T) {
+	docs, err := os.ReadFile("../../docs/domain.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := os.ReadFile("../../testdata/domain/teams.roleplay")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(docs), "```lang\n"+string(file)+"```\n") {
+		t.Error("docs/domain.md and testdata/domain/teams.roleplay aren't the same")
+	}
+	var out bytes.Buffer
+	err = Test(t.Context(), &out, []string{"../../testdata/domain"})
+	if err != nil || strings.Count(out.String(), "tried with 500 cases") != 5 || strings.Contains(out.String(), "no test shows") {
+		t.Errorf("it gives %v and\n%s", err, out.String())
+	}
+}
+
+// TestShownCases breaks each program in every small way. When a test about every case notices, the case it shows has to compile, and to fail in the broken program as well.
+func TestShownCases(t *testing.T) {
+	read := func(path string) string {
+		text, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(text)
+	}
+	for name, texts := range map[string][]string{
+		"boards": {boards},
+		"domain": {read("../../testdata/domain/teams.roleplay"), read("../../testdata/domain/people.roleplay")},
+		"links":  {links},
+	} {
+		t.Run(name, func(t *testing.T) {
+			paths := []string{"teams", "people"}[:len(texts)]
+			made, _, mistake := check(paths, texts)
+			if mistake != nil {
+				t.Fatal(mistake)
+			}
+			if out, err := run(t, map[string]string{"x.roleplay": texts[0]}, "x.roleplay"); len(paths) == 1 && err != nil {
+				t.Fatalf("unbroken, it gives %v and\n%s", err, out)
+			}
+			count := 0
+			for at, one := range slices.Concat(breaks.Of(parts(made))...) {
+				for _, test := range made[0].Tests {
+					if every(test) == 0 {
+						continue
+					}
+					mend := one.Put()
+					var failed runner.Failed
+					err := alone(t, test)
+					mend()
+					if !errors.As(err, &failed) || failed.Case == nil {
+						continue
+					}
+					count++
+					shown := strings.Join(failed.Case.Show(strings.Split(texts[0], "\n")), "\n") + "\n"
+					begins, _, _ := strings.Cut(texts[0], "\ntest ")
+					other := slices.Clone(texts)
+					other[0] = begins + "\n" + shown + asked(made[0].Procedures)
+					again, _, mistake := check(paths, other)
+					if mistake != nil {
+						t.Errorf("when %s, this is shown, and it doesn't compile: %v\n%s", one.Says, mistake, shown)
+						continue
+					}
+					slices.Concat(breaks.Of(parts(again))...)[at].Put()
+					if err := alone(t, again[0].Tests[0]); err == nil {
+						t.Errorf("when %s, this is shown, and it passes\n%s", one.Says, shown)
+					}
+				}
+			}
+			if count < 3 {
+				t.Errorf("only %d breaks were noticed", count)
+			}
+		})
+	}
+}
+
+func alone(t *testing.T, test program.Step) (err error) {
+	defer func() {
+		if caught := recover(); caught != nil {
+			err = fmt.Errorf("%v", caught)
+		}
+	}()
+	return runner.New(silent{}).Run(t.Context(), []program.Step{test})
+}
+
+// asked gives a test that asks each of these, since a procedure needs one.
+func asked(procedures []*program.Procedure) string {
+	text := "\ntest \"Each is asked\"\n"
+	for i, one := range procedures {
+		given := make([]string, len(one.Takes))
+		for j, takes := range one.Takes {
+			name := fmt.Sprintf("p%dx%d", i, j)
+			given[j] = name
+			kind := "optional time"
+			switch is := takes.Kind.(type) {
+			case program.Points:
+				kind = is.To.Name + ".id"
+			case program.Choice:
+				kind = is.Of.Name
+			case program.Text:
+				kind = fmt.Sprintf("text(%d to %d)", is.Low, is.High)
+			case program.Number:
+				kind = fmt.Sprintf("number(%d to %d)", is.Low, is.High)
+			case program.Boolean:
+				kind = "boolean"
+			case program.Secret:
+				kind = is.Of.Name + "." + is.Of.Secret()
+			}
+			text = strings.Replace(text, "\"\n", "\"\n  given "+name+": "+kind+"\n", 1)
+		}
+		text += fmt.Sprintf("  expect visitor asks %s(%s) == Done\n", one.Name, strings.Join(given, ", "))
+	}
+	return text
+}
+
+// links is a program with a secret, a list, a loop of two tables that point to each other, and a time.
+const links = `use memory for read, list, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Page
+  owner: User
+  words: text(0 to 200)
+  front: optional Link
+  ends: optional time
+
+  can
+    read: owner, holder2(id)
+    edit(words, front): owner
+
+table Link
+  page: partOf Page
+  token: secret
+
+  can
+    read: holder, page.owner
+    attach: signedIn
+    remove: page.owner
+
+role holder2(p: Page.id) from Link where { page: p } take holder
+
+procedure openPage(token: Link.token)
+  fails: "Failed to open the page."
+
+  const found = read Link where { token } pick { page }
+  if (found == Nothing) return NotFound
+  const page = read Page where { id: found.page } pick { words, ends }
+  if (page == Nothing) return NotFound
+  if (page.ends == Nothing) return page pick { words }
+  if (page.ends < now) return NotFound
+  return page pick { words }
+
+procedure putFirst(id: Page.id, link: Link.id, words: Page.words)
+  fails: "Failed to save the page."
+  only: edits Page where { id }
+
+  const found = read Page where { id } pick { words }
+  if (found == Nothing) return NotFound
+  save found with { front: link, words: words }
+  return Done
+
+procedure dropLink(id: Link.id)
+  fails: "Failed to remove the link."
+  only: removes Link where { id }
+
+  const found = read Link where { id } pick { page }
+  if (found == Nothing) return NotFound
+  remove found
+  return Done
+
+test "Whoever has the link reads the page until it ends"
+  given page: Page, token: Link.token
+
+  const link = read Link where { token }
+  const answer = visitor asks openPage(token)
+
+  if (link == Nothing)
+    expect answer == NotFound
+  if (link != Nothing)
+    if (link.page == page.id)
+      if (page.ends == Nothing)
+        expect answer == { words: page.words }
+
+test "The owner puts a link first"
+  given page: Page, link: Link, asker: User, words: Page.words
+  given all: Link.id[0 to 3], more: number(0 to 9)[0 to 2], set: { a: Page.words, b: boolean }, when: optional time
+
+  const answer = asker asks putFirst(page.id, link.id, words)
+
+  if (asker.id == page.owner)
+    expect answer == Done
+    expect read Page where { id: page.id } == page with { front: link.id, words: words }
+  if (asker.id != page.owner)
+    expect answer == NotFound
+    expect read Page where { id: page.id } == page
+
+test "A link goes, and no page points to it"
+  given link: Link, asker: User, page: Page
+
+  const before = read Page where { id: link.page }
+  expect before != Nothing
+  const answer = asker asks dropLink(link.id)
+
+  if (asker.id == before.owner)
+    expect answer == Done
+    expect read Link where { id: link.id } == Nothing
+    expect count Page where { front: link.id } == 0
+  if (asker.id != before.owner)
+    expect answer == NotFound
+    expect read Page where { id: page.id } == page
+`
+
+// TestGivenCheck sets the time and a check in a test about every case. Both stand in the case that it shows, and the rows are made at that time.
+func TestGivenCheck(t *testing.T) {
+	program := `use memory for read, save
+use login for knownUser, paid
+
+caller signedIn { knownUser }
+caller member { knownUser, paid }
+
+table Note
+  owner: User
+  words: text(0 to 20)
+  seen: optional time
+
+  can
+    read: owner
+    edit(words, seen): owner && member
+
+procedure look(id: Note.id)
+  fails: "Failed to save the note."
+  only: edits Note where { id }
+
+  const found = read Note where { id } pick { words }
+  if (found == Nothing) return NotFound
+  save found with { seen: now }
+  return Done
+
+test "Nobody looks without paying"
+  given note: Note, asker: User
+  given now = "2030-02-01"
+  given !paid(asker)
+
+  const answer = asker asks look(note.id)
+
+  if (asker.id == note.owner)
+    expect answer == Refused
+    expect note.madeAt == now
+`
+	got, err := run(t, map[string]string{"x.roleplay": program}, "x.roleplay")
+	if err != nil {
+		t.Errorf("it gives %v and\n%s", err, got)
+	}
+	got, _ = run(t, map[string]string{"x.roleplay": changed(t, program, "owner && member", "owner")}, "x.roleplay")
+	want := `        given now = "2030-02-01"
+        const asker = new User { name: "a" }
+        save asker
+        const note = new Note { owner: asker.id, words: "a" }
+        save note
+
+        given !paid(asker)
+        const answer = asker asks look(note.id)
+        expect answer == Refused
+        expect note.madeAt == now
+`
+	if !strings.Contains(got, want) {
+		t.Errorf("it shows\n%s", got)
+	}
+}
+
+// TestRowsThatFit has a table that few rows fit by chance, and one that none fits.
+func TestRowsThatFit(t *testing.T) {
+	program := `use memory for read
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum Kind { plain, rare }
+
+table Span
+  owner: User
+  from: number(0 to 1000000)
+  ends: number(0 to 1000000)
+  middle: number(0 to 1000000)
+  again: number(0 to 1000000)
+  kind: Kind
+  other: User
+  unique(owner)
+
+  always
+    from < middle
+    middle < ends
+    again == from
+    kind == Kind.rare
+    other == owner
+    ends != 7
+
+  can
+    read: owner
+
+procedure look(id: Span.id)
+  fails: "Failed to read it."
+
+  const found = read Span where { id } pick { ends }
+  if (found == Nothing) return NotFound
+  return found pick { ends }
+
+test "Its owner sees where it ends"
+  given span: Span, asker: User
+
+  const answer = asker asks look(span.id)
+
+  if (asker.id == span.owner)
+    expect answer == { ends: span.ends }
+    expect span.from < span.ends
+`
+	if got, err := run(t, map[string]string{"x.roleplay": program}, "x.roleplay"); err != nil {
+		t.Errorf("it gives %v and\n%s", err, got)
+	}
+	got, err := run(t, map[string]string{"x.roleplay": changed(t, program, "middle < ends", "middle < from")}, "x.roleplay")
+	if !errors.Is(err, ErrFailed) || !strings.Contains(got, "no row of Span could be made up") {
+		t.Errorf("when no row fits, it gives %v and\n%s", err, got)
+	}
+}

@@ -230,6 +230,9 @@ func (s *scope) step(line *tree.Node, top bool) program.Step {
 		}
 		fail(line, "this line does nothing. A step begins with a word such as const, for or print")
 	}
+	if s.trial != nil && line.Word != "given" {
+		s.trial.begun = true
+	}
 	if top && s.inside == nil {
 		switch line.Word {
 		case "table":
@@ -290,6 +293,9 @@ func (s *scope) step(line *tree.Node, top bool) program.Step {
 	return nil
 }
 
+// lines says where a line stands, without its block.
+func lines(line *tree.Node) program.Lines { return program.Lines{From: line.Place.Line, To: line.Last} }
+
 func (s *scope) constant(line *tree.Node) program.Step {
 	is := line.Parts[0]
 	if is.Kind != tree.Symbol || is.Word != "=" {
@@ -304,7 +310,7 @@ func (s *scope) constant(line *tree.Node) program.Step {
 	one := s.names[is.Parts[0].Word]
 	one.lower, one.from, one.judged, one.mark = from, origin, judged, s.marks[is.Parts[1]]
 	s.names[is.Parts[0].Word] = one
-	return program.Const{Slot: slot, Is: value}
+	return program.Const{Slot: slot, Is: value, Name: is.Parts[0].Word, At: lines(line)}
 }
 
 // make gives a new name its slot.
