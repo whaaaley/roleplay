@@ -1,7 +1,7 @@
 // Carries what the engine asks for to the hooks, and their answers back. It knows no program: all it needs stands in the file.
 // It decides one thing by itself, what an error comes to. Before a save nothing was written, so the answer is Failed. An error of a save itself says nothing about what is stored, so it isn't known.
 import { type File, type Procedure, readFile } from './file.ts'
-import { exact, FAILED, held, type Hooks, typed, UNKNOWN, type Value } from './interface.ts'
+import { exact, FAILED, held, type Hooks, own, typed, UNKNOWN, type Value } from './interface.ts'
 import { type Reckon, type Reckoned, reckons, ROOM, type Work } from './reckon.ts'
 import { safe, safeAsync } from './safe.ts'
 
@@ -74,7 +74,7 @@ export const ask = async (app: Engine, hooks: Hooks, name: string, me: number, g
     if (app.engine.begin(BigInt(exact(me))) === 0) return { kind: 'SignedOut' }
     if (typeof request !== 'string') throw new TypeError('a request has no number')
     // Each input is held against its type before anything is read.
-    const inputs = procedure.takes.map((column) => typed(column, given[column.name]))
+    const inputs = procedure.takes.map((column) => typed(column, own(given, column.name)))
     return await drive(app, hooks, procedure, exact(me), inputs, request)
   })
   return error ? { kind: 'Failed', says: procedure.fails } : data

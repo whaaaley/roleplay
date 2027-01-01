@@ -81,7 +81,7 @@ const agrees = (program: string, from = `../../testdata/engine/${program}/`, sto
   const said = `${stdout}${stderr}`.split('\n').filter((line) => !line.startsWith('  passed'))
   // The runner stops a function that calls itself more than 10000 times, and the engine goes on as long as it has room.
   const failed = said.flatMap((line, i) => line.startsWith('  failed: ') ? [{ name: line.slice('  failed: '.length), why: said[i + 1] }] : [])
-  const others = failed.filter(({ why }) => !why.endsWith('so it was stopped'))
+  const others = failed.filter(({ why }) => !why.endsWith(`calls itself more than ${DEEPEST} times, each inside the one before, so it was stopped`))
   assert.deepEqual(others, [])
   assert.deepEqual(failed.map(({ name }) => name), tooDeep, 'not exactly those that go too deep were stopped')
   assert.equal(status, tooDeep.length > 0 ? 1 : 0, said.slice(0, 40).join('\n'))
@@ -107,7 +107,12 @@ const holes = async () => {
   delete withHole[1]
   const failed = (await asks([1, 101])).kind
   assert.equal(failed, 'Failed')
-  for (const wrong of [withHole, new Array(3), [7, undefined, 8], [7, null, 8]]) assert.equal((await asks(wrong)).kind, 'Failed', JSON.stringify(wrong))
+  // An array can also take a value from what it is made after.
+  const borrowed: unknown[] = new Array(3)
+  borrowed[0] = 7
+  borrowed[2] = 8
+  Object.setPrototypeOf(borrowed, Object.assign(Object.create(Array.prototype), { 1: 99 }))
+  for (const wrong of [withHole, borrowed, new Array(3), [7, undefined, 8], [7, null, 8]]) assert.equal((await asks(wrong)).kind, 'Failed', JSON.stringify(wrong))
 }
 
 // With too little of it, a calculation ends without a result, and never with a wrong one or a trap. With enough it gives what it always does.

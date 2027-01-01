@@ -1,5 +1,6 @@
 // Carries a calculation to the engine and its result back. It touches no table, so no hook is asked.
 import type { Reader } from './file.ts'
+import { own } from './interface.ts'
 
 export type Shape = Readonly<{ optional: boolean }> & (
   | Readonly<{ of: 'text'; low: number; high: number }>
@@ -92,10 +93,10 @@ const putter = (memory: WebAssembly.Memory, from: number, until: number) => {
       if (!Array.isArray(value)) throw new TypeError(`${name} is no list`)
       within(value.length, kind, name)
       // Not map, which leaves out a place without a value, and with it what stood there before.
-      return row(Array.from({ length: value.length }, (_, i) => put(kind.item, value[i], name)))
+      return row(Array.from({ length: value.length }, (_, i) => put(kind.item, own(value, i), name)))
     }
     if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new TypeError(`${name} is no set of fields`)
-    return row(kind.fields.map((one) => put(one.shape, (value as Record<string, unknown>)[one.name], `${name}.${one.name}`)))
+    return row(kind.fields.map((one) => put(one.shape, own(value, one.name), `${name}.${one.name}`)))
   }
   return { put, row, take }
 }
@@ -120,7 +121,7 @@ const taken = (memory: WebAssembly.Memory, kind: Shape, value: bigint): Reckoned
 // Gives the result, or nothing when there was no room or no time left. `from` is where the file ends.
 export const reckons = (memory: WebAssembly.Memory, work: Work, from: number, { takes, gives, code }: Reckon, given: Record<string, unknown>, { steps = STEPS, until = memory.buffer.byteLength } = {}): Reckoned | undefined => {
   const { put, take } = putter(memory, Math.ceil(from / 8) * 8, until)
-  const values = takes.map(({ name, shape }) => put(shape, given[name], name))
+  const values = takes.map(({ name, shape }) => put(shape, own(given, name), name))
   const frame = take(values.length * 8)
   const view = new DataView(memory.buffer)
   values.forEach((value, i) => view.setBigInt64(frame + i * 8, value, true))

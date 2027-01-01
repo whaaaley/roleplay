@@ -47,3 +47,6 @@ export const typed = ({ name, kind }: Column, value: unknown): Value => {
 
 // What was read, each value of the type that its field says.
 export const held = ({ table, pick }: Procedure, { row }: Found): Value[] => pick.map((field, i) => typed(table.fields[field], row[i]))
+
+// What a list, a set or a request holds itself, and not what it takes from another object behind it.
+export const own = (of: object, key: string | number): unknown => Object.hasOwn(of, key) ? (of as Record<string | number, unknown>)[key] : undefined
