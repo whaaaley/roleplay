@@ -17,10 +17,21 @@ const (
 	kindSet
 )
 
-// function gives the place of a function among those that are called, and reads it when it is new. It gets its place before it is read, since it can call itself.
+// function gives the place of a function among those that are called, and reads it when it is new. Those it calls itself stand in front of it, so that each calls only what is known already, or itself.
 func (f *file) function(is *program.Function) uint32 {
 	if at := slices.Index(f.functions, is); at >= 0 {
 		return number(at)
+	}
+	var calls []*program.Function
+	for one := range is.Uses {
+		if called, ours := one.(*program.Function); ours && called != is {
+			calls = append(calls, called)
+		}
+	}
+	// A map has no order, and the same program has to make the same file each time.
+	slices.SortFunc(calls, func(a, b *program.Function) int { return int(a.First - b.First) })
+	for _, one := range calls {
+		f.function(one)
 	}
 	at := len(f.functions)
 	f.functions, f.works = append(f.functions, is), append(f.works, nil)
@@ -39,12 +50,12 @@ func (f *file) reckoned(procedures []*program.Procedure, before int) []uint32 {
 			stop("%s: the engine doesn't know atMost yet", one.Name)
 		}
 		made[i] = f.worked(one.Name, one.Takes, one.Steps)
-		heads[i] = slices.Concat(word(one.Fails), f.head(made[i], one.Takes, one.Gives))
+		heads[i] = slices.Concat(word(one.Fails), f.head(made[i], one.Takes, one.Gives, nil))
 	}
 	// Reading the procedures has found the functions.
 	functions := make([][]uint32, len(f.works))
 	for i, one := range f.works {
-		functions[i] = f.head(one, f.functions[i].Takes, f.functions[i].Gives)
+		functions[i] = f.head(one, f.functions[i].Takes, f.functions[i].Gives, f.functions[i].Cases)
 	}
 	// Behind each head stands the byte where its steps begin. Three lists have their length in front.
 	at := before + 3
@@ -75,15 +86,15 @@ func (f *file) reckoned(procedures []*program.Procedure, before int) []uint32 {
 	return slices.Concat(wrote, []uint32{number(len(steps))}, steps)
 }
 
-// head writes what goes in and out, how many names there are, and the lines. How many numbers these take stands in front of them, so that the glue can pass them by.
-func (f *file) head(w *work, takes []program.Parameter, gives program.Type) []uint32 {
+// head writes what goes in and out, how many names there are, what comes out in each case when a test says so, and the lines. How many numbers these take stands in front of them, so that the glue can pass them by.
+func (f *file) head(w *work, takes []program.Parameter, gives program.Type, cases []int64) []uint32 {
 	short(w.name, w.name)
 	return slices.Concat(word(w.name),
 		many(takes, func(takes program.Parameter) []uint32 {
 			short(takes.Name, w.name+": "+takes.Name)
 			return slices.Concat(word(takes.Name), f.shape(w.name+": "+takes.Name, takes.Kind))
 		}),
-		f.shape(w.name, gives), []uint32{w.names}, each(many(w.lines, line.words)))
+		f.shape(w.name, gives), []uint32{w.names}, each(slices.Concat(many(cases, wide), many(w.lines, line.words))))
 }
 
 // shape writes what a value is that goes in or out, with its limits.

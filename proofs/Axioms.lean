@@ -12,3 +12,4 @@ import Roleplay
 #print axioms Roleplay.Examples.editorsTest_proven
 #print axioms Roleplay.Examples.othersTest_proven
 #print axioms Roleplay.Examples.toldTest_proven
+#print axioms Roleplay.File.refuses_what_does_not_fit

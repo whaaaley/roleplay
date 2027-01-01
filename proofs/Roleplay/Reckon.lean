@@ -47,6 +47,8 @@ structure Reckon where
   gives : Shape
   /-- how many places it has, with those of what goes in -/
   names : Nat
+  /-- what it gives for each number that can go in, from the smallest on, when a test about every case says so -/
+  cases : List Nat := []
   lines : List Line
   deriving Repr
 
@@ -103,7 +105,7 @@ def Shape.allWords : List (String × Shape) → List Nat
 end
 
 def Reckon.words (r : Reckon) : List Nat :=
-  let lines := r.lines.length :: Line.allWords r.lines
+  let lines := many wide r.cases ++ r.lines.length :: Line.allWords r.lines
   word r.name ++ r.takes.length :: (Shape.allWords r.takes ++ r.gives.words ++ r.names :: lines.length :: lines)
 
 /-! ## The steps

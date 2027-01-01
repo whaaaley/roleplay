@@ -1,6 +1,6 @@
 import Roleplay.Compiles
 import Roleplay.Only
-import Roleplay.Reckon
+import Roleplay.Fits
 
 /-! The file of a checked program: what it holds, how it is written as numbers, what is checked before an app is built, and what it means. The engine runs these numbers, and docs/file.md says the same in words. -/
 
@@ -153,11 +153,6 @@ def File.words (f : File) : List Nat := f.front ++ reckoned f.calculations f.fun
 
 /-! ## What is checked -/
 
-/-- No two are the same. -/
-def distinct {α : Type} [DecidableEq α] : List α → Bool
-  | [] => true
-  | x :: more => !more.contains x && distinct more
-
 /-- Every value of `b` is one of `a`. -/
 def Kind.takes (a b : Kind) : Bool :=
   (a.optional || !b.optional) && match a.of, b.of with
@@ -233,13 +228,6 @@ def Steps.sets : Steps → Nat
   | .change _ sets rest => sets.length + rest.sets
   | .save _ _ | .ret _ => 0
 
-/-- A name begins with a letter, and letters and digits follow, as in the language. A statement for the database has room for 64 of them. -/
-def spelled (name : String) : Bool :=
-  let plain (c : Char) := ('a' ≤ c && c ≤ 'z') || ('A' ≤ c && c ≤ 'Z')
-  name.length ≤ 64 && match name.toList with
-  | [] => false
-  | first :: more => plain first && more.all fun c => plain c || ('0' ≤ c && c ≤ '9')
-
 /-- The names can stand in a database, where `request` is the table of the glue. And where a table is here in full, it has the same fields with a person as the list of all tables says. No table and no save is wider than the database takes. -/
 def File.agrees (f : File) : Bool :=
   f.names.all spelled && f.people.all (·.all spelled) && f.tables.all (·.fields.all (spelled ·.name)) &&
@@ -254,11 +242,16 @@ def File.agrees (f : File) : Bool :=
 /-- How many numbers a file has at most, which makes one megabyte. -/
 def largest : Nat := 262144
 
+/-- No two calculations and no two functions have one name, and all of them fit where they stand. -/
+def File.reckons (f : File) : Bool :=
+  distinct (f.procedures.map (·.name) ++ f.calculations.map (·.2.name)) && distinct (f.functions.map (·.name)) &&
+  (f.calculations.map (·.2)).all (·.fits f.functions f.functions.length) && f.functions.zipIdx.all fun (r, i) => r.fits f.functions i
+
 /-- The whole check: each name is there, each step fits its types, each right is one of the table's, and each number fits into 32 bits. -/
 def File.fits (f : File) : Bool :=
   distinct f.names && f.people.length == f.names.length && distinct (f.tables.map (·.name)) && distinct (f.procedures.map (·.name)) &&
   f.words.length ≤ largest &&
-  f.tables.all (·.fits { names := f.names, people := f.people }) && f.procedures.all (·.fits f.names f.tables) && f.words.all (· < 2 ^ 32) && f.agrees
+  f.tables.all (·.fits { names := f.names, people := f.people }) && f.procedures.all (·.fits f.names f.tables) && f.words.all (· < 2 ^ 32) && (f.agrees && f.reckons)
 
 /-! ## What it means
 

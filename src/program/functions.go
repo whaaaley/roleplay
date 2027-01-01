@@ -9,6 +9,8 @@ type Function struct {
 	// First and Last are the slots between which all of its names lie, so that each call can have its own.
 	First, Last Slot
 	Uses        Uses
+	// Cases are what it gives for each number that can go in, from the smallest on, when a test had to say so. Else there are none.
+	Cases []int64
 	// Size is about how many bytes it takes.
 	Size int
 }

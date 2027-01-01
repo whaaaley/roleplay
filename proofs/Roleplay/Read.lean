@@ -116,9 +116,10 @@ def reckon : Reader Reckon := do
   let gives ← shape (← get).length
   let names ← next
   let _ ← next
+  let cases ← many wide
   let lines ← many (line (← get).length)
   let _ ← next
-  return { name, takes, gives, names, lines }
+  return { name, takes, gives, names, cases, lines }
 
 def file : Reader File := do
   let _ ← next

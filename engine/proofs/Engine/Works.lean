@@ -1,4 +1,5 @@
 import Engine.Whole
+import Roleplay.Accepts
 import Roleplay.Placed
 
 /-! The engine's call for calculations, from its first instruction to its answer. -/
@@ -122,5 +123,19 @@ theorem works_out_what_it_says (hm : Decoder.Wat.decode source = .ok m) (h : ins
     · rcases finishes base rfl fine (at64_write64 ..) lands (j := j) with r3 | ⟨v, stands, r3⟩
       · exact ⟨_, _, (r'.trans r'').trans r3, .inl rfl⟩
       · exact ⟨_, _, (r'.trans r'').trans r3, .inr ⟨v, t.heap, rfl, stands⟩⟩
+
+/-- Both halves together, for a file that passes the check: whatever goes in, as long as it fits, the engine gives a value of the kind that the file promises, or says that it ran out of time or room. Nothing is left to be assumed about the calculation itself. -/
+theorem always_gives_what_is_promised (hm : Decoder.Wat.decode source = .ok m) (h : instance_.module = m) (store : Store α) {f : File} (passes : f.fits = true)
+    {i : Nat} {fails : String} {r : Reckon} (is : f.calculations[i]? = some (fails, r)) {front frame end_ left : Nat} (holds : Has store.mem 0 (numbers f.words))
+    (file : 4 * f.words.length ≤ front) (stack : front ≤ frame ∧ frame ≤ end_ ∧ frame % 8 = 0) (inside : end_ ≤ store.mem.pages * 65536 ∧ end_ ≤ 2 ^ 31) (time : left < 2 ^ 32)
+    {inputs : List Worth} (stand : AllStand store.mem ⟨front, end_, end_⟩ inputs frame) (fit : Roleplay.File.Fit.allHold (Roleplay.File.Shape.fits r.takes) inputs) :
+    ∃ at_ w, f.begins[i]? = some at_ ∧ r.gives.fit.holds w ∧ (∃ depth, Reckon.worth f.functions depth r inputs = some w) ∧
+      Leads instance_ 3 store [.i32 (.ofNat left), .i32 (.ofNat end_), .i32 (.ofNat frame), .i32 (.ofNat at_)] (fun out mem =>
+        out = [.i64 0, .i32 0] ∨ ∃ v heap, out = [.i64 v, .i32 1] ∧ Stands mem ⟨front, heap, end_⟩ w v) := by
+  have mem : r ∈ f.calculations.map (·.2) ++ f.functions := List.mem_append_left _ (List.mem_map.mpr ⟨_, List.mem_of_getElem? is, rfl⟩)
+  obtain ⟨depth, w, means, kind⟩ := Roleplay.File.refuses_what_does_not_fit passes mem fit
+  have small : ∀ r ∈ f.calculations.map (·.2) ++ f.functions, r.names ≤ 2 ^ 20 := fun r mem => Roleplay.File.names_are_few passes mem
+  obtain ⟨at_, begins, leads⟩ := works_out_what_it_says hm h store small is holds file stack inside time stand means
+  exact ⟨at_, w, begins, kind, ⟨depth, means⟩, leads⟩
 
 end Engine
