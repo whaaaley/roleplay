@@ -256,7 +256,7 @@ func (s *scope) back(line *tree.Node) program.Step {
 	if s.inside.Done && s.inside.Gives != nil {
 		fail(line, "when all goes well, a procedure gives either Done or fields, and not sometimes the one and sometimes the other")
 	}
-	return program.Return{Is: value}
+	return program.Return{Is: value, At: program.Spot(line.Place)}
 }
 
 func (s *scope) gives(line *tree.Node, kind program.Type) {
@@ -315,9 +315,9 @@ func (s *scope) write(line *tree.Node) program.Step {
 		s.names[line.Parts[0].Word] = one
 	}
 	if verb == program.Remove {
-		return program.Delete{Row: value, Free: s.inside == nil}
+		return program.Delete{Row: value, Table: row.Of, Free: s.inside == nil, At: program.Spot(line.Place)}
 	}
-	return program.Save{Row: value, Free: s.inside == nil, Once: line.Word == "saveOnce"}
+	return program.Save{Row: value, Table: row.Of, Free: s.inside == nil, Once: line.Word == "saveOnce", Verb: verb, At: program.Spot(line.Place)}
 }
 
 // stored refuses a saveOnce that could leave somebody with a row that isn't stored.

@@ -13,6 +13,7 @@ type (
 		verb program.Verb
 		row  row
 		once bool
+		at   program.Spot
 	}
 	// seen is a read with what it gave, which still has to be so when the write goes through.
 	seen struct {
@@ -113,6 +114,9 @@ func (r *Runner) rights() {
 		if one.verb == program.Add {
 			asked.put(one.row.bare())
 		}
+	}
+	for _, one := range r.plan {
+		r.writing(asked, one)
 	}
 	for _, one := range r.plan {
 		if one.verb == program.Remove && !asked.allowed(program.Remove, one.row, "", r.by) || one.verb != program.Remove && !asked.mayWrite(one.row, r.by) {

@@ -183,11 +183,14 @@ test "A deleted team takes its members with it"
   save ana
   const design = new Team { owner: cleo.id, name: "Design" }
   save design
+  const dan = new User { name: "Dan" }
+  save dan
   save new TeamMember { team: design.id, user: ana.id, role: TeamRole.editor }
 
   expect someone asks deleteTeam(design.id)
     cleo: Worked
     ana: Refused
+    dan: NotFound
     visitor: SignedOut
 
   expect read Team where { id: design.id } == Nothing

@@ -499,7 +499,7 @@ func (s *scope) right(line *tree.Node, table *program.Table) program.Right {
 	if line.Kind != tree.Label || !slices.Contains(verbs, program.Verb(line.Word)) {
 		fail(line, "a right has to stand here: read, add, edit, remove or attach, with a colon")
 	}
-	made := program.Right{Verb: program.Verb(line.Word)}
+	made := program.Right{Verb: program.Verb(line.Word), Line: line.Place.Line}
 	if line.Of != nil {
 		if made.Verb == program.Remove || made.Verb == program.Attach {
 			fail(line.Of, "%s is about the whole row, so no fields stand behind it", line.Word)

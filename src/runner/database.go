@@ -76,7 +76,7 @@ func (r *Runner) save(step program.Save) {
 		verb = program.Edit
 	}
 	if !step.Free {
-		r.plans(write{verb, one, step.Once})
+		r.plans(write{verb, one, step.Once, step.At})
 		return
 	}
 	now, there := r.store.rows[one.key]
@@ -104,7 +104,7 @@ func (r *Runner) save(step program.Save) {
 func (r *Runner) delete(step program.Delete) {
 	one := r.value(step.Row).(row)
 	if !step.Free {
-		r.plans(write{verb: program.Remove, row: one})
+		r.plans(write{verb: program.Remove, row: one, at: step.At})
 		return
 	}
 	if _, there := r.store.rows[one.key]; !there {

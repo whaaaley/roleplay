@@ -52,9 +52,16 @@ type taken struct {
 	used bool
 }
 
-// Files checks a program and gives the tests of each file, each a step of its own.
-func (c *Checker) Files(sources []Source) (tests [][]program.Step, mistake *tree.Mistake) {
-	defer caught(func(found *tree.Mistake) { tests, mistake = nil, found })
+// Made is what a file holds once it is checked. Each test is a step of its own.
+type Made struct {
+	Tests      []program.Step
+	Tables     []*program.Table
+	Procedures []*program.Procedure
+}
+
+// Files checks a program and gives what each file holds.
+func (c *Checker) Files(sources []Source) (files []Made, mistake *tree.Mistake) {
+	defer caught(func(found *tree.Mistake) { files, mistake = nil, found })
 	all := &wider{tables: map[*program.Table]*tree.Node{}, homes: map[*program.Table]*scope{}, tools: map[string]string{}, asked: map[*program.Procedure]bool{}}
 	checks := map[string]bool{}
 	for _, source := range sources {
@@ -73,18 +80,24 @@ func (c *Checker) Files(sources []Source) (tests [][]program.Step, mistake *tree
 	}
 	for _, s := range all.files {
 		s.at(s.finished)
-		var steps []program.Step
+		var made Made
+		for _, line := range s.waiting.lines["table"] {
+			made.Tables = append(made.Tables, s.tables[line.Parts[0].Word])
+		}
+		for _, line := range s.waiting.lines["procedure"] {
+			made.Procedures = append(made.Procedures, s.procedures[line.Parts[0].Of.Word])
+		}
 		s.at(func() {
 			for _, line := range s.waiting.lines["test"] {
-				steps = append(steps, s.test(line))
+				made.Tests = append(made.Tests, s.test(line))
 			}
 		})
-		tests = append(tests, steps)
+		files = append(files, made)
 	}
 	for _, s := range all.files {
 		s.at(s.covered)
 	}
-	return tests, nil
+	return files, nil
 }
 
 // at runs a part of the work on this file, so that a mistake in it is known to stand here.

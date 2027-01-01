@@ -12,6 +12,12 @@ import (
 // run writes these files into a new folder and tests what stands there. It gives what was written out, without the folder.
 func run(t *testing.T, files map[string]string, paths ...string) (string, error) {
 	t.Helper()
+	return runs(t, files, false, paths...)
+}
+
+// runs does it. With needs, it looks for missing tests as well.
+func runs(t *testing.T, files map[string]string, needs bool, paths ...string) (string, error) {
+	t.Helper()
 	folder := t.TempDir()
 	for name, text := range files {
 		path := filepath.Join(folder, name)
@@ -26,7 +32,7 @@ func run(t *testing.T, files map[string]string, paths ...string) (string, error)
 		paths[i] = filepath.Join(folder, paths[i])
 	}
 	var out bytes.Buffer
-	err := Test(t.Context(), &out, paths)
+	err := test(t.Context(), &out, paths, needs)
 	return strings.ReplaceAll(out.String(), folder+string(filepath.Separator), ""), err
 }
 

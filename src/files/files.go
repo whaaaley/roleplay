@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/whaaaley/roleplay/src/checker"
+	"github.com/whaaaley/roleplay/src/needed"
 	"github.com/whaaaley/roleplay/src/program"
 	"github.com/whaaaley/roleplay/src/reader"
 	"github.com/whaaaley/roleplay/src/runner"
@@ -26,8 +27,13 @@ const ending = ".roleplay"
 // ErrFailed says that a program doesn't compile or that a test failed. What was wrong has been written out already.
 var ErrFailed = errors.New("not all is right")
 
-// Test checks programs and runs their tests. A file is a program of its own, and a folder is one with all the files in it, also those further in.
+// Test checks programs, runs their tests and names those that are missing. A file is a program of its own, and a folder is one with all the files in it, also those further in.
 func Test(ctx context.Context, out io.Writer, paths []string) error {
+	return test(ctx, out, paths, true)
+}
+
+// test does it. Without needs, no test can be missing.
+func test(ctx context.Context, out io.Writer, paths []string, needs bool) error {
 	// All paths are looked at first, so that a wrong one is known before anything runs.
 	programs := make([][]string, len(paths))
 	for i, path := range paths {
@@ -37,16 +43,20 @@ func Test(ctx context.Context, out io.Writer, paths []string) error {
 		}
 		programs[i] = files
 	}
-	all := &result{out: out}
+	all := &result{out: out, needs: needs}
 	for _, program := range programs {
 		if err := all.test(ctx, program); err != nil {
 			return err
 		}
 	}
-	if _, err := fmt.Fprintf(out, "%d passed, %d failed\n", all.passed, all.failed); err != nil {
+	ends := fmt.Sprintf("%d passed, %d failed", all.passed, all.failed)
+	if all.missing > 0 {
+		ends += fmt.Sprintf(", %d missing", all.missing)
+	}
+	if _, err := fmt.Fprintln(out, ends); err != nil {
 		return err
 	}
-	if all.failed > 0 {
+	if all.failed > 0 || all.missing > 0 {
 		return ErrFailed
 	}
 	if all.passed == 0 {
@@ -57,8 +67,12 @@ func Test(ctx context.Context, out io.Writer, paths []string) error {
 
 // result counts what came out so far.
 type result struct {
-	out            io.Writer
-	passed, failed int
+	out io.Writer
+	// under is the file whose name was written last.
+	under string
+	// needs says that missing tests are looked for.
+	needs                   bool
+	passed, failed, missing int
 }
 
 // test runs the tests of one program.
@@ -71,7 +85,7 @@ func (r *result) test(ctx context.Context, paths []string) error {
 		}
 		texts[i] = string(text)
 	}
-	tests, at, mistake := check(paths, texts)
+	made, at, mistake := check(paths, texts)
 	if mistake != nil {
 		r.failed++
 		if _, err := fmt.Fprintln(r.out, paths[at]); err != nil {
@@ -79,25 +93,31 @@ func (r *result) test(ctx context.Context, paths []string) error {
 		}
 		return show(r.out, texts[at], mistake)
 	}
+	seen, failed := needed.New(), r.failed
 	for i, path := range paths {
-		if len(tests[i]) == 0 {
+		if len(made[i].Tests) == 0 {
 			continue
 		}
 		if _, err := fmt.Fprintln(r.out, path); err != nil {
 			return err
 		}
-		for _, test := range tests[i] {
-			if err := r.runs(ctx, test); err != nil {
+		r.under = path
+		for _, test := range made[i].Tests {
+			if err := r.runs(ctx, test, seen); err != nil {
 				return err
 			}
 		}
 	}
-	return nil
+	if !r.needs || r.failed > failed {
+		// What a failed test would have shown isn't known.
+		return nil
+	}
+	return r.asks(paths, made, seen)
 }
 
 // runs does one test. It has a runner of its own, so nothing of it is there in the next.
-func (r *result) runs(ctx context.Context, test program.Step) error {
-	err := runner.New(paper{r.out}).Run(ctx, []program.Step{test})
+func (r *result) runs(ctx context.Context, test program.Step, seen *needed.Seen) error {
+	err := runner.New(paper{r.out}).Notes(seen).Run(ctx, []program.Step{test})
 	var wrong runner.Failed
 	if errors.As(err, &wrong) {
 		r.failed++
@@ -142,8 +162,8 @@ func find(path string) ([]string, error) {
 // named gives the name of a file without its folder and ending.
 func named(path string) string { return strings.TrimSuffix(filepath.Base(path), ending) }
 
-// check gives the tests of each file, or a mistake and which file it stands in.
-func check(paths, texts []string) (tests [][]program.Step, at int, mistake *tree.Mistake) {
+// check gives what each file holds, or a mistake and which file it stands in.
+func check(paths, texts []string) (made []checker.Made, at int, mistake *tree.Mistake) {
 	table := words.Table()
 	sources := make([]checker.Source, len(paths))
 	for i, text := range texts {
@@ -153,11 +173,11 @@ func check(paths, texts []string) (tests [][]program.Step, at int, mistake *tree
 		}
 		sources[i] = checker.Source{Name: named(paths[i]), Lines: file.Lines}
 	}
-	tests, mistake = checker.New(table, false).Files(sources)
+	made, mistake = checker.New(table, false).Files(sources)
 	if mistake != nil {
 		at = slices.IndexFunc(sources, func(one checker.Source) bool { return one.Name == mistake.File })
 	}
-	return tests, at, mistake
+	return made, at, mistake
 }
 
 // show writes the line with the mistake, and below it what is wrong there.

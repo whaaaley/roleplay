@@ -1,0 +1,299 @@
+// A program with all the tests it needs. TestNeeded takes one thing away at a time.
+
+use memory for read, list, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+enum State { open, closed }
+
+role helper(r: Room.id) from Help where { room: r } take user
+role guest(r: Room.id) from Pass where { room: r } take holder
+
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+table Room
+  owner: User
+  keeper: User
+  state: State
+  clean: boolean
+
+  can
+    read: owner, keeper, helper(id)
+    read(state): guest(id)
+    attach: owner
+    add(state to State.open, clean to false): owner
+    add(state to State.closed, clean to true): keeper
+    edit(owner): owner
+    edit(state): owner
+    edit(state to State.closed): keeper
+    remove: owner
+
+table Help
+  room: partOf Room
+  user: User
+  unique(room, user)
+
+  can
+    read: user, room.owner
+    add: room.owner
+
+table Pass
+  room: partOf Room
+  token: secret
+
+  can
+    read: holder, room.owner
+
+procedure addRoom(owner: User.id, keeper: User.id, state: State, clean: boolean)
+  fails: "Failed to add the room."
+  only: adds Room
+
+  save new Room { owner, keeper, state, clean }
+  return Done
+
+procedure giveAway(id: Room.id, to: User.id)
+  fails: "Failed to give the room away."
+  only: edits Room where { id }
+
+  const found = read Room where { id } pick { owner }
+  if (found == Nothing) return NotFound
+  if (found.owner == to) return Refused "It is yours already."
+  save found with { owner: to }
+  return Done
+
+procedure setState(id: Room.id, state: State)
+  fails: "Failed to change the room."
+  only: edits Room where { id }
+
+  const found = read Room where { id } pick { id }
+  if (found == Nothing) return NotFound
+  save found with { state: state }
+  return Done
+
+procedure removeRoom(id: Room.id)
+  fails: "Failed to remove the room."
+  only: removes Room where { id }
+
+  const found = read Room where { id } pick { id }
+  if (found == Nothing) return NotFound
+  remove found
+  return Done
+
+procedure addHelp(room: Room.id, user: User.id)
+  fails: "Failed to add the help."
+  only: adds Help
+
+  save new Help { room, user }
+  return Done
+
+procedure listHelp()
+  fails: "Failed to list the help."
+
+  return list Help limit 10 pick { id, room { clean } }
+
+procedure look(token: Pass.token)
+  fails: "Failed to look."
+
+  const found = read Pass where { token } pick { room }
+  if (found == Nothing) return NotFound
+  const room = read Room where { id: found.room } pick { state }
+  if (room == Nothing) return NotFound
+  return room pick { state }
+
+test "The owner opens a room"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+
+  expect (mia asks addRoom(mia.id, ana.id, State.open, false)) == Done
+  expect count Room where { owner: mia.id, keeper: ana.id, state: State.open, clean: false } == 1
+  expect (dan asks addRoom(mia.id, ana.id, State.open, false)) == Refused
+
+test "The owner adds no room that is closed"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+
+  expect (mia asks addRoom(mia.id, ana.id, State.closed, false)) == Refused
+
+test "The owner adds no room that is clean"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+
+  expect (mia asks addRoom(mia.id, ana.id, State.open, true)) == Refused
+
+test "The keeper adds one that is closed"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+
+  expect (ana asks addRoom(mia.id, ana.id, State.closed, true)) == Done
+  expect count Room where { owner: mia.id, keeper: ana.id, state: State.closed, clean: true } == 1
+
+test "The keeper adds no room that is open"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+
+  expect (ana asks addRoom(mia.id, ana.id, State.open, true)) == Refused
+
+test "The keeper adds no room that isn't clean"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+
+  expect (ana asks addRoom(mia.id, ana.id, State.closed, false)) == Refused
+
+test "Who is both mixes nothing"
+  const mia = new User { name: "Mia" }
+  save mia
+
+  expect (mia asks addRoom(mia.id, mia.id, State.closed, false)) == Refused
+
+test "Only the owner changes the owner, and that is the last they do"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const ben = new User { name: "Ben" }
+  save ben
+  const dan = new User { name: "Dan" }
+  save dan
+  const hall = new Room { owner: mia.id, keeper: ana.id, state: State.open, clean: false }
+  save hall
+  save new Help { room: hall.id, user: ben.id }
+
+  expect (mia asks giveAway(hall.id, mia.id)) == Refused "It is yours already."
+  expect (ana asks giveAway(hall.id, ana.id)) == Refused
+  expect (ben asks giveAway(hall.id, ben.id)) == Refused
+  expect (dan asks giveAway(hall.id, dan.id)) == NotFound
+  expect (mia asks giveAway(hall.id, dan.id)) == Refused
+
+test "The owner sets any state"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const hall = new Room { owner: mia.id, keeper: ana.id, state: State.open, clean: false }
+  save hall
+
+  expect (mia asks setState(hall.id, State.closed)) == Done
+  expect read Room where { id: hall.id } == hall with { state: State.closed }
+
+test "The keeper closes a room"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const hall = new Room { owner: mia.id, keeper: ana.id, state: State.open, clean: false }
+  save hall
+
+  expect (ana asks setState(hall.id, State.closed)) == Done
+  expect read Room where { id: hall.id } == hall with { state: State.closed }
+
+test "The keeper opens none"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const hall = new Room { owner: mia.id, keeper: ana.id, state: State.open, clean: false }
+  save hall
+
+  expect (ana asks setState(hall.id, State.open)) == Refused
+
+test "A helper and a stranger set no state"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const ben = new User { name: "Ben" }
+  save ben
+  const dan = new User { name: "Dan" }
+  save dan
+  const hall = new Room { owner: mia.id, keeper: ana.id, state: State.open, clean: false }
+  save hall
+  save new Help { room: hall.id, user: ben.id }
+
+  expect (ben asks setState(hall.id, State.closed)) == Refused
+  expect (dan asks setState(hall.id, State.closed)) == NotFound
+
+test "Only the owner removes a room"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const hall = new Room { owner: mia.id, keeper: ana.id, state: State.open, clean: false }
+  save hall
+
+  expect someone asks removeRoom(hall.id)
+    mia: Worked
+    ana: Refused
+    dan: NotFound
+
+  expect read Room where { id: hall.id } == Nothing
+
+test "The owner says who helps"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const ben = new User { name: "Ben" }
+  save ben
+  const hall = new Room { owner: mia.id, keeper: ana.id, state: State.open, clean: false }
+  save hall
+
+  expect (ana asks addHelp(hall.id, ben.id)) == Refused
+  expect (mia asks addHelp(hall.id, ben.id)) == Done
+  expect count Help where { room: hall.id, user: ben.id } == 1
+
+test "Each sees the help they are part of"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const ben = new User { name: "Ben" }
+  save ben
+  const dan = new User { name: "Dan" }
+  save dan
+  const hall = new Room { owner: mia.id, keeper: ana.id, state: State.open, clean: false }
+  save hall
+  const help = new Help { room: hall.id, user: ben.id }
+  save help
+
+  const ours = mia asks listHelp()
+  expect ours.rows == [{ id: help.id, room: { clean: false } }]
+  const mine = ben asks listHelp()
+  expect mine.rows == [{ id: help.id, room: { clean: false } }]
+  const none = dan asks listHelp()
+  expect none.rows == []
+
+test "A pass shows the state"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const hall = new Room { owner: mia.id, keeper: ana.id, state: State.open, clean: false }
+  save hall
+  const pass = new Pass { room: hall.id }
+  save pass
+
+  const answer = visitor asks look(pass.token)
+  expect answer == { state: State.open }
+  const same = mia asks look(pass.token)
+  expect same == { state: State.open }

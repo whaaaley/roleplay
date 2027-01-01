@@ -71,6 +71,9 @@ const (
 	Attach Verb = "attach"
 )
 
+// Spot is where something stands in its file.
+type Spot struct{ Line, Column int }
+
 // Right is one line under can. Without Fields it is about all of them.
 type Right struct {
 	Verb   Verb
@@ -78,7 +81,8 @@ type Right struct {
 	// To says to which value a field may be set. One that isn't in here can get any.
 	To []Pair
 	// Who holds what is joined by or, and inside of that by and.
-	Who [][]Who
+	Who  [][]Who
+	Line int
 }
 
 // Who is a caller, a field that holds a user, through at most one other row, a role with the field that goes into it, or whoever sent the secret.
@@ -213,6 +217,7 @@ type (
 		Paged bool
 		// Free says that no right is asked, as in a test.
 		Free bool
+		At   Spot
 	}
 	// Ask lets somebody ask a procedure. Who is nil for a visitor.
 	Ask struct {
@@ -249,19 +254,28 @@ type (
 		Holds Value
 		Steps []Step
 	}
-	Return struct{ Is Value }
+	Return struct {
+		Is Value
+		At Spot
+	}
 	// Save stores a row. Free says that no right is asked.
 	Save struct {
-		Row  Value
-		Free bool
+		Row   Value
+		Table *Table
+		Free  bool
 		// Once says that nothing happens when one with the same unique fields is there.
 		Once bool
+		// Verb is add for a new row, and else edit.
+		Verb Verb
+		At   Spot
 	}
 	// Together is several writes, of which all happen or none.
 	Together struct{ Steps []Step }
 	Delete   struct {
-		Row  Value
-		Free bool
+		Row   Value
+		Table *Table
+		Free  bool
+		At    Spot
 	}
 	Test struct {
 		Title string

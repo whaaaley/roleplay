@@ -1,0 +1,5 @@
+listHelp: somebody may not read clean of Room behind room
+  Who reads a line about help is the helper or the owner, and both may read the room.
+
+look: somebody may not read state of Room
+  Who sends the token of a pass may read the state of its room.

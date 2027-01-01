@@ -14,7 +14,7 @@ import (
 func FuzzPrograms(f *testing.F) {
 	var programs [][]string
 	var all []string
-	for _, path := range []string{"testdata/programs.txt", "../../testdata/reading/notes.roleplay"} {
+	for _, path := range []string{"testdata/programs.txt", "testdata/folders.txt", "testdata/needed.roleplay", "../../testdata/reading/notes.roleplay", "../../testdata/writing/members.roleplay"} {
 		text, err := os.ReadFile(path)
 		if err != nil {
 			f.Fatal(err)
@@ -36,7 +36,7 @@ func FuzzPrograms(f *testing.F) {
 		f.Add(uint8(i), []byte{})
 		f.Add(uint8(i), []byte{1, byte(i), 2, 7, byte(i), 3})
 	}
-	path := filepath.Join(f.TempDir(), "x.roleplay")
+	folder := f.TempDir()
 	f.Fuzz(func(t *testing.T, which uint8, changes []byte) {
 		lines := append([]string{}, programs[int(which)%len(programs)]...)
 		// Three numbers are one change: what happens, to which line, and with which other one.
@@ -58,15 +58,42 @@ func FuzzPrograms(f *testing.F) {
 				lines[at] = strings.Join(ours, " ")
 			}
 		}
-		if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o600); err != nil {
+		if err := os.RemoveAll(folder); err != nil {
 			t.Fatal(err)
+		}
+		if err := os.Mkdir(folder, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for name, text := range apart(lines) {
+			if err := os.WriteFile(filepath.Join(folder, name+ending), []byte(text), 0o600); err != nil {
+				t.Fatal(err)
+			}
 		}
 		ctx, stop := context.WithTimeout(t.Context(), 5*time.Second)
 		defer stop()
 		var out bytes.Buffer
-		_ = Test(ctx, &out, []string{path})
+		_ = Test(ctx, &out, []string{folder})
 		if ctx.Err() != nil {
 			t.Errorf("this doesn't end\n%s", strings.Join(lines, "\n"))
 		}
 	})
+}
+
+// apart gives the text of each file. A line with @ and a name begins one, and what stands above the first is in a file called x.
+func apart(lines []string) map[string]string {
+	files, name := map[string]string{}, "x"
+	for _, line := range lines {
+		if is, ours := strings.CutPrefix(line, "@ "); ours {
+			// A change can put anything there.
+			name = strings.Trim(strings.Map(func(r rune) rune {
+				if r < 'a' || r > 'z' {
+					return '_'
+				}
+				return r
+			}, is[:min(len(is), 20)]), "_")
+			continue
+		}
+		files[name] += line + "\n"
+	}
+	return files
 }

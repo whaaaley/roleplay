@@ -136,3 +136,17 @@ test "A list with the same item twice isn't added at all"
   expect answer != Worked
   expect count List == 0
   expect count Item == 0
+
+test "A list of somebody else gets no star and stays"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const food = new List { owner: mia.id, title: "Food" }
+  save food
+
+  const star = dan asks addStar(food.id)
+  expect star == Refused
+
+  const swap = dan asks swapLists(food.id, "Drinks")
+  expect swap == NotFound

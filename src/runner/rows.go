@@ -252,8 +252,13 @@ func (s *store) readable(one row, fields []string, by asker) bool {
 // lets says whether a right lets this person in on this row.
 func (s *store) lets(right program.Right, one row, by asker) bool {
 	return slices.ContainsFunc(right.Who, func(all []program.Who) bool {
-		return !slices.ContainsFunc(all, func(who program.Who) bool { return !s.is(who, one, by) })
+		return s.each(all, one, by)
 	})
+}
+
+// each says whether somebody is all of these.
+func (s *store) each(all []program.Who, one row, by asker) bool {
+	return !slices.ContainsFunc(all, func(who program.Who) bool { return !s.is(who, one, by) })
 }
 
 // setsTo says whether the row has the values that a right asks for. With a field, only the one of that field counts.
@@ -289,15 +294,19 @@ func (s *store) mayWrite(one row, by asker) bool {
 		}
 	}
 	for _, field := range one.of.Fields {
-		to, points := one.fields[field.Name].(key)
-		if !points || to.of.Name == "User" || one.before != nil && one.before.fields[field.Name] == to {
-			continue
-		}
-		if target, there := s.rows[to]; !there || !s.allowed(program.Attach, target, "", by) {
-			return false
+		if to, asks := one.attaches(field.Name); asks {
+			if target, there := s.rows[to]; !there || !s.allowed(program.Attach, target, "", by) {
+				return false
+			}
 		}
 	}
 	return true
+}
+
+// attaches gives the row that this field points to from now on, when that one has a say in it.
+func (r row) attaches(field string) (key, bool) {
+	to, points := r.fields[field].(key)
+	return to, points && to.of.Name != "User" && (r.before == nil || r.before.fields[field] != to)
 }
 
 // points names a row that this one points to and that isn't there, or gives nothing.

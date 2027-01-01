@@ -119,7 +119,7 @@ func (s *scope) asking(node *tree.Node) (program.Value, program.Type, bool) {
 	if !free {
 		*s.touches = true
 	}
-	find := program.Find{How: at.Word, Table: table, Newest: behind["newest"] != nil, Free: free}
+	find := program.Find{How: at.Word, Table: table, Newest: behind["newest"] != nil, Free: free, At: program.Spot(at.Place)}
 	if where := behind["where"]; where != nil {
 		find.Where = s.pairs(where.Parts[0], table, true)
 	}

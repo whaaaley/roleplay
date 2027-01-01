@@ -312,16 +312,27 @@ The database holds each `always` as well, as a [rule beside the table](migration
 While the tests run, the compiler writes down each question to a table: which place in which procedure asked, for which right, and what came out. The answer at the end doesn't count, since `Refused` can come from many places. Then it asks for these, as far as they can happen:
 
 - each name in a line under `can` that some procedure uses: once where it says yes. `read: owner, guest` needs an owner and a guest. It counts for each name that says yes, also when another one does too.
-- each question a place asks: once where no name says yes, so that the right is missing. Changing a field asks two of them, about the row as it was and as it will be. If a place changes two fields, it asks for each. So if an owner gives a row away, and `edit(owner)` is only for the owner, that is a no to the second question. A stranger who tries is a no to the first. Both are needed.
-- each value behind a `to` under `can`: once where it fits, and once where somebody who may set only this one tries another.
+- each question a place asks: once where no name says yes, so that the right is missing. Fields with the same lines under `can` are one question. A read asks only about rows that fit its `where`. Changing a field asks two of them, about the row as it was and as it will be. If a place changes two fields, it asks for each. So if an owner gives a row away, and `edit(owner)` is only for the owner, that is a no to the second question. A stranger who tries is a no to the first. Both are needed.
+- each value behind a `to` under `can`: once where it fits, and once where somebody who may set only this one tries another. In an `add` it fits once all values of its line do.
 - each `Refused` written in a procedure: once.
 - where two `add` lines name values: once a row that takes a value from each, by somebody who has both, if anybody can have both.
 
 The `Refused` of an `atMost` isn't among them. It is to be [proven for the language](backend.md#what-is-proven-once-for-every-program), and the glue is tested for it, as [piece 14](pieces.md#piece-14-writing-in-the-engine) lists. Neither is done yet.
 
-Some of these can't happen. If only the owner can read a note, a procedure that reads it first never gets as far as asking whether somebody else may edit it. The solver looks for such cases and leaves them out. Where it can't tell, a person can put the case on a list beside the program, with the reason. A case on that list that a test does reach is an error. The list is trusted, so it is read like a function by hand.
+Some of these can't happen. If only the owner can read a note, a procedure that reads it first never gets as far as asking whether somebody else may edit it. The compiler leaves out what it can see to be impossible: it knows what an earlier `read` has asked already, what an `if` such as `found.owner != me` has ruled out, which fields are set to `me`, and whether the procedure takes a secret. It doesn't work out what a role comes to, or what is true of a number.
 
-All else that is missing is an error too, with the line it is about. A line under `can` that no procedure uses needs no test, and the compiler points it out. It also points out a `Refused` that can't be reached, and a place where the right is always missing.
+Where it can't tell, a person puts the case on a list beside the file. For `bookmarks.roleplay` that is `bookmarks.never`. Each case stands there as the compiler writes it, and the reason below it, two spaces further in:
+
+```
+openLink: somebody may not read url, title of Bookmark
+  Who sends the token of a link may read the bookmark that it points to.
+```
+
+A case on that list that a test does reach is an error, and so is one without a reason, or one that no test is asked for. The list is trusted, so it is read like a function by hand.
+
+All else that is missing is an error too, with the line it is about. So a `Refused` that can't be reached shows up as one that no test reaches. A place that asks for something nobody may ever do is an error that no list takes away. A line under `can` that no procedure uses needs no test, and the compiler points it out.
+
+What is missing is looked for only when all tests of the program have passed.
 
 Loading, permissions and half written data need no more than that. Those are proven.
 

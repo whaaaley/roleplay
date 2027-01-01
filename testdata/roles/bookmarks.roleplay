@@ -175,10 +175,13 @@ test "An editor of the team doesn't bring a bookmark of somebody else in"
   save new TeamMember { team: sales.id, user: ana.id, role: TeamRole.editor }
   const article = new Bookmark { owner: mia.id, team: sales.id, url: "https://a.example", title: "A" }
   save article
+  const dan = new User { name: "Dan" }
+  save dan
 
   expect someone asks shareWithTeam(article.id, design.id)
     mia: Worked
     ana: Refused
+    dan: NotFound
     visitor: SignedOut
 
   expect read Bookmark where { id: article.id } == article with { team: design.id }

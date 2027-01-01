@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"unicode/utf8"
 
+	"github.com/whaaaley/roleplay/src/needed"
 	"github.com/whaaaley/roleplay/src/program"
 )
 
@@ -62,6 +63,8 @@ type Runner struct {
 	between func()
 	// tested says of which requests the test under way has held the answer against something, and 0 stands for a function.
 	tested map[int]bool
+	// seen is where it notes which rights were asked for, or nil.
+	seen *needed.Seen
 	// Most is how much work one entry may take, and left what remains of it. loop is the line of the loop that runs.
 	Most, left, loop int
 	// Room is how many bytes all names and rows take at most, about.
@@ -209,6 +212,9 @@ func (r *Runner) step(step program.Step) {
 			break
 		}
 		r.back = r.value(step.Is)
+		if is, ours := r.back.(outcome); ours && is.is == "Refused" && r.seen != nil {
+			r.seen.Ended[needed.Ending{Procedure: r.asked, At: step.At}] = true
+		}
 	case program.Save:
 		r.save(step)
 	case program.Together:

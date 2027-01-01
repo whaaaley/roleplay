@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/whaaaley/roleplay/src/needed"
 	"github.com/whaaaley/roleplay/src/program"
 )
 
@@ -140,6 +141,9 @@ func (r *Runner) found(find program.Find, where []condition) rows {
 	r.spend(5 * len(r.store.rows))
 	var found rows
 	for _, one := range r.store.all(find.Table) {
+		if !find.Free {
+			r.reading(find.At, "", one, asked, where)
+		}
 		// The rights come first. How long it takes to compare a field, and whether it does at all, would say something about one that nobody may read.
 		if (find.Free || r.store.readable(one, asked, r.by)) && r.meets(one, where) {
 			one.pick, one.bound = find.Pick, !find.Free
@@ -151,12 +155,12 @@ func (r *Runner) found(find program.Find, where []condition) rows {
 
 // open reads the rows that the pick of this one opens.
 func (r *Runner) open(one row, find program.Find) row {
-	one.opened = r.behind(one, find.Pick, find.Free)
+	one.opened = r.behind(one, find.Pick, find, "")
 	return one
 }
 
 // behind gives what was asked of each row that this one points to, or Nothing where it may not be read.
-func (r *Runner) behind(one row, picked []program.Picked, free bool) map[string]any {
+func (r *Runner) behind(one row, picked []program.Picked, find program.Find, along string) map[string]any {
 	var opened map[string]any
 	for _, field := range picked {
 		if field.Open == nil {
@@ -176,8 +180,12 @@ func (r *Runner) behind(one row, picked []program.Picked, free bool) map[string]
 			asked[i] = inside.Name
 		}
 		target, there := r.store.rows[to]
-		if there && (free || r.store.readable(target, asked, r.by)) {
-			target.opened = r.behind(target, field.Open, free)
+		way := needed.Along(along, field.Name)
+		if there && !find.Free {
+			r.reading(find.At, way, target, asked, nil)
+		}
+		if there && (find.Free || r.store.readable(target, asked, r.by)) {
+			target.opened = r.behind(target, field.Open, find, way)
 			opened[field.Name] = pick(target, field.Open)
 		}
 	}
