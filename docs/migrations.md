@@ -312,11 +312,11 @@ Then all that is left can be done column by column, in this order and in one fil
 6. Look at every row that is left. If one doesn't fit, all of it is undone.
 7. Leave the notes and write the new history.
 
-`scripts/columns` tries 49 cases of this in SQLite 3.46 on this computer: what fails with the rules on, what works with them off, that they hold again afterwards, that nothing is different after a break in the last line, that a file stops when its release was pushed aside, and that a whole file run twice changes nothing the second time. It also tries the row: two releases that want it at once, one that dies while it asks for the place, one that wakes up after going back, a going back that comes too late, one that takes the row over from a release whose version doesn't go live, two decisions about a copy at once, one by a job that was pushed aside, and a version that isn't under "serves" and writes or opens itself. Each case says which rows have to be there afterwards. What Cloudflare does isn't part of it: which version gets the requests, `release again`, and Time Travel.
+`checks/tests/columns.ts` tries 49 cases of this in SQLite 3.53, which Node brings along: what fails with the rules on, what works with them off, that they hold again afterwards, that nothing is different after a break in the last line, that a file stops when its release was pushed aside, and that a whole file run twice changes nothing the second time. It also tries the row: two releases that want it at once, one that dies while it asks for the place, one that wakes up after going back, a going back that comes too late, one that takes the row over from a release whose version doesn't go live, two decisions about a copy at once, one by a job that was pushed aside, and a version that isn't under "serves" and writes or opens itself. Each case says which rows have to be there afterwards. What Cloudflare does isn't part of it: which version gets the requests, `release again`, and Time Travel.
 
 ## What exists already, and what is left
 
-Looked up on December 31, 2026. Of all this only the SQL in `scripts/columns` was run, on this computer. Drizzle Kit, `wrangler` and the D1 at Cloudflare weren't tried.
+Looked up on December 31, 2026. Of all this only the SQL in `checks/tests/columns.ts` was run, on this computer. Drizzle Kit, `wrangler` and the D1 at Cloudflare weren't tried.
 
 | Job | Who does it |
 | --- | --- |
