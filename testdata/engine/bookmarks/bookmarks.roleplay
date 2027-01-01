@@ -1,0 +1,63 @@
+// bookmarks, which can belong to a team, and the procedure of the first trial
+
+from teams take { Team, TeamMember, TeamRole, reader, editor }
+
+table Bookmark
+  owner: User
+  team: optional Team
+  url: text(1 to 2048)
+  title: text(1 to 512)
+
+  can
+    read: owner, team.owner, reader(team), editor(team)
+    edit(url, title): owner, editor(team)
+
+procedure updateBookmark(id: Bookmark.id, newTitle: Bookmark.title)
+  fails: "Failed to save the bookmark."
+  only: edits Bookmark where { id }
+
+  const found = read Bookmark where { id } pick { id, title, url }
+  if (found == Nothing) return NotFound
+
+  const updated = found with { title: newTitle }
+  save updated
+  return updated pick { id, title, url }
+
+test "Only the owner and the team's editors change a title"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const ben = new User { name: "Ben" }
+  save ben
+  const cleo = new User { name: "Cleo" }
+  save cleo
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: cleo.id, name: "Design" }
+  save design
+  save new TeamMember { team: design.id, user: ana.id, role: TeamRole.editor }
+  save new TeamMember { team: design.id, user: ben.id, role: TeamRole.reader }
+  const article = new Bookmark { owner: mia.id, team: design.id, url: "https://a.example", title: "Old" }
+  save article
+
+  expect someone asks updateBookmark(article.id, "New")
+    mia: Worked
+    ana: Worked
+    ben: Refused
+    cleo: Refused
+    dan: NotFound
+    visitor: SignedOut
+
+  expect read Bookmark where { id: article.id } == article with { title: "New" }
+
+test "What comes back is what was saved"
+  const mia = new User { name: "Mia" }
+  save mia
+  const article = new Bookmark { owner: mia.id, url: "https://a.example", title: "Old" }
+  save article
+
+  const answer = mia asks updateBookmark(article.id, "New")
+
+  expect answer == { id: article.id, title: "New", url: "https://a.example" }
+  expect read Bookmark where { id: article.id } == article with { title: "New" }

@@ -1,0 +1,22 @@
+// teams, and who has which role in one
+
+enum TeamRole { reader, editor }
+
+role reader(t: Team.id) from TeamMember where { team: t, role: TeamRole.reader } take user
+role editor(t: Team.id) from TeamMember where { team: t, role: TeamRole.editor } take user
+
+table Team
+  owner: User
+  name: text(1 to 100)
+
+  can
+    read: owner
+
+table TeamMember
+  team: partOf Team
+  user: User
+  role: TeamRole
+  unique(team, user)
+
+  can
+    read: user

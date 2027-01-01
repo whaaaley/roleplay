@@ -1,0 +1,88 @@
+// Package packed writes a checked program as numbers, for the engine and for Lean. docs/file.md says how they stand in the file.
+package packed
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/whaaaley/roleplay/src/program"
+)
+
+// version is the number a file begins with. It changes with each change of the layout.
+const version = 1
+
+// Program gives the numbers of a program, or says what in it the engine doesn't know yet.
+func Program(tables []*program.Table, procedures []*program.Procedure) (numbers []uint32, err error) {
+	if len(procedures) == 0 {
+		return nil, errors.New("there is no procedure in this program")
+	}
+	defer func() {
+		if found := recover(); found != nil {
+			says, ours := found.(unknown)
+			if !ours {
+				panic(found)
+			}
+			numbers, err = nil, errors.New(string(says))
+		}
+	}()
+	file := &file{all: tables}
+	wrote := many(procedures, file.procedure)
+	names := many(tables, func(t *program.Table) []uint32 { return word(t.Name) })
+	rights := many(file.read, func(t *table) []uint32 { return t.numbers() })
+	return slices.Concat([]uint32{version}, names, rights, wrote), nil
+}
+
+// unknown is something the engine doesn't know yet.
+type unknown string
+
+func stop(text string, with ...any) { panic(unknown(fmt.Sprintf(text, with...))) }
+
+func number(n int) uint32 { return uint32(n) } //nolint:gosec // Lean checks that each fits, by writing the file once more.
+
+func many[T any](all []T, one func(T) []uint32) []uint32 {
+	wrote := []uint32{number(len(all))}
+	for _, item := range all {
+		wrote = append(wrote, one(item)...)
+	}
+	return wrote
+}
+
+func word(text string) []uint32 {
+	return many([]rune(text), func(r rune) []uint32 { return []uint32{uint32(r)} })
+}
+
+func each(all []uint32) []uint32 {
+	return many(all, func(n uint32) []uint32 { return []uint32{n} })
+}
+
+// file has the tables that a procedure reads, in the order in which they are first read.
+type file struct {
+	all  []*program.Table
+	read []*table
+}
+
+func (f *file) table(of *program.Table) int {
+	at := slices.IndexFunc(f.read, func(t *table) bool { return t.is == of })
+	if at < 0 {
+		at = len(f.read)
+		f.read = append(f.read, f.open(of))
+	}
+	return at
+}
+
+// kind writes a type: whether it can be Nothing, what it is, and its limits or its table.
+func (f *file) kind(name string, of program.Type) []uint32 {
+	optional := uint32(0)
+	if inside, ours := of.(program.Optional); ours {
+		optional, of = 1, inside.Of
+	}
+	switch of := of.(type) {
+	case program.Text:
+		return []uint32{optional, 0, number(int(of.Low)), number(int(of.High))}
+	case program.Points:
+		return []uint32{optional, 1, number(slices.Index(f.all, of.To)), 0}
+	}
+	stop("%s is neither a text nor a row, and the engine doesn't know other types yet", name)
+	return nil
+}

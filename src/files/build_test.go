@@ -1,0 +1,154 @@
+package files
+
+import (
+	"bytes"
+	"encoding/binary"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+const tiny = `table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+caller signedIn { knownUser }
+
+use login for knownUser
+use memory for read, save
+
+table Note
+  owner: User
+  title: text(1 to 256)
+
+  can
+    read: owner
+    edit(title): owner
+
+procedure go(id: Note.id, newTitle: Note.title)
+  fails: "No."
+  only: edits Note where { id }
+
+  const found = read Note where { id } pick { id, title }
+  if (found == Nothing) return NotFound
+
+  save found with { title: newTitle }
+  return found pick { title }
+
+test "It answers"
+  const mia = new User { name: "Mia" }
+  save mia
+  const note = new Note { owner: mia.id, title: "Old" }
+  save note
+
+  const answer = mia asks go(note.id, "New")
+  expect answer == Worked
+`
+
+// built builds a program and gives what its file holds, or what was said against it.
+func built(t *testing.T, program string) ([]uint32, string) {
+	t.Helper()
+	folder := t.TempDir()
+	from, to := filepath.Join(folder, "notes.roleplay"), filepath.Join(folder, "program")
+	if err := os.WriteFile(from, []byte(program), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := Build(&out, from, to); err != nil {
+		if _, err := os.Stat(to); err == nil {
+			t.Error("a program that is refused left a file")
+		}
+		return nil, out.String() + err.Error()
+	}
+	held, err := os.ReadFile(to)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := make([]uint32, len(held)/4)
+	if _, err := binary.Decode(held, binary.LittleEndian, all); err != nil {
+		t.Fatal(err)
+	}
+	return all, ""
+}
+
+func said(text string) []uint32 {
+	all := []uint32{uint32(len([]rune(text)))}
+	for _, one := range text {
+		all = append(all, uint32(one))
+	}
+	return all
+}
+
+func TestBuildWritesWhatTheDocsSay(t *testing.T) {
+	got, wrong := built(t, tiny)
+	if wrong != "" {
+		t.Fatal(wrong)
+	}
+	want := slices.Concat(
+		[]uint32{1},
+		// The tables of the program.
+		[]uint32{2}, said("User"), said("Note"),
+		// Note, with its id, its owner and its title. Its one fact is that the owner asks.
+		[]uint32{1, 1, 3}, said("id"), []uint32{0, 1, 1, 0}, said("owner"), []uint32{0, 1, 0, 0}, said("title"), []uint32{0, 0, 1, 256},
+		[]uint32{1, 0, 1, 0},
+		[]uint32{3, 1, 1, 1}, []uint32{3, 0, 0, 1},
+		// The procedure: what it takes, its table, its id, its only, its pick.
+		[]uint32{1}, said("go"), said("No."),
+		[]uint32{2}, said("id"), []uint32{0, 1, 1, 0}, said("newTitle"), []uint32{0, 0, 1, 256},
+		[]uint32{0, 0, 1}, []uint32{2, 0, 2},
+		// Its lines: if, with, save, and return with a pick of the row that was read.
+		[]uint32{0}, []uint32{1, 0, 1, 2, 1}, []uint32{2, 1}, []uint32{1, 0, 1, 2},
+		// The code: the rights of each field behind pick, if, save with its one field, and the answer.
+		[]uint32{2, 1, 1}, []uint32{1}, []uint32{2, 1, 1, 2, 1}, []uint32{3, 1, 2, 0},
+	)
+	if !slices.Equal(got, want) {
+		t.Errorf("got  %v\nwant %v", got, want)
+	}
+}
+
+func TestBuildRefusesWhatTheEngineDoesNotKnow(t *testing.T) {
+	for _, one := range []struct{ name, old, new, says string }{
+		{"a number", "  title: text(1 to 256)\n", "  title: text(1 to 256)\n  stars: optional number(0 to 5)\n", "Note.stars is neither a text nor a row, and the engine doesn't know other types yet"},
+		{"a unique line", "  title: text(1 to 256)\n", "  title: text(1 to 256)\n  unique(title)\n", "the engine doesn't know unique yet, and Note has it"},
+		{"an always line", "    edit(title): owner\n", "    edit(title): owner\n\n  always\n    title != \"x\"\n", "the engine doesn't know always yet, and Note has it"},
+		{"a private field", "  title: text(1 to 256)\n", "  title: text(1 to 256)\n  secret: private optional text(0 to 9)\n", "the engine doesn't know private yet, and Note.secret is"},
+		{"a caller as a right", "    read: owner\n", "    read: owner, signedIn\n", "the right in line 17 asks for signedIn, and the engine knows only an owner, the owner of a row it points to, a reader and an editor"},
+		{"two rights with &&", "    read: owner\n", "    read: owner && signedIn\n", "the right in line 17 has &&, and the engine doesn't know that yet"},
+		{"a limit on how often", "  only: edits Note where { id }\n", "  atMost: 20 each hour\n  only: edits Note where { id }\n", "go: the engine doesn't know atMost yet"},
+		{"Done", "  return found pick { title }\n", "  return Done\n", "go: the engine doesn't know Done yet"},
+		{"another condition", "  if (found == Nothing) return NotFound\n", "  if (found == Nothing) return NotFound\n  if (found.title == newTitle) return NotFound\n", "go: line 26 has an if that the engine doesn't know yet. It knows if (found == Nothing) return NotFound"},
+		{"a fixed value", "with { title: newTitle }", "with { title: \"x\" }", "go: the engine can set a field only to an input yet, and title gets something else"},
+		{"a field of the time", "pick { id, title }\n  if", "pick { id, title, madeAt }\n  if", "go: the engine doesn't know madeAt yet"},
+		{"a second read", "  if (found == Nothing) return NotFound\n", "  if (found == Nothing) return NotFound\n  const more = read Note where { id } pick { id }\n  if (more == Nothing) return NotFound\n", "go: the engine knows only one read yet"},
+		{"no procedure", tiny[strings.Index(tiny, "procedure"):], "", "there is no procedure in this program"},
+	} {
+		t.Run(one.name, func(t *testing.T) {
+			if !strings.Contains(tiny, one.old) {
+				t.Fatal("this isn't in the program")
+			}
+			got, wrong := built(t, strings.Replace(tiny, one.old, one.new, 1))
+			if got != nil || !strings.Contains(wrong, one.says) {
+				t.Errorf("got %q, want %q", wrong, one.says)
+			}
+		})
+	}
+}
+
+func TestBuildShowsAMistake(t *testing.T) {
+	_, wrong := built(t, strings.Replace(tiny, "only: edits Note where { id }", "only: adds Note", 1))
+	if !strings.Contains(wrong, "line 27") || !strings.Contains(wrong, ErrFailed.Error()) {
+		t.Errorf("got %q", wrong)
+	}
+}
+
+func TestBuildRefusesToSaveAnotherRowThanOnlyNames(t *testing.T) {
+	program := strings.NewReplacer("go(id: Note.id,", "go(other: Note.id, id: Note.id,", "where { id }\n\n", "where { id: other }\n\n", "go(note.id,", "go(note.id, note.id,").Replace(tiny)
+	_, wrong := built(t, program)
+	if !strings.Contains(wrong, "go: only: names a row by other, and the one that was read is found by id") {
+		t.Errorf("got %q", wrong)
+	}
+}

@@ -12,7 +12,8 @@ import (
 )
 
 const usage = `roleplay                       opens a REPL
-roleplay test <files, folders>  checks programs and runs their tests. A file is one program, and so is a folder`
+roleplay test <files, folders>  checks programs and runs their tests. A file is one program, and so is a folder
+roleplay build <file, folder> <to>  checks a program and writes it to a file for the engine`
 
 func main() {
 	err := run(os.Args[1:])
@@ -28,6 +29,9 @@ func main() {
 func run(args []string) error {
 	if len(args) == 0 {
 		return repl.Main()
+	}
+	if args[0] == "build" && len(args) == 3 {
+		return files.Build(os.Stdout, args[1], args[2])
 	}
 	if args[0] != "test" || len(args) == 1 {
 		return errors.New(usage)

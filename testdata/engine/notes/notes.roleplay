@@ -1,0 +1,59 @@
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+caller signedIn { knownUser }
+
+use login for knownUser
+use memory for read, save
+
+table Note
+  owner: User
+  title: text(1 to 256)
+  body: text(0 to 65536)
+
+  can
+    read: owner
+    add: owner
+    edit(title, body): owner
+    remove: owner
+
+procedure updateNote(id: Note.id, newTitle: Note.title, newBody: Note.body)
+  fails: "Failed to save the note."
+  only: edits Note where { id }
+
+  const found = read Note where { id } pick { id, title, body }
+  if (found == Nothing) return NotFound
+
+  const updated = found with { title: newTitle, body: newBody }
+  save updated
+  return updated pick { id, title, body }
+
+test "Only the owner changes a note"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const note = new Note { owner: mia.id, title: "Old", body: "Old" }
+  save note
+
+  expect someone asks updateNote(note.id, "New", "Longer")
+    mia: Worked
+    dan: NotFound
+    visitor: SignedOut
+
+  expect read Note where { id: note.id } == note with { title: "New", body: "Longer" }
+
+test "What comes back is what was saved"
+  const mia = new User { name: "Mia" }
+  save mia
+  const note = new Note { owner: mia.id, title: "Old", body: "Old" }
+  save note
+
+  const answer = mia asks updateNote(note.id, "New", "")
+
+  expect answer == { id: note.id, title: "New", body: "" }
+  expect read Note where { id: note.id } == note with { title: "New", body: "" }
+

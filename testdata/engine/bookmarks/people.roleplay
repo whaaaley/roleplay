@@ -1,0 +1,12 @@
+// who can sign in
+
+use memory for read, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn

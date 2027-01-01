@@ -1,0 +1,78 @@
+// drafts, where who may change a title isn't always who may read it
+
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+caller signedIn { knownUser }
+
+use login for knownUser
+use memory for read, save
+
+table Draft
+  owner: User
+  reviewer: optional User
+  writer: optional User
+  title: text(1 to 256)
+
+  can
+    read: owner, reviewer
+    edit(title): owner, writer
+
+procedure updateDraft(id: Draft.id, newTitle: Draft.title)
+  fails: "Failed to save the draft."
+  only: edits Draft where { id }
+
+  const found = read Draft where { id } pick { title }
+  if (found == Nothing) return NotFound
+
+  save found with { title: newTitle }
+  return found pick { title }
+
+test "A writer who may read it changes the title"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const ben = new User { name: "Ben" }
+  save ben
+  const draft = new Draft { owner: mia.id, reviewer: dan.id, writer: dan.id, title: "Old" }
+  save draft
+
+  expect someone asks updateDraft(draft.id, "New")
+    mia: Worked
+    dan: Worked
+    ben: NotFound
+    visitor: SignedOut
+
+  expect read Draft where { id: draft.id } == draft with { title: "New" }
+
+test "Neither writing nor reading alone is enough"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const ben = new User { name: "Ben" }
+  save ben
+  const draft = new Draft { owner: mia.id, reviewer: ben.id, writer: dan.id, title: "Old" }
+  save draft
+
+  expect someone asks updateDraft(draft.id, "New")
+    mia: Worked
+    dan: NotFound
+    ben: Refused
+
+  expect read Draft where { id: draft.id } == draft with { title: "New" }
+
+test "What comes back is what was there before"
+  const mia = new User { name: "Mia" }
+  save mia
+  const draft = new Draft { owner: mia.id, title: "Old" }
+  save draft
+
+  const answer = mia asks updateDraft(draft.id, "New")
+
+  expect answer == { title: "Old" }
+  expect read Draft where { id: draft.id } == draft with { title: "New" }

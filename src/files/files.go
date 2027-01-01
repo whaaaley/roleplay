@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -82,13 +81,9 @@ type result struct {
 
 // test runs the tests of one program.
 func (r *result) test(ctx context.Context, paths []string) error {
-	texts := make([]string, len(paths))
-	for i, path := range paths {
-		text, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		texts[i] = string(text)
+	texts, err := load(paths)
+	if err != nil {
+		return err
 	}
 	made, at, mistake := check(paths, texts)
 	if mistake != nil {
