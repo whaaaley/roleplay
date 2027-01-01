@@ -1,0 +1,72 @@
+name: Check
+
+# There is no release yet, so a push to main is checked here too.
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # Each step after the setup runs even when an earlier one failed, so one failure hides no other.
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      # Each commit a pull request or push brings must be one Conventional Commits line, as the commit-msg hook asks of each commit made here.
+      # A branch is read from main on every push. A manual run brings none.
+      - name: Commit messages
+        if: ${{ !cancelled() && github.event_name != 'workflow_dispatch' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || (github.ref != 'refs/heads/main' && 'origin/main') || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          GOBIN="$RUNNER_TEMP" go install github.com/whaaaley/motto@v0.2.41
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            commits=$(git rev-list "$BASE..$HEAD_SHA")
+          else
+            commits=$(git rev-list "$HEAD_SHA" --not --exclude="origin/$GITHUB_REF_NAME" --exclude=origin/HEAD --remotes=origin)
+          fi
+          for commit in $commits; do
+            git log -1 --format=%B "$commit" > "$RUNNER_TEMP/message"
+            "$RUNNER_TEMP/motto" --file "$RUNNER_TEMP/message"
+          done
+
+      - name: Go code
+        if: ${{ !cancelled() }}
+        run: scripts/repl --test
+
+      # Each example in docs/ keeps to the dictionary, and the check notices when one doesn't.
+      - name: Examples in the docs
+        if: ${{ !cancelled() }}
+        run: |
+          scripts/check
+          scripts/tries
+
+      - name: Example programs
+        if: ${{ !cancelled() }}
+        run: |
+          go build -o build/roleplay .
+          build/roleplay test testdata/domain testdata/roles testdata/reading/*.roleplay testdata/writing/*.roleplay
+
+      - name: Picture in the README
+        if: ${{ !cancelled() }}
+        run: go run github.com/whaaaley/timbre@v0.1.0 check
