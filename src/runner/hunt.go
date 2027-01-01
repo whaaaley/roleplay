@@ -184,11 +184,13 @@ func (r *Runner) trial(test program.Test, one example) error {
 	r.forgets()
 	clear(r.hunt.reached)
 	r.hunt.trail = nil
-	r.store, r.now, r.last, r.fails = one.store.copy(), clock, request{}, map[failing]bool{}
+	r.now, r.fails = clock, map[failing]bool{}
 	r.values, r.sizes, r.depth = map[program.Slot]any{}, map[program.Slot]int{}, 0
 	return r.trying(func() {
 		// The case stays for the next try and to be written down, whatever becomes of its rows here.
-		r.keeps(one.takes())
+		r.keeps(one.takes() + one.store.copies())
+		r.room(one.store.size)
+		r.store = one.store.copy()
 		for i, given := range test.Given {
 			r.name(given.Slot, one.given[i])
 		}
@@ -212,6 +214,9 @@ func (r *Runner) shrinks(test program.Test, m *maker, one example, at int, err e
 	// That one stays while others are tried.
 	outside := r.hunt.outside
 	r.hunt.outside += one.takes()
+	for _, given := range one.given {
+		r.hunt.outside += size(given)
+	}
 	ends := r.trying(func() {
 		m.smaller(one, func(one example) bool {
 			var other Failed

@@ -301,9 +301,14 @@ func (r *Runner) clone(s *store) *store {
 
 // room stops the program when so much more doesn't fit in.
 func (r *Runner) room(more int) {
-	if r.held+r.pending+r.kept+r.last.takes+r.store.size+r.store.records()+more > r.Room {
+	if !r.hasRoom(more) {
 		full("the names and rows here take %d MB, and more doesn't fit in", r.Room/1_000_000)
 	}
+}
+
+// hasRoom says whether there is room for so many bytes more.
+func (r *Runner) hasRoom(more int) bool {
+	return r.held+r.pending+r.kept+r.last.takes+r.store.size+r.store.records()+more <= r.Room
 }
 
 // shown writes a value, once it is clear that this isn't too much.

@@ -387,6 +387,41 @@ func TestACaseIsHeldWhileItRuns(t *testing.T) {
 	}
 }
 
+// TestSmallerCasesNeedRoomBesideTheFirst makes a case with a long list smaller. While that is tried, both lists are there, so without room for two the first one is shown.
+func TestSmallerCasesNeedRoomBesideTheFirst(t *testing.T) {
+	for room, smaller := range map[int]bool{500_000: false, 900_000: true} {
+		s := start(t)
+		if err := s.run("function long(xs: number(0 to 9)[0 to 10000]) gives number(0 to 10000)\n  return length(xs)"); err != nil {
+			t.Fatal(err)
+		}
+		s.runner.Room = s.runner.held + s.runner.store.size + room
+		err := s.run("test \"T\"\n  given xs: number(0 to 9)[2000 to 2000]\n\n  expect long(xs) == 1")
+		failed, ours := err.(Failed)
+		if !ours || failed.Case == nil {
+			t.Fatalf("with room for %d bytes it gives %v", room, err)
+		}
+		shown := strings.Join(failed.Case.Show(nil), "\n")
+		if count := strings.Count(shown, "0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0"); count > 0 != smaller {
+			t.Errorf("with room for %d bytes it shows %.200s", room, shown)
+		}
+	}
+}
+
+// TestACopyOfACaseNeedsRoomFirst has a case whose rows fit once and not twice. That is noticed before they are copied.
+func TestACopyOfACaseNeedsRoomFirst(t *testing.T) {
+	r := New(silent{})
+	r.ctx, r.left, r.hunt = context.Background(), enough, &hunt{reached: map[int]bool{}}
+	one := example{store: empty()}
+	table := &program.Table{Name: "Seat"}
+	for range 10_000 {
+		one.store.put(row{key: one.store.next(table)})
+	}
+	r.Room = one.takes() + one.store.copies()/2
+	if err := r.trial(program.Test{}, one); !tight(err) || len(r.store.rows) > 0 {
+		t.Errorf("it gives %v, with %d rows copied", err, len(r.store.rows))
+	}
+}
+
 // tight says whether the error is about too little memory or too much work.
 func tight(err error) bool {
 	failed, ours := err.(Failed)

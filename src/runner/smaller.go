@@ -30,7 +30,9 @@ func (m *maker) smaller(one example, fails func(example) bool) example {
 	for again := true; again; {
 		again = false
 		for _, at := range slices.Backward(sorted(one.store)) {
-			again = try(one.without(at)) || again
+			if m.spare(one.store.copies()) {
+				again = try(one.without(at)) || again
+			}
 		}
 		for _, at := range sorted(one.store) {
 			for _, field := range at.of.Fields {
@@ -104,8 +106,17 @@ func (e example) without(at key) (example, bool) {
 	return e, true
 }
 
+// spare says whether there is room for so many bytes beside the first case. What the last try took is free again.
+func (m *maker) spare(bytes int) bool {
+	m.run.forgets()
+	return m.run.hasRoom(bytes)
+}
+
 // with puts a plainer value into a row, if that still fits.
 func (m *maker) with(e example, at key, name string, is any) (example, bool) {
+	if !m.spare(e.store.copies()) {
+		return e, false
+	}
 	one := e.store.rows[at]
 	one.fields = maps.Clone(one.fields)
 	one.fields[name] = is
@@ -171,6 +182,9 @@ func (m *maker) plain(kind program.Type, is any, yield func(any) bool) bool {
 		}
 		for i, item := range is.items {
 			for one := range m.plainer(of.Of, item) {
+				if !m.spare(is.takes) {
+					return true
+				}
 				items := slices.Clone(is.items)
 				items[i] = one
 				if !yield(m.run.listed(items)) {

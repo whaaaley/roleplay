@@ -118,6 +118,7 @@ func (w *writer) typed(is any, kind program.Type) string {
 		if len(items) == 0 {
 			return "[" + w.typed(w.sample(kind.Of), kind.Of) + "] limit 0"
 		}
+		w.run.takes(int64(len(items)), 50)
 		parts := make([]string, len(items))
 		for i, one := range items {
 			parts[i] = w.typed(one, kind.Of)
