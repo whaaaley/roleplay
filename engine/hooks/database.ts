@@ -1,0 +1,76 @@
+// The two hooks. They fetch and store for any table of a program, and decide nothing.
+// Each one has a promise. The proof in ../proofs rests on them, and ../tests holds them to it.
+// When a hook throws, nothing was written.
+import type { Column, Fact, File, Procedure, Table } from './file.ts'
+
+export type Value = string | number | null
+// What was read, one value for each field behind `pick`, just as the database gave it. Each bit of `facts` is one fact of the table.
+export type Found = { there: boolean; facts: number; row: Value[] }
+
+// JavaScript can't tell some whole numbers apart from 2^53 on, so no id may be that large.
+export const exact = (id: unknown): number => {
+  if (!Number.isSafeInteger(id) || Number(id) < 0) throw new RangeError('an id is out of range')
+  return Number(id)
+}
+
+// A value has the type that its field or input says.
+export const typed = ({ name, kind }: Column, value: unknown): Value => {
+  if (value === null && kind.optional) return null
+  if (kind.of === 'row') return exact(value)
+  if (typeof value !== 'string') throw new TypeError(`${name} is no text`)
+  return value
+}
+
+// A name from the file stands in SQL only in quotes.
+const quoted = (name: string): string => `"${name.replaceAll('"', '""')}"`
+// A table is called in the database as in the program, but with a small letter in front.
+const called = (name: string): string => quoted(name.charAt(0).toLowerCase() + name.slice(1))
+
+// One fact about the row `r`, for the person in ?1. How a role is found isn't in the file yet, so the two that there are stand here.
+// The membership is found through the team, so one that outlived its team gives no right.
+const asks = (file: File, table: Table, { of, field, name }: Fact): string => {
+  const { name: column, kind } = table.fields[field]
+  const value = `r.${quoted(column)}`
+  if (of === 'holds') return `IFNULL(${value} = ?1, 0)`
+  const to = called(file.names[kind.table])
+  if (of === 'through') return `EXISTS (SELECT 1 FROM ${to} x WHERE x.id = ${value} AND x.${quoted(name)} = ?1)`
+  return `EXISTS (SELECT 1 FROM ${to} x JOIN "teamMember" m ON m.team = x.id WHERE x.id = ${value} AND m.user = ?1 AND m.role = '${name.replaceAll(`'`, `''`)}')`
+}
+
+// Promise: what it brings is what is stored, all of it from one moment.
+export const read = async (db: D1Database, file: File, { table, pick }: Procedure, me: number, id: number): Promise<Found> => {
+  const fields = pick.map((field, i) => `r.${quoted(table.fields[field].name)} AS f${i}`)
+  const facts = table.facts.map((fact, i) => `(${asks(file, table, fact)} << ${i})`)
+  const row = await db.prepare(`SELECT ${[...fields, `${facts.join(' | ') || '0'} AS facts`].join(', ')} FROM ${called(table.name)} r WHERE r.id = ?2 AND ?1 = ?1`)
+    .bind(me, id).first<Record<string, Value>>()
+  if (row === null) return { there: false, facts: 0, row: [] }
+  return { there: true, facts: Number(row.facts), row: pick.map((_, i) => row[`f${i}`]) }
+}
+
+export const SAVED = 0
+export const CHANGED = 1
+export const UNKNOWN = 2
+
+// Promise: with SAVED these fields are stored, and at that moment the row still held each value that was read, and who asks could still read them and change these fields. With CHANGED it wasn't so, and nothing is written. With UNKNOWN nobody can tell whether it is stored.
+// The first statement looks once more. If something changed, it puts NULL into a column that takes none, and D1 undoes the whole batch.
+// The rights are asked again, and may hold for another reason than before. The rest is compared by the values themselves, also those that are about to go: whoever saves has to have seen what they replace.
+export const save = async (db: D1Database, file: File, { table, pick }: Procedure, me: number, id: number, sets: [number, Value][], found: Found, request: string): Promise<number> => {
+  const held = pick.map((field, i) => typed(table.fields[field], found.row[i]))
+  const one = (rights: number): string => `(${table.facts.filter((_, i) => rights >>> i & 1).map((fact) => asks(file, table, fact)).join(' OR ') || '0'})`
+  const still = [
+    ...pick.map((field, i) => `r.${quoted(table.fields[field].name)} IS ?${i + 4}`),
+    ...new Set([...pick.map((field) => table.read[field]), ...sets.map(([field]) => table.edit[field])].map(one)),
+  ]
+  const guard = db.prepare(`INSERT INTO request (number, holds) VALUES (?3, (SELECT 1 FROM ${called(table.name)} r WHERE r.id = ?2 AND ?1 = ?1 AND ${still.join(' AND ')}))`)
+    .bind(me, id, request, ...held)
+  const write = db.prepare(`UPDATE ${called(table.name)} SET ${sets.map(([field], i) => `${quoted(table.fields[field].name)} = ?${i + 2}`).join(', ')} WHERE id = ?1`)
+    .bind(id, ...sets.map(([, value]) => value))
+
+  try {
+    await db.batch([guard, write])
+    return SAVED
+  } catch (error) {
+    // D1 names the reason only in the text of its error. With other words it would be UNKNOWN, which is still true.
+    return String(error).includes('NOT NULL constraint failed: request.holds') ? CHANGED : UNKNOWN
+  }
+}

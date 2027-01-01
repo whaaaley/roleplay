@@ -1,0 +1,27 @@
+name = "Engine"
+version = "0.1.0"
+defaultTargets = ["Engine"]
+# Lean, Mathlib and Talos come from the watertight project next door, so nothing is fetched a second time.
+packagesDir = "../../../watertight/proofs/.lake/packages"
+
+# The model of the language, from ../../proofs.
+[[require]]
+name = "Roleplay"
+path = "../../proofs"
+
+# Talos holds the model of WebAssembly.
+[[require]]
+name = "Interpreter"
+git.url = "https://github.com/cajal-technologies/talos"
+git.subDir = "interpreter"
+rev = "33d92eb2ce0c90786dfc58ee9e590e3c74079024"
+
+# The proofs read the engine's text, so a change there checks them again.
+[[input_file]]
+name = "engine"
+path = "../engine.wat"
+text = true
+
+[[lean_lib]]
+name = "Engine"
+needs = ["engine"]
