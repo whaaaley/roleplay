@@ -313,3 +313,17 @@ func TestBuildRefusesARoleThatIsFoundInAnotherWay(t *testing.T) {
 		})
 	}
 }
+
+// Two functions without a name inside have nothing by which a map would keep them in order.
+func TestBuildMakesTheSameFileEachTime(t *testing.T) {
+	program := "function one()\n  return 1\n\nfunction two()\n  return 2\n\nfunction three()\n  return 3\n\nfunction all()\n  return one() + two() + three()\n\nprocedure gather()\n  who: anyone\n  fails: \"Failed to add.\"\n\n  return { all: all() }\n\ntest \"It adds them up\"\n  expect visitor asks gather() == { all: 6 }\n"
+	first, wrong := built(t, program)
+	if wrong != "" {
+		t.Fatal(wrong)
+	}
+	for range 50 {
+		if again, _ := built(t, program); !slices.Equal(first, again) {
+			t.Fatal("the same program makes another file")
+		}
+	}
+}

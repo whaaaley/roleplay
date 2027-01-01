@@ -2,6 +2,7 @@ package packed
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/whaaaley/roleplay/src/program"
 )
@@ -28,8 +29,8 @@ func (f *file) function(is *program.Function) uint32 {
 			calls = append(calls, called)
 		}
 	}
-	// A map has no order, and the same program has to make the same file each time.
-	slices.SortFunc(calls, func(a, b *program.Function) int { return int(a.First - b.First) })
+	// A map has no order, and the same program has to make the same file each time. A name stands once in a whole program.
+	slices.SortFunc(calls, func(a, b *program.Function) int { return strings.Compare(a.Name, b.Name) })
 	for _, one := range calls {
 		f.function(one)
 	}
