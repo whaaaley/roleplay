@@ -65,7 +65,7 @@ procedure updateNote(id: Note.id, newTitle: Note.title, newBody: Note.body)
 
 - One promise stands behind `only:` on the same line. Two or more stand below it, each on its own line. Only one of the two compiles, so the same program always looks the same. Plain names stay on one line with commas, as in `read: owner, editor(team)` and `reads: Bookmark, Capture`.
 - A query says `gives` once for each thing that comes back, each on its own line: `gives bookmarks: number(0 to 1000000)`. It has no colon behind the word, as in a function. A query has no steps, so this can't be mistaken for one. A `return` is a step and ends the procedure, so there is never a second one below it.
-- A step begins with a word and no colon: `const`, `if`, `for`, `together`, `save`, `saveOnce`, `remove`, `notify`, `log`, `cache`, `return`.
+- A step begins with a word and no colon: `const`, `if`, `for`, `together`, `save`, `saveOnce`, `remove`, `notify`, `return`.
 - A procedure begins with its head: `who`, `fails`, `atMost` and `only`, each once at most and in this order. `fails` is always there. Then comes the body, and none of these lines can stand in it.
 - `const` names a value. Nothing can be given a new value.
 - `if` always ends in a return, so there is no else. Every way through a procedure or function ends in a return, or it doesn't compile.
@@ -288,7 +288,7 @@ A field can be a calculation: `firstName: firstWord(name)`. It isn't stored, is 
 
 `private` and `secret` stick to a value through a `const`, a record and a function. A field worked out in the table is the only place where they come off, unless it is marked again. That makes such a field a decision that a person has to look at: a link's `url` opens the page for whoever has it, so it is as good as the secret.
 
-This is about where a value goes. It isn't about what can be guessed: a program may still write a log line only when a name is empty, and so give that away.
+This is about where a value goes. It isn't about what can be guessed: a program may still send a message only when a name is empty, and so give that away.
 
 ## The shape of a procedure
 
@@ -317,9 +317,8 @@ This is about where a value goes. It isn't about what can be guessed: a program 
 
 ### What can stand where
 
-- `log` can stand anywhere. It is no write, and it may get lost.
 
-- A procedure without an `only` line has no write and no `notify`. Only such a one can be asked with `call`, and only if it uses no `cache`, no `log`, no `stream` and no `call` itself. It can be asked several times, with different input. The other Worker gets the request number too, but only for its limits: they count one for each number, however many calls come with it.
+- A procedure without an `only` line has no write and no `notify`. Only such a one can be asked with `call`, and only if it uses no `stream` and no `call` itself. It can be asked several times, with different input. The other Worker gets the request number too, but only for its limits: they count one for each number, however many calls come with it.
 
   A limit is kept for each user or token, as the login tells them, and the number only counts together with that and the Worker that sent it. A number that is new, or older than a day, counts again.
 
@@ -327,9 +326,8 @@ This is about where a value goes. It isn't about what can be guessed: a program 
 
 - `copyFiles` stands only in a procedure that writes.
 
-- A procedure that uses `cache` can't write.
 
-- `stream` stands only behind `return`, in a procedure that doesn't write and uses no `call`, `cache` or `address`.
+- `stream` stands only behind `return`, in a procedure that doesn't write and uses no `call` or `address`.
 
 ### What it gives back
 
@@ -601,13 +599,12 @@ And a copy that no row names a day after it was made is deleted. It is named wit
 
 ## What each database has to do
 
-| | D1 | Postgres | KV |
-| --- | --- | --- | --- |
-| Tables | yes | yes | no, only `cache` |
-| The number of a note | goes up, and is given inside the batch. D1 writes one batch after the other | has to follow the order in which transactions end, which takes a lock | |
-| Writes in one `together` | one batch | one transaction, isolation level Serializable | |
-| Two at once | the first statement of the batch checks everything read and every right | the same statement, first in the transaction | |
-| Too large | doesn't compile when the longest list allowed would go over D1's limits, with all checks counted in | the same with its own limits | |
+| | D1 | Postgres |
+| --- | --- | --- |
+| The number of a note | goes up, and is given inside the batch. D1 writes one batch after the other | has to follow the order in which transactions end, which takes a lock |
+| Writes in one `together` | one batch | one transaction, isolation level Serializable |
+| Two at once | the first statement of the batch checks everything read and every right | the same statement, first in the transaction |
+| Too large | doesn't compile when the longest list allowed would go over D1's limits, with all checks counted in | the same with its own limits |
 
 ### One batch
 
@@ -649,7 +646,6 @@ There is no configuration file. The tools are named in the language:
 ```lang
 use drizzle for read, list, count, save, saveOnce, remove
 use d1 for together
-use kv for cache
 use r2 for address, copyFiles
 use login for knownUser, sameSite, tokenLimit, currentTerms, fullAccount, noToken
 ```
@@ -694,7 +690,7 @@ An `only` line can't speak about speed, about messages arriving, or about whethe
 
 - **The contracts**, which a person reads.
 
-- **The plugs**, which are tested against their contracts and not proven: Drizzle, D1, KV, R2, tRPC and our own glue between them.
+- **The plugs**, which are tested against their contracts and not proven: Drizzle, D1, R2, tRPC and our own glue between them.
 
 - **Each query and each function by hand.** They say what they give, and a query which tables it looks at. That none of them writes is trusted too. A query isn't asked for rights, so a person reads each one.
 

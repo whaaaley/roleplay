@@ -36,7 +36,6 @@ func Table() []tree.Row {
 		{Word: "gives", Takes: take(tree.AnItem)},
 		{Word: "if", Takes: take(tree.Parens), Under: tree.OrReturn},
 		{Word: "for", Takes: take(tree.Parens), Under: tree.Something},
-		{Word: "notify", Takes: []tree.Take{value, fixed("about"), braces}},
 		{Word: "expect", Takes: take(tree.AValue), Under: tree.Perhaps},
 		{Word: "given", Takes: take(tree.Items)},
 		{Word: "limit", Stand: tree.Behind, Takes: take(tree.Amount)},
@@ -44,9 +43,9 @@ func Table() []tree.Row {
 	}
 	for _, group := range [][]tree.Row{
 		rows(tree.Row{Takes: take(tree.AName), Under: tree.Something}, "table", "query", "procedure"),
-		rows(tree.Row{Takes: take(tree.AName)}, "enum", "caller"),
+		rows(tree.Row{Takes: take(tree.AName)}, "enum", "caller", "notify"),
 		rows(tree.Row{Under: tree.Something}, "can", "always", "together"),
-		rows(tree.Row{Takes: take(tree.AValue)}, "const", "save", "saveOnce", "return", "log"),
+		rows(tree.Row{Takes: take(tree.AValue)}, "const", "save", "saveOnce", "return"),
 		rows(tree.Row{Stand: tree.Before, Takes: take(tree.AName)}, "read", "list", "stream", "count", "new", "partOf", "optional", "private", "address", "copyFiles", "in", "add", "edit", "remove", "sends"),
 		rows(tree.Row{Stand: tree.Before, Takes: take(tree.Literal)}, "Refused", "AlreadyDone"),
 		rows(tree.Row{Stand: tree.Behind, Takes: take(tree.Braces)}, "where", "with", "pick"),

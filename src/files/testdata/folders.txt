@@ -7226,7 +7226,7 @@ procedure own(id: Door.id)
   only: edit Door where { id }
   const found = read Door where { id } pick { owner, name, label }
   if (found == Nothing) return NotFound
-  save found with { name: start(found.name, 1) }
+  save found with { name: found.name limit 1 }
   return Done
 
 procedure leave(key: Door.key)

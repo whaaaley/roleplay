@@ -254,29 +254,20 @@ func bare(node *tree.Node) *tree.Node {
 	return node
 }
 
-// text reads length(name) and start(name, 1). length counts the items of a list as well.
-func (s *scope) text(node *tree.Node) (program.Value, program.Type) {
-	takes := map[string]int{"length": 1, "start": 2}[node.Of.Word]
-	if len(node.Parts) != takes {
-		fail(node, "%s takes %d, and here stand %d", node.Of.Word, takes, len(node.Parts))
+// length reads length(name), of a text or a list.
+func (s *scope) length(node *tree.Node) (program.Value, program.Type) {
+	if len(node.Parts) != 1 {
+		fail(node, "length takes 1, and here stand %d", len(node.Parts))
 	}
 	value, kind := s.value(node.Parts[0])
-	if _, low, high, ours := listed(kind); ours && takes == 1 {
+	if _, low, high, ours := listed(kind); ours {
 		return program.Length{Of: value}, program.Number{Low: low, High: high}
 	}
 	text, ours := kind.(program.Text)
 	if !ours {
-		fail(node.Parts[0], "%s takes a text%s, and this is %s", node.Of.Word, map[int]string{1: " or a list"}[takes], called(kind))
+		fail(node.Parts[0], "length takes a text or a list, and this is %s", called(kind))
 	}
-	if takes == 1 {
-		return program.Length{Of: value}, program.Number{Low: text.Low, High: text.High}
-	}
-	count, kind := s.value(node.Parts[1])
-	number, ours := kind.(program.Number)
-	if !ours || number.Low < 0 {
-		fail(node.Parts[1], "how many letters start takes is a number from 0 on, and this is %s", called(kind))
-	}
-	return program.Start{Of: value, Count: count}, program.Text{Low: min(text.Low, number.Low), High: min(text.High, number.High)}
+	return program.Length{Of: value}, program.Number{Low: text.Low, High: text.High}
 }
 
 // Function gives a function that was checked, or nil.

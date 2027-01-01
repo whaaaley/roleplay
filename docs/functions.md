@@ -10,7 +10,7 @@ function greeting(name: User.name)
   return "Hello " + name + "!"
 
 function initials(given: text(1 to 100), family: text(1 to 100))
-  return start(given, 1) + start(family, 1)
+  return (given limit 1) + (family limit 1)
 
 function largest(numbers: number(0 to 100)[0 to 50]) gives number(0 to 100)
   if (numbers == []) return 0
@@ -88,7 +88,7 @@ Limits are worked out by a few rules instead, so the answer is always the same a
 
 - `+` puts two texts together. The result is as long as both, so the compiler knows its limits. Nothing is cut off: spaces at the ends are only cut from what a caller sends in, never from a text the program makes, also not when it is stored.
 - A number is no text. `asText(amount)` makes one of it, as in `"You have " + asText(amount) + " notes."` It writes the digits, with a `-` in front below zero, and neither commas nor zeros in front.
-- `length(name)` counts the code points. `start(name, 1)` gives the first ones, or the whole text where it is shorter, and `start(name, 0)` an empty text. The count can't be below zero, by its limits.
+- `length(name)` counts the code points. `name limit 1` gives the first ones, or the whole text where it is shorter, and `name limit 0` an empty text. The count can't be below zero, by its limits.
 
 Looking for something inside a text isn't part of the language. Two real cases from an app that imports bookmarks stay functions by hand. The first gives a path up to its last slash, with the slash, and an empty text where there is none.
 

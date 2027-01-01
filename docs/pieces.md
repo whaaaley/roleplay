@@ -220,17 +220,17 @@ Until all are there, each has a small program of its own that uses no word of th
 
   The glue is tested with a clock set a day ahead: the listed files and a copy no row names are gone, and a saved copy is still there. A copy whose write failed is reached by nobody. A test sets `given !copyFiles`, and nothing is written.
 
-### Piece 21: messages and the log
+### Piece 21: messages
 
 - **Needs:** piece 15.
-- **Words:** `notify`, `about`, `sends`, `log`.
-- **Shown by:** a small program that shares a note with friends, with `saveOnce` and `notify` in one `together`. The rows and the note to send are stored together or not at all. If each row was there already, the message goes out all the same, as [backend.md](backend.md#the-shape-of-a-procedure) says. Sending comes after, is tried again when it fails, and may arrive twice. For `log` there is a procedure that only reads and logs a value everyone may know. It writes nothing to the database, and its answer is the same when the line of the log is lost.
+- **Words:** `notify`, `sends`.
+- **Shown by:** a small program that shares a note with friends, with `saveOnce` and `notify` in one `together`. The rows and the note to send are stored together or not at all. If each row was there already, the message goes out all the same, as [backend.md](backend.md#the-shape-of-a-procedure) says. Sending comes after, is tried again when it fails, and may arrive twice.
 
-### Piece 22: other Workers, and what is remembered
+### Piece 22: other Workers
 
-- **Needs:** piece 15. How these two are written inside a procedure has to be settled before.
-- **Words:** `call`, `cache`.
-- **Shown by:** two small examples: one that asks another Worker, also when that one fails or takes too long, and one that remembers a value, also when it is old or gone. A test says with `given` what the other Worker answers, or that it fails.
+- **Needs:** piece 15. How this is written inside a procedure has to be settled before.
+- **Words:** `call`.
+- **Shown by:** a small example that asks another Worker, also when that one fails or takes too long. A test says with `given` what the other Worker answers, or that it fails.
 
 ## What could go wrong
 

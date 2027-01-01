@@ -1,5 +1,5 @@
 function initials(given: text(1 to 100), family: text(1 to 100))
-  return start(given, 1) + start(family, 1)
+  return (given limit 1) + (family limit 1)
 
 initials("Ada", "Byron")
 = AB
@@ -194,7 +194,7 @@ function alias(n: number(0 to 9)) gives number(0 to 9)
 
 =     return alias(same)
 =                 ^ alias calls itself, so each time a number has to get smaller, such as n - 1, or a list shorter, such as rest(items), or it might never end
-start("Ana", 0 - 1)
+"Ana" limit (0 - 1)
 =                  ^ how many letters start takes is a number from 0 on, and this is the number -1
 length(3)
 =          ^ length takes a text or a list, and this is the number 3
@@ -267,7 +267,7 @@ procedure addNote(title: Note.title)
   only: add Note
   const full = greeting(title)
   if (length(title) > 2) return Refused "That is too long."
-  save new Note { owner: me, title: start(full, 9) }
+  save new Note { owner: me, title: full limit 9 }
   return Done
 
 const ana = new User { name: "Ana" }

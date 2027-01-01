@@ -193,12 +193,21 @@ func long(kind program.Type, low, high int64) program.Type {
 	return kind
 }
 
+// cut reads things limit 3, which gives the first ones of a list, or the first letters of a text.
 func (s *scope) cut(node *tree.Node) (program.Value, program.Type) {
-	value, kind, _, low, high := s.list(node.Of, "limit")
+	value, kind := s.value(node.Of)
+	text, letters := kind.(program.Text)
+	var low, high int64
+	if !letters {
+		value, kind, _, low, high = s.list(node.Of, "limit")
+	}
 	count, is := s.value(node.Parts[0])
 	number, ours := is.(program.Number)
 	if !ours || number.Low < 0 {
 		fail(node.Parts[0], "a limit is a number from 0 on, and this is %s", called(is))
+	}
+	if letters {
+		return program.Start{Of: value, Count: count}, program.Text{Low: min(text.Low, number.Low), High: min(text.High, number.High)}
 	}
 	return program.Cut{Of: value, Count: count}, long(kind, min(low, number.Low), min(high, number.High))
 }

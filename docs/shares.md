@@ -135,7 +135,7 @@ procedure sendShare(id: Bookmark.id, friends: User.id[1 to 50], message: Share.m
   together
     for (receiver of friends)
       saveOnce new Share { bookmark: id, sender: me, receiver, message }
-    notify friends about { bookmark: id, title: saved.title, url: saved.url, message }
+    notify friends { bookmark: id, title: saved.title, url: saved.url, message }
   return Done
 
 procedure unshare(id: Share.id)

@@ -114,10 +114,7 @@ Each contract says what the proofs may rely on. Each plug is tested against it.
 | Word | Contract |
 | --- | --- |
 | `notify` | Sends these users a message about the fields named. Kept with the write and tried until it is out, so it may arrive twice. The plug may send less, never to anyone else. |
-| `about` | Stands before the fields a message is made of. |
-| `log` | Writes to our log. May get lost. |
 | `call` | Asks another Worker's procedure, as the same caller. Only one that writes nothing and calls nobody. |
-| `cache` | Keeps a value under a key for a while. It may be old and may be gone. Not in a procedure that writes. |
 | `address` | An address for a stored file that works for a short time. Made before the write. |
 | `copyFiles` | Copies files before the write and gives the copies. A copy that no row names a day after it was made is deleted. |
 | `newSecret` | 32 random bytes as text. Stands only behind the secret of a new row. |

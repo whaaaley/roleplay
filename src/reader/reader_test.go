@@ -97,14 +97,14 @@ func TestReadsAsDocsStructureSays(t *testing.T) {
 		`edit(role to TeamRole.reader): editor(team)`:                         `(edit: <(( (to role (. TeamRole reader)))> (( <editor> team))`,
 		`atMost: 20 each hour`:                                                `(atMost: (each 20 hour))`,
 		`role editor(t: Team.id) from TeamMember where { team: t } take user`: `(role (( <editor> (t: (. Team id))) (where <TeamMember> ({ (team: t))) user)`,
-		`use kv for cache, read, list`:                                        `(use kv cache read list)`,
+		`use memory for save, read, list`:                                     `(use memory save read list)`,
 		`return { team, user, role }`:                                         `(return ({ team user role))`,
 		`return Refused "No."`:                                                `(return (Refused "No."))`,
 		`return Refused`:                                                      `(return Refused)`,
 		`if (a) return b`:                                                     `(if (( a) / (return b))`,
 		"if (a)\n  return b":                                                  `(if (( a) / (return b))`,
 		"const a = [\n1,\n   2\n]":                                            `(const (= a ([ 1 2)))`,
-		"for (n of ns)\n  if (n == 1) return n\n\n// no\n  log n\nlog a":      "(for (( (of n ns)) / (if (( (== n 1)) / (return n)) / (log n))\n(log a)",
+		"for (n of ns)\n  if (n == 1) return n\n\n// no\n  save n\nsave a":    "(for (( (of n ns)) / (if (( (== n 1)) / (return n)) / (save n))\n(save a)",
 		`function total(items: { price: number(0 to 9) }[0 to 100]) gives number(0 to 9)`: `(function (( <total> (items: ([ <({ (price: (( <number> (to 0 9))))> (to 0 100)))) (( <number> (to 0 9)))`,
 	} {
 		if got := read(t, text); got != want {
@@ -115,32 +115,32 @@ func TestReadsAsDocsStructureSays(t *testing.T) {
 
 func TestRefuses(t *testing.T) {
 	for text, want := range map[string]string{
-		"const a = b == c == d":            "== and == can't stand in one row",
-		"const a = b && c || d":            "&& and || together need parentheses",
-		"const a = 1 to 2 to 3":            "to and to can't stand in one row",
-		"const a = a + b limit 3":          "+ beside limit needs parentheses",
-		"const a = (1 + 2":                 "a bracket is still open",
-		"const a = (1]":                    "can't stand here",
-		"const a = 1 +":                    "a value is missing here, before the end of the line",
-		"const a = 1 2":                    `"2" can't stand here`,
-		"const":                            "behind const stands a value",
-		"for (n of ns)":                    "stand below it",
-		"for (n of ns)\n   log n":          "stands 3 spaces further in",
-		"log a\n  log b":                   "nothing can stand further in",
-		"for (n of ns)\n    log n":         "stands 4 spaces further in",
-		"if (a) return b\n  log c":         "nothing can stand further in",
-		"  log a":                          "the first line begins without spaces",
-		"for (n of ns)\n\tlog n":           "a tab can't stand here",
-		`log "a`:                           "no quote at its end",
-		"log 3x":                           "a number has only digits",
-		"log 007":                          "doesn't begin with 0",
-		"log é":                            `"é" can't stand here`,
-		"log \xff":                         "isn't text in UTF-8",
-		"test a\n  expect b":               "a text in quotes",
-		"log a limit":                      "a number, a name or ( )",
-		"log a.":                           "behind a dot stands a name",
-		strings.Repeat("(", 10001):         "too long",
-		"log " + strings.Repeat("(", 9000): "still open",
+		"const a = b == c == d":             "== and == can't stand in one row",
+		"const a = b && c || d":             "&& and || together need parentheses",
+		"const a = 1 to 2 to 3":             "to and to can't stand in one row",
+		"const a = a + b limit 3":           "+ beside limit needs parentheses",
+		"const a = (1 + 2":                  "a bracket is still open",
+		"const a = (1]":                     "can't stand here",
+		"const a = 1 +":                     "a value is missing here, before the end of the line",
+		"const a = 1 2":                     `"2" can't stand here`,
+		"const":                             "behind const stands a value",
+		"for (n of ns)":                     "stand below it",
+		"for (n of ns)\n   save n":          "stands 3 spaces further in",
+		"save a\n  save b":                  "nothing can stand further in",
+		"for (n of ns)\n    save n":         "stands 4 spaces further in",
+		"if (a) return b\n  save c":         "nothing can stand further in",
+		"  save a":                          "the first line begins without spaces",
+		"for (n of ns)\n\tlog n":            "a tab can't stand here",
+		`save "a`:                           "no quote at its end",
+		"save 3x":                           "a number has only digits",
+		"save 007":                          "doesn't begin with 0",
+		"save é":                            `"é" can't stand here`,
+		"save \xff":                         "isn't text in UTF-8",
+		"test a\n  expect b":                "a text in quotes",
+		"save a limit":                      "a number, a name or ( )",
+		"save a.":                           "behind a dot stands a name",
+		strings.Repeat("(", 10001):          "too long",
+		"save " + strings.Repeat("(", 9000): "still open",
 	} {
 		_, mistake := reader.Read(text, words.Table())
 		if mistake == nil || !strings.Contains(mistake.Says, want) {
@@ -150,7 +150,7 @@ func TestRefuses(t *testing.T) {
 }
 
 func FuzzNothingCrashesIt(f *testing.F) {
-	for _, text := range []string{"for (n of 1 to 5)\n  log asText(n)", "read(name): self(id)", "given !a, b: C", "((((", "a.b(c)[d]{e}", "- - ! x limit 3"} {
+	for _, text := range []string{"for (n of 1 to 5)\n  save asText(n)", "read(name): self(id)", "given !a, b: C", "((((", "a.b(c)[d]{e}", "- - ! x limit 3"} {
 		f.Add(text)
 	}
 	f.Fuzz(func(t *testing.T, text string) {

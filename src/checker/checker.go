@@ -67,7 +67,7 @@ func New(table []tree.Row, repl bool) *Checker {
 	for _, row := range table {
 		c.words[row.Word] = true
 	}
-	for _, word := range []string{"text", "number", "boolean", "time", "file", "secret", "me", "now", "newSecret", "true", "false", "again", "visitor", "holder", "sum", "every", "first", "rest", "length", "start", "asText", "rows", "next", "after", "steps", "someone"} {
+	for _, word := range []string{"text", "number", "boolean", "time", "file", "secret", "me", "now", "newSecret", "true", "false", "again", "visitor", "holder", "sum", "every", "first", "rest", "length", "asText", "rows", "next", "after", "steps", "someone"} {
 		c.words[word] = true
 	}
 	return c

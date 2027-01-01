@@ -10,7 +10,7 @@ import (
 )
 
 // tools are the words of the language that a tool can do the work of.
-var tools = []string{"read", "list", "count", "save", "saveOnce", "remove", "together", "stream", "cache", "address", "copyFiles", "log"}
+var tools = []string{"read", "list", "count", "save", "saveOnce", "remove", "together", "stream", "address", "copyFiles"}
 
 // named reads the name and the values of an enum or a caller.
 func (s *scope) named(head *tree.Node, what string) []string {

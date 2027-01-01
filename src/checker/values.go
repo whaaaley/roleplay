@@ -125,8 +125,8 @@ func (s *scope) brackets(node *tree.Node) (program.Value, program.Type) {
 	if node.Of.Kind != tree.Name || node.Word != "(" {
 		fail(node.Of, "this doesn't work yet")
 	}
-	if node.Of.Word == "length" || node.Of.Word == "start" {
-		return s.text(node)
+	if node.Of.Word == "length" {
+		return s.length(node)
 	}
 	switch node.Of.Word {
 	case "sum", "each", "every":

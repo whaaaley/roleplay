@@ -79,7 +79,7 @@ If the connection for notices breaks, the screen counts as offline, and says it 
 
 1. Every reply that reaches our code is one the type lists.
 2. Input has the right form in Vue exactly when it has it in the back end.
-3. `load` never changes a row and never sends a message, neither the first time nor again. It may write to the log and use `cache`, and may do so each time.
+3. `load` never changes a row and never sends a message, neither the first time nor again. Each request is logged, so each time leaves a line.
 4. `act` draws one request number for each call, and `again` never a new one.
 5. For people with an account: after a notice, each open load is asked again. Content that was asked for before a notice is gone one time limit after it at the latest, also what an `act` gave back.
 6. Nothing asked for with one login is shown or sent again with another.

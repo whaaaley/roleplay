@@ -37,7 +37,7 @@ The first line is a phrase with brackets, and in them are labels. The two below 
 #### Behind a colon
 
 - **What stands behind a colon is again such a row.** `reads: Bookmark, Capture` has two names there, and `read: owner, editor(team)` two people. What is more than a name gets a line of its own: a single promise stands behind `only:`, two or more in a block below it with one in each line, and `gives` begins a line for each thing a query gives. Where a comma ends what a label stands for depends on where the label is. One that begins a line takes all that stands behind it, up to the end of the line. One inside brackets, behind another label or in a `given` ends at the next comma. A comma inside brackets always belongs to these brackets. So in `total(items: { price: number(0 to 9), amount: number(1 to 9) }[0 to 100])` there is one parameter, and its type goes up to the last `]`.
-- **A type is read like a value.** `text(1 to 256)` looks like `start(name, 1)`, and `optional Team` like `address files`. That it is a type follows from where it stands, and only the checker needs to know.
+- **A type is read like a value.** `text(1 to 256)` looks like `name limit 1`, and `optional Team` like `address files`. That it is a type follows from where it stands, and only the checker needs to know.
 - **`if`, `for`, `sum` and `every` need nothing of their own.** Behind each stand brackets. `item of items` is two values with `of` between them, like `1 to 10`.
 
 ### What belongs together
@@ -97,8 +97,8 @@ A word is no part of the reader. It is a row in one table, which says where the 
 | Parentheses, block, or a single `return` on the same line | `if` |
 | Parentheses, block | `for` |
 | A value, which is a name, `=` and what it stands for | `const` |
-| Value | `save`, `saveOnce`, `return`, `log` |
-| Value, `about` braces | `notify` |
+| Value | `save`, `saveOnce`, `return` |
+| Name with braces | `notify` |
 | Value, and a block behind `someone` `asks` | `expect` |
 | Several things with commas. Each is a label or a value | `given` |
 
@@ -150,9 +150,9 @@ A word is no part of the reader. It is a row in one table, which says where the 
 
 A label ends the search at its closing parenthesis, so the reader never has to guess and go back further than that. The first tests of the reader are `read(name): owner` beside `read Note where { id }`, and `role: role` beside a line with `role editor(…)`.
 
-### Call and cache
+### Call
 
-`call` and `cache` have two places that are settled. Behind `use kv for`, `cache` is a bare name like the others there. And a test can say what a query or another Worker gives, with `given myUsage() = { bookmarks: 3 }` or `given !myUsage()`: a value with `=` and a second one, or `!` and a value. How the two are written inside a procedure stands in no doc yet. Whatever it is, it has to be one of the rows above. `print`, which only the REPL has, would be a row like `log`. `stream` is read like `list`. The words of the [sketch for screens](frontend.md#the-sketch) are left out, since that sketch isn't decided.
+`call` has one place that is settled. A test can say what a query or another Worker gives, with `given myUsage() = { bookmarks: 3 }` or `given !myUsage()`: a value with `=` and a second one, or `!` and a value. How the two are written inside a procedure stands in no doc yet. Whatever it is, it has to be one of the rows above. `print`, which only the REPL has, would be a row like `log`. `stream` is read like `list`. The words of the [sketch for screens](frontend.md#the-sketch) are left out, since that sketch isn't decided.
 
 ### How this was tried
 

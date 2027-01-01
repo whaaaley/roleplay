@@ -74,7 +74,7 @@ const ofReading = (part: string): string[] => lines(part).map(oneSpace).flatMap(
   if (/(?<![.\w])stream [A-Za-z]/.test(line)) {
     if (!isProcedure || !/^(?:if \(.*\) )?return stream /.test(line)) wrong.push(`a stream stands only behind return in a procedure, not in ${quote(line)}`)
     if (!/\blimit \w+/.test(line)) wrong.push(`a stream has no limit in ${quote(line)}`)
-    if (/^ +only:|(?<![.\w])(?:call|cache|address)(?: +[a-z]| *\()/m.test(part)) wrong.push(`a procedure with a stream writes, or uses call, cache or address, in ${firstLine(part)}`)
+    if (/^ +only:|(?<![.\w])(?:call|address)(?: +[a-z]| *\()/m.test(part)) wrong.push(`a procedure with a stream writes, or uses call or address, in ${firstLine(part)}`)
   }
   for (const word of ['read', 'list', 'stream']) {
     const [all, named] = reads(line, word)

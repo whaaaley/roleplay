@@ -199,6 +199,11 @@ func (s *scope) behind(node *tree.Node, kind program.Type) mark {
 		})
 		return before
 	case "limit":
+		if _, letters := s.checked[node.Of].(program.Text); letters {
+			// How long the text is now says something about the number.
+			before.all = before.any() || s.marks[node.Parts[0]].any()
+			return before
+		}
 		before.which = before.which || s.marks[node.Parts[0]].any()
 		return before
 	case "pick":

@@ -1,7 +1,7 @@
 // functions, with numbers, texts and lists, asked for by procedures that touch no table
 
 function initials(given: text(1 to 100), family: text(1 to 100))
-  return start(given, 1) + start(family, 1)
+  return (given limit 1) + (family limit 1)
 
 function greeting(name: text(1 to 200))
   return "Hello " + name + "!"
