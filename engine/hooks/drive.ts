@@ -2,6 +2,7 @@
 // It decides one thing by itself, what an error comes to. Before a save nothing was written, so the answer is Failed. An error of a save itself says nothing about what is stored, so it isn't known.
 import { type File, type Procedure, readFile } from './file.ts'
 import { exact, FAILED, held, type Hooks, typed, UNKNOWN, type Value } from './interface.ts'
+import { safeAsync } from './safe.ts'
 
 type Calls = {
   begin: (me: bigint) => number
@@ -27,11 +28,8 @@ export const start = (module: WebAssembly.Module, bytes: ArrayBuffer): Engine =>
 }
 
 const saved = async (hooks: Hooks, ...given: Parameters<Hooks['save']>): Promise<number> => {
-  try {
-    return await hooks.save(...given)
-  } catch {
-    return UNKNOWN
-  }
+  const { data, error } = await safeAsync(async () => hooks.save(...given))
+  return error ? UNKNOWN : data
 }
 
 // The fields of an answer, in the list at this place. Behind each field stands where it comes from: 0 is the row, and from 1 on it is an input.
@@ -66,13 +64,12 @@ const drive = async ({ engine, file }: Engine, hooks: Hooks, procedure: Procedur
 export const ask = async (app: Engine, hooks: Hooks, name: string, me: number, given: Record<string, unknown>, request: unknown): Promise<Answer> => {
   const procedure = app.file.procedure(name)
   if (procedure === undefined) throw new Error(`there is no ${name}`)
-  try {
+  const { data, error } = await safeAsync(async (): Promise<Answer> => {
     if (app.engine.begin(BigInt(exact(me))) === 0) return { kind: 'SignedOut' }
     if (typeof request !== 'string') throw new TypeError('a request has no number')
     // Each input is held against its type before anything is read.
     const inputs = procedure.takes.map((column) => typed(column, given[column.name]))
     return await drive(app, hooks, procedure, exact(me), inputs, request)
-  } catch {
-    return { kind: 'Failed', says: procedure.fails }
-  }
+  })
+  return error ? { kind: 'Failed', says: procedure.fails } : data
 }
