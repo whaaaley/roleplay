@@ -35,14 +35,15 @@ file() {
   done
 }
 
+# It has to be valid, and sealed: it can reach nothing outside.
 wasm() {
   "$watertight/.tools/bin/wasm-tools" parse "$1" -o "$2"
   "$watertight/.tools/bin/wasm-tools" validate "$2"
+  [[ $("$watertight/scripts/seal" "$(realpath "$2")") = sealed ]] || { echo "$2 can reach something outside"; exit 1; }
 }
 
 run() {
   wasm engine/engine.wat engine/build/engine.wasm
-  [[ $("$watertight/scripts/seal" "$PWD/engine/build/engine.wasm") = sealed ]]
   nice -n 19 node --test --no-warnings --test-reporter=dot engine/tests/run.ts
   echo "the tests of four programs pass in the engine, and the runner gives the same answers"
 }

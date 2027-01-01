@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | What the words mean: several tables, `every`, `new`, `saveOnce`, `for`, `together`, `notify` | `proofs/Roleplay/Several.lean` | Run on ten cases in `Sharing.lean` |
 | The core | `core/sendShare.wat` | Proven in Lean |
-| The hooks | `core/hooks/shareDatabase.ts`, `shareDrive.ts` | 22 tests in Cloudflare's runtime with the D1 on this computer |
+| The hooks | `shareDatabase.ts` and `shareDrive.ts` in backstory, in `d1/trials/hooks/` | 22 tests in Cloudflare's runtime with the D1 on this computer |
 
 ## How a list gets into the core
 

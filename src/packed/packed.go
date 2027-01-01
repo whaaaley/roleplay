@@ -50,7 +50,7 @@ func Program(tables []*program.Table, procedures []*program.Procedure) (numbers 
 	return all, nil
 }
 
-// clear stops at names that a database takes for the same. It doesn't tell a capital from a small letter, and the glue keeps its requests in a table of its own.
+// clear holds names and fields to the rules of the file, which are the same for every tool. Many databases don't tell a capital from a small letter, and the numbers of the requests need a table of their own.
 func clear(tables []*program.Table) {
 	seen := map[string]string{"request": "the table of the requests"}
 	for _, table := range tables {

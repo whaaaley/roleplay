@@ -93,9 +93,15 @@ The engine never looks at a value. It says where in the file the list stands, an
 
 ## What Lean checks
 
-`proofs/Check.lean` reads the file, writes what it read once more, and wants the same numbers. So how it reads needs no trust: whatever it understood is exactly what stands there, and the code fits the lines. Then it looks whether each name and each place exists, each input fits the field it goes into, each right is about a fact of the table, each `team.owner` goes through a field that holds a person there, each role is one that the glue can find, nobody uses a row before it was held against `Nothing`, and each `save` is the row that `only` names. Two names of tables, or of fields in one table, have to differ in more than a capital, since the database takes `title` and `Title` for the same. Each name is a letter with letters and digits behind it, as in the language. No table can be called `Request`, since the glue has one with that name.
+`proofs/Check.lean` reads the file, writes what it read once more, and wants the same numbers. So how it reads needs no trust: whatever it understood is exactly what stands there, and the code fits the lines. Then it looks whether each name and each place exists, each input fits the field it goes into, each right is about a fact of the table, each `team.owner` goes through a field that holds a person there, each role is one that the glue can find, nobody uses a row before it was held against `Nothing`, and each `save` is the row that `only` names. Two names of tables, or of fields in one table, have to differ in more than a capital. Each name is a letter with letters and digits behind it, as in the language. No table can be called `Request`.
 
-It also holds a program to what D1 takes in one statement. `roleplay build` refuses the same, with the reason:
+These rules about names and the limits below belong to the file, and hold for every tool, also for rows in memory. So a program that passes runs on any database we support, and swapping one for another never turns up a program that is suddenly too wide. Each is what the strictest database we know takes, which so far is D1:
+
+- **Names:** many databases take `title` and `Title` for the same.
+- **`Request`:** each tool has to keep the numbers of the requests in the same step as the save, and in most databases that is a table of its own.
+- **Limits:** a database takes only so many columns in a table and so many values in one statement.
+
+A tool that can take less than this has to say so itself and refuse the program. `roleplay build` refuses what is above it, with the reason:
 
 | What | At most |
 | --- | --- |
@@ -137,7 +143,7 @@ It takes for granted:
 
 ## What the tests show
 
-`scripts/engine` runs four programs with rows in memory. [backstory](https://github.com/whaaaley/backstory) runs the same tests in Cloudflare's runtime, with the database D1 on this computer.
+`scripts/engine` runs four programs with rows in memory. [backstory](https://github.com/whaaaley/backstory) runs the same tests of whole requests and of the promises in Cloudflare's runtime, with the database D1 on this computer. To these it adds its own, about what only D1 can do wrong, such as a trigger. What looks at the driver alone runs only here: that nobody can change a file once it is started, how large it may be, and that a tool with a fault is noticed.
 
 - **The tests of the trial** pass for `updateBookmark`, with one change: a visitor gets `SignedOut`, as the language says, and not `NotFound`.
 - **The runner and the engine agree.** 149 requests go through the engine: for bookmarks and drafts each way in which two people can own, belong, write and read, for a draft that is only read also without a row, for notes four pairs of texts for each of three people, and seven forms that no app needs for each of three people. What the engine answers, the id of the row included, and what the rows hold then is written down as tests in roleplay, and the runner has to pass them all.
@@ -151,4 +157,4 @@ It takes for granted:
 
 ## How fast it is
 
-`scripts/engine --speed` measures it on this computer. One decision takes about 30 nanoseconds. A whole request without a database takes 4 to 5 microseconds, and 0.5 to 0.7 with the WebAssembly and the hooks that the trial had for this one procedure. Most of that is the glue, which puts the lists together anew for each request. A request to a database takes many times as long, so the engine isn't too slow.
+`scripts/engine --speed` measures it on this computer. One decision takes about 30 nanoseconds. A whole request without a database takes 4 to 5 microseconds. With the WebAssembly and the hooks that the trial had for this one procedure, it took 0.5 to 0.7 when both were measured on December 31. Most of that is the glue, which puts the lists together anew for each request. A request to a database takes many times as long, so the engine isn't too slow.

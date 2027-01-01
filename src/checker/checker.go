@@ -228,6 +228,9 @@ func (s *scope) step(line *tree.Node, top bool) program.Step {
 			value, _ := s.value(line)
 			return program.Print{Of: value}
 		}
+		if line.Kind == tree.Label && slices.Contains([]string{"who", "fails", "atMost", "only"}, line.Word) {
+			fail(line, "%s: stands only in a procedure, above its first step", line.Word)
+		}
 		fail(line, "this line does nothing. A step begins with a word such as const, for or print")
 	}
 	if s.trial != nil && line.Word != "given" {
@@ -288,6 +291,12 @@ func (s *scope) step(line *tree.Node, top bool) program.Step {
 		}
 		value, _ := s.value(line.Parts[0])
 		return program.Print{Of: value}
+	}
+	switch line.Word {
+	case "can", "always":
+		fail(line, "%s stands only in a table", line.Word)
+	case "table", "enum", "role", "caller", "use", "from", "procedure", "function", "test", "query", "change":
+		fail(line, "%s stands only at the top of a file, and not inside of something", line.Word)
 	}
 	fail(line, "%s doesn't work yet", line.Word)
 	return nil

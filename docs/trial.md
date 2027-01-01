@@ -1,13 +1,13 @@
 # The trial: one procedure as WebAssembly
 
-To see whether the design holds, `updateBookmark` from [teams.md](teams.md) was turned into WebAssembly by hand, the way a compiler would do it, and run and proven. All of it is in `core/`, and `scripts/core` checks it.
+To see whether the design holds, `updateBookmark` from [teams.md](teams.md) was turned into WebAssembly by hand, the way a compiler would do it, and run and proven. The WebAssembly and its proof are in `core/`, and `scripts/core` checks them. The hooks are glue, so they stand in [backstory](https://github.com/whaaaley/backstory), in `d1/trials/`, with their tests.
 
 ## The two parts
 
 | Part | Where | What it does | How it is held |
 | --- | --- | --- | --- |
 | The core | `core/updateBookmark.wat` | Decides who may do it, what is saved and what the answer is | Proven in Lean |
-| The hooks | `core/hooks/` | Read from D1 and write to it, and carry the numbers back and forth | Tested in Cloudflare's runtime |
+| The hooks | `d1/trials/hooks/` in backstory | Read from D1 and write to it, and carry the numbers back and forth | Tested in Cloudflare's runtime |
 
 The core never calls a hook. It has one function for each place where the procedure goes on after it asked for something:
 

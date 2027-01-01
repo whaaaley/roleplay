@@ -1,6 +1,5 @@
 // How long the engine takes to decide, beside the WebAssembly that the first trial made for this one procedure by hand. Neither asks a database here.
 import { readFileSync } from 'node:fs'
-import { updateBookmark } from '../../core/hooks/drive.ts'
 import { ask, start } from '../hooks/drive.ts'
 
 const here = (path: string) => readFileSync(new URL(path, import.meta.url))
@@ -31,7 +30,6 @@ console.log(`one decision: ${middle(inEngine)} ns in the engine, ${middle(byHand
 if (sum === 0) throw new Error('nothing was decided')
 
 // A whole request of the owner, with hooks that answer at once.
-const db = {} as never
 const requests = 200_000
 const whole = async (one: () => Promise<{ kind: string }>): Promise<number> => {
   const begins = process.hrtime.bigint()
@@ -45,8 +43,5 @@ const wholeMiddle = async (one: () => Promise<{ kind: string }>): Promise<string
 }
 const found = { there: true, facts: 1, row: [20, 'Old', 'https://a.example'] }
 const hooks = { read: async () => found, save: async () => 0 }
-const facts = { there: true, owner: 1, teamOwner: 9, role: 0, url: 'https://a.example', row: null }
-const trialHooks = { readBookmark: async () => facts, saveTitle: async () => 0 }
 const inEngineAll = await wholeMiddle(() => ask(app, hooks, 'updateBookmark', 1, { id: 20, newTitle: 'New' }, 'r'))
-const byHandAll = await wholeMiddle(() => updateBookmark(trial as never, trialHooks, db, 1, 20, 'New', 'r'))
-console.log(`one request without a database: ${inEngineAll} µs with the engine, ${byHandAll} µs by hand`)
+console.log(`one request without a database: ${inEngineAll} µs`)

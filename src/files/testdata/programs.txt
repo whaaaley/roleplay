@@ -6083,3 +6083,78 @@ test "The team of the box decides"
 =       read: editor(inside.id)
 =                          ^ a dot leads to a field of another row, and an id is no such field
 = 0 passed, 1 failed
+# A right inside of a procedure
+use login for knownUser
+
+caller signedIn { knownUser }
+
+procedure look(a: number(0 to 9))
+  who: signedIn
+  fails: "Failed to look."
+  can
+    read: signedIn
+
+  return Done
+=   line 8
+=     can
+=     ^ can stands only in a table
+= 0 passed, 1 failed
+# A right inside of a test
+function one(a: number(0 to 9))
+  return a
+
+test "One"
+  can
+    read: signedIn
+  expect one(1) == 1
+=   line 5
+=     can
+=     ^ can stands only in a table
+= 0 passed, 1 failed
+# A rule of a table inside of a procedure
+use login for knownUser
+
+caller signedIn { knownUser }
+
+procedure look(a: number(0 to 9))
+  who: signedIn
+  fails: "Failed to look."
+
+  always
+    1 == 1
+  return Done
+=   line 9
+=     always
+=     ^ always stands only in a table
+= 0 passed, 1 failed
+# A table inside of a test
+function one(a: number(0 to 9))
+  return a
+
+test "One"
+  table Note
+    title: text(1 to 9)
+  expect one(1) == 1
+=   line 5
+=     table Note
+=     ^ table stands only at the top of a file, and not inside of something
+= 0 passed, 1 failed
+# A line of a procedure inside of a function
+function one(a: number(0 to 9))
+  fails: "No."
+  return a
+=   line 2
+=     fails: "No."
+=     ^ fails: stands only in a procedure, above its first step
+= 0 passed, 1 failed
+# A line of a procedure inside of a test
+function one(a: number(0 to 9))
+  return a
+
+test "One"
+  only: edits Note
+  expect one(1) == 1
+=   line 5
+=     only: edits Note
+=     ^ only: stands only in a procedure, above its first step
+= 0 passed, 1 failed

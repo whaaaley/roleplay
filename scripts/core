@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Checks the two trials in core/. `scripts/core run` builds the WebAssembly and runs it in Cloudflare's runtime with a local D1. `scripts/core prove` has Lean check the proofs about it. Without a word it does both.
-# Lean, Talos and the WebAssembly tools come from the watertight project next door, and Miniflare from the folder MINIFLARE_FROM.
+# Checks the two trials in core/. `scripts/core build` makes the WebAssembly and looks that it can reach nothing outside. `scripts/core prove` has Lean check the proofs about it. Without a word it does both.
+# Their hooks are glue, so they stand in backstory and are tested there.
+# Lean, Talos and the WebAssembly tools come from the watertight project next door, or from the folder WATERTIGHT.
 set -euo pipefail
 cd "$(dirname "$0")/../core"
-watertight=$(realpath ../../watertight)
+watertight=$(realpath "${WATERTIGHT:-../../watertight}")
 
-run() {
+build() {
   mkdir -p build
   local name
   for name in updateBookmark sendShare; do
@@ -13,9 +14,6 @@ run() {
     "$watertight/.tools/bin/wasm-tools" validate "build/$name.wasm"
     [[ $("$watertight/scripts/seal" "$PWD/build/$name.wasm") = sealed ]]
   done
-  export MINIFLARE_FROM=${MINIFLARE_FROM:?names a project that has Miniflare installed}
-  nice -n 19 node --test --no-warnings --test-reporter=dot tests/run.ts tests/share.ts
-  echo "the hooks keep their promises"
 }
 
 prove() {
@@ -31,4 +29,4 @@ prove() {
   cd ..
 }
 
-if [[ $# = 0 ]]; then run; prove; else "$1"; fi
+if [[ $# = 0 ]]; then build; prove; else "$1"; fi
