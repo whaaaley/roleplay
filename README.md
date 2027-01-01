@@ -11,7 +11,7 @@ Roleplay is a domain-specific language for back ends, made to be easy to verify 
 It stands at the front of your application and routes each request to a procedure, which reads and changes only what the person asking has a right to.
 You can write a whole application in it, or let its procedures call on more complex code elsewhere.
 
-<img src="assets/example.svg" alt="A program in roleplay: a note that only its owner can rename, with the test that shows it">
+<img src="assets/example.svg?v=e6f47863" alt="A program in roleplay: a note that only its owner can rename, with the test that shows it">
 
 <details>
 <summary>The same code as text</summary>

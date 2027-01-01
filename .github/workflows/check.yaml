@@ -69,4 +69,4 @@ jobs:
 
       - name: Picture in the README
         if: ${{ !cancelled() }}
-        run: go run github.com/whaaaley/timbre@v0.1.0 check
+        run: go run github.com/whaaaley/timbre@v0.2.3 check
