@@ -37,6 +37,8 @@ func more(value any) string {
 		return value.of.Name + "." + value.is
 	case moment:
 		return value.String()
+	case secret:
+		return fmt.Sprintf("secret %d", value)
 	case place:
 		return "behind " + shown(value.behind)
 	case row:

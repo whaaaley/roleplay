@@ -2,6 +2,8 @@
 
 from teams take { Team, TeamMember, TeamRole, reader, editor }
 
+role linked(b: Bookmark.id) from ShareLink where { bookmark: b } take holder
+
 table Bookmark
   owner: User
   team: optional Team
@@ -10,9 +12,24 @@ table Bookmark
 
   can
     read: owner, team.owner, reader(team), editor(team)
+    read(url, title): linked(id)
+    attach: owner
     add: owner
     edit(url, title): owner, editor(team)
     edit(team): owner
+    remove: owner
+
+table ShareLink
+  bookmark: partOf Bookmark
+  owner: User
+  note: private text(0 to 200)
+  token: secret
+  unique(bookmark)
+
+  can
+    read(bookmark, owner): owner, holder
+    read(note): owner
+    add: owner
     remove: owner
 
 procedure addBookmark(url: Bookmark.url, title: Bookmark.title)
@@ -58,6 +75,37 @@ procedure deleteBookmark(id: Bookmark.id)
 
   remove found
   return Done
+
+procedure createLink(id: Bookmark.id, note: ShareLink.note)
+  fails: "Failed to make a link."
+  only: adds ShareLink where { bookmark: id }
+
+  const saved = read Bookmark where { id } pick { owner }
+  if (saved == Nothing) return NotFound
+
+  const made = new ShareLink { bookmark: id, owner: me, note, token: newSecret }
+  save made
+  return made pick { id, note }
+
+procedure deleteLink(id: Bookmark.id)
+  fails: "Failed to turn the link off."
+  only: removes ShareLink where { bookmark: id }
+
+  const found = read ShareLink where { bookmark: id } pick { id }
+  if (found == Nothing) return NotFound
+
+  remove found
+  return Done
+
+procedure openLink(token: ShareLink.token)
+  fails: "Failed to open the link."
+
+  const found = read ShareLink where { token } pick { bookmark }
+  if (found == Nothing) return NotFound
+  const page = read Bookmark where { id: found.bookmark } pick { url, title }
+  if (page == Nothing) return NotFound
+
+  return page pick { url, title }
 
 test "A new bookmark belongs to whoever adds it"
   const mia = new User { name: "Mia" }
@@ -169,3 +217,62 @@ test "Only the owner deletes a bookmark"
     visitor: SignedOut
 
   expect read Bookmark where { id: article.id } == Nothing
+
+test "Only the owner makes a link"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const dan = new User { name: "Dan" }
+  save dan
+  const design = new Team { owner: ana.id, name: "Design" }
+  save design
+  const article = new Bookmark { owner: mia.id, team: design.id, url: "https://a.example", title: "A" }
+  save article
+
+  expect someone asks createLink(article.id, "For Ben")
+    mia: Worked
+    ana: Refused
+    dan: NotFound
+    visitor: SignedOut
+
+  const link = read ShareLink where { bookmark: article.id }
+  expect link != Nothing
+  expect link pick { owner, note } == { owner: mia.id, note: "For Ben" }
+
+test "A link opens the page for whoever has it"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const article = new Bookmark { owner: mia.id, url: "https://a.example", title: "A" }
+  save article
+  const link = new ShareLink { bookmark: article.id, owner: mia.id, note: "" }
+  save link
+  const second = new Bookmark { owner: mia.id, url: "https://b.example", title: "B" }
+  save second
+  const other = new ShareLink { bookmark: second.id, owner: mia.id, note: "" }
+  save other
+
+  const one = visitor asks openLink(link.token)
+  expect one == { url: "https://a.example", title: "A" }
+  const two = dan asks openLink(other.token)
+  expect two == { url: "https://b.example", title: "B" }
+
+test "A link that was turned off opens nothing"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const article = new Bookmark { owner: mia.id, url: "https://a.example", title: "A" }
+  save article
+  const link = new ShareLink { bookmark: article.id, owner: mia.id, note: "" }
+  save link
+
+  const tried = dan asks deleteLink(article.id)
+  expect tried == NotFound
+  const answer = mia asks deleteLink(article.id)
+  expect answer == Done
+  expect count ShareLink == 0
+  const late = visitor asks openLink(link.token)
+  expect late == NotFound

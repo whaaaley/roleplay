@@ -46,7 +46,7 @@ func (s *scope) going(of *tree.Node, word string) (list program.Value, inner *sc
 	inner = s.block()
 	slot = inner.make(of.Parts[0], item)
 	one := inner.names[of.Parts[0].Word]
-	one.from, one.judged = s.from(of.Parts[1]), s.judged(of.Parts[1])
+	one.from, one.judged, one.mark = s.from(of.Parts[1]), s.judged(of.Parts[1]), s.marks[of.Parts[1]]
 	inner.names[of.Parts[0].Word] = one
 	return list, inner, slot, low, high
 }

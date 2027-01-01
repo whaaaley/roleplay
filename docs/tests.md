@@ -138,7 +138,7 @@ test "Sharing with a stranger shares with visitor"
 
 ### What a test may do that a procedure can't
 
-What the test does itself asks for no right, since nobody of the app does it: it sets up and looks. So a `pick` can be used anywhere there, and `private` and `secret` fields can be read. All else holds as in a procedure.
+What the test does itself asks for no right, since nobody of the app does it: it sets up and looks. So a `pick` can be used anywhere there, and `private` and `secret` fields can be read. A test never names the secret of a new row, since it is drawn by itself. All else holds as in a procedure.
 
 The start of a test with rows of its own holds `const`, `new`, `with`, `save` and `given`. Such a test has no `if` and no `for`. It needs no `only`, no `together` and no `fails`, and nothing in it is a request. Its rows are put in place one after the other, and looked at once, before the first `asks`. Then each has to fit its table: types, `unique`, what it points to, and `always`. If one doesn't, the test doesn't compile. In a `new` here one can also set a field that a procedure can't, such as `archiveStatus` when a tool sets it. Only the id, a secret and what the table works out, such as `firstName`, are made as always.
 

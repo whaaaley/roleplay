@@ -48,6 +48,7 @@ type name struct {
 	from  origin
 	// judged says that a condition stands in its value.
 	judged bool
+	mark   mark
 }
 
 // New makes a checker that knows these words. Only for a REPL it lets print and a list such as 1 to 10 through.
@@ -92,6 +93,8 @@ type scope struct {
 	uses program.Uses
 	// checked has the type of each value of the entry that was checked.
 	checked map[*tree.Node]program.Type
+	// marks says which of them are private, or have something private in them.
+	marks map[*tree.Node]mark
 	// building is the function these lines belong to, or nil.
 	building *building
 	// touches says that the procedure looks at a table or writes to one.
@@ -127,7 +130,7 @@ func caught(then func(*tree.Mistake)) {
 
 // scope begins an entry or a file.
 func (c *Checker) scope() *scope {
-	s := &scope{Checker: c, names: maps.Clone(c.names), entry: int(c.slots) + 1, declared: c.declared.clone(), fresh: map[string]bool{}, checked: map[*tree.Node]program.Type{}}
+	s := &scope{Checker: c, names: maps.Clone(c.names), entry: int(c.slots) + 1, declared: c.declared.clone(), fresh: map[string]bool{}, checked: map[*tree.Node]program.Type{}, marks: map[*tree.Node]mark{}}
 	s.root = s
 	return s
 }
@@ -299,7 +302,7 @@ func (s *scope) constant(line *tree.Node) program.Step {
 	from, origin, judged := s.lower(is.Parts[1]), s.from(is.Parts[1]), s.judged(is.Parts[1])
 	slot := s.make(is.Parts[0], kind)
 	one := s.names[is.Parts[0].Word]
-	one.lower, one.from, one.judged = from, origin, judged
+	one.lower, one.from, one.judged, one.mark = from, origin, judged, s.marks[is.Parts[1]]
 	s.names[is.Parts[0].Word] = one
 	return program.Const{Slot: slot, Is: value}
 }

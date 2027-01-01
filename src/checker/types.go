@@ -14,6 +14,9 @@ import (
 func (s *scope) kind(node *tree.Node) (kind program.Type, partOf bool) {
 	switch node.Kind {
 	case tree.Name:
+		if node.Word == "secret" {
+			fail(node, "secret stands only behind a field of a table")
+		}
 		if node.Word == "boolean" {
 			return program.Boolean{}, false
 		}
@@ -33,6 +36,9 @@ func (s *scope) kind(node *tree.Node) (kind program.Type, partOf bool) {
 		}
 		fail(node, "no table or enum is called %s%s", node.Word, s.elsewhere(node.Word))
 	case tree.Phrase:
+		if node.Word == "private" {
+			fail(node, "private stands only behind a field of a table, in front of all else")
+		}
 		if node.Word == "optional" && node.Of == nil {
 			of, part := s.kind(node.Parts[0])
 			if part {
@@ -186,7 +192,7 @@ func fits(value, place program.Type) bool {
 	case program.Boolean:
 		_, ours := value.(program.Boolean)
 		return ours
-	case program.Time, program.Choice, program.Place:
+	case program.Time, program.Choice, program.Place, program.Secret:
 		return value == place
 	case program.Points:
 		return pointsTo(value) == place.To
@@ -218,7 +224,7 @@ func joined(a, b program.Type) (program.Type, bool) {
 		if _, ours := b.(program.Boolean); ours {
 			return a, true
 		}
-	case program.Time, program.Choice, program.Place:
+	case program.Time, program.Choice, program.Place, program.Secret:
 		if a == b {
 			return a, true
 		}
@@ -308,6 +314,8 @@ func called(kind program.Type) string {
 		return "the id of a " + kind.To.Name
 	case program.Time:
 		return "a time"
+	case program.Secret:
+		return "the secret of a " + kind.Of.Name
 	case program.Choice:
 		return "a " + kind.Of.Name
 	case program.Place:
@@ -387,14 +395,33 @@ func (s *scope) columns(line *tree.Node, table *program.Table) {
 		if part.Word == "id" || part.Word == "madeAt" || table.Field(part.Word) != nil {
 			fail(part, "%s has a field %s already", table.Name, part.Word)
 		}
-		kind, partOf := s.kind(part.Parts[0])
+		of, private := part.Parts[0], false
+		if of.Kind == tree.Phrase && of.Word == "private" && of.Of == nil {
+			of, private = of.Parts[0], true
+		}
+		var kind program.Type
+		var partOf bool
+		if of.Kind == tree.Name && of.Word == "secret" {
+			if other := table.Secret(); other != "" {
+				fail(part, "%s has a secret already, which is %s", table.Name, other)
+			}
+			if private {
+				fail(part, "a secret never goes out, so it needs no private")
+			}
+			kind = program.Secret{Of: table}
+		} else {
+			kind, partOf = s.kind(of)
+		}
+		if _, secret := kind.(program.Secret); !secret && carries(kind) || secret && of.Kind != tree.Name {
+			fail(part, "a secret stands only in the table it opens")
+		}
 		if several(kind) {
 			fail(part, "a field of a table holds one value, and no list or set")
 		}
 		if partOf && pointsTo(kind) == table {
 			fail(part, "a table can't be part of itself")
 		}
-		table.Fields = append(table.Fields, program.Field{Name: part.Word, Kind: kind, PartOf: partOf})
+		table.Fields = append(table.Fields, program.Field{Name: part.Word, Kind: kind, PartOf: partOf, Private: private})
 	}
 }
 
@@ -434,6 +461,8 @@ func holds(kind program.Type, table any) bool {
 	case program.Rows:
 		return kind.Of.Of == table
 	case program.Choice:
+		return kind.Of == table
+	case program.Secret:
 		return kind.Of == table
 	case program.Place:
 		return kind.Of == table
@@ -533,6 +562,12 @@ func (s *scope) who(node *tree.Node, table *program.Table) []program.Who {
 		return pointsTo(kind)
 	}
 	if node.Kind == tree.Name {
+		if node.Word == "holder" {
+			if secret := table.Secret(); secret == "" {
+				fail(node, "%s has no secret, so nobody holds one", table.Name)
+			}
+			return []program.Who{{Holder: true}}
+		}
 		if caller := s.asker(node.Word); caller != nil {
 			return []program.Who{{Caller: caller}}
 		}

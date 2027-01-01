@@ -49,6 +49,9 @@ func (s *scope) parameters(head *tree.Node) []program.Parameter {
 			fail(part, "%s stands here twice", part.Word)
 		}
 		kind, _ := s.kind(part.Parts[0])
+		if _, secret := kind.(program.Secret); !secret && carries(kind) {
+			fail(part, "a secret comes in by itself, and in nothing else")
+		}
 		s.slots++
 		s.names[part.Word] = name{slot: s.slots, kind: kind, entry: s.entry}
 		takes = append(takes, program.Parameter{Name: part.Word, Slot: s.slots, Kind: kind})

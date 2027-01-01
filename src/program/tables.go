@@ -22,6 +22,16 @@ func (t *Table) Field(name string) *Field {
 	return nil
 }
 
+// Secret gives the name of the field that holds its secret, or nothing.
+func (t *Table) Secret() string {
+	for _, field := range t.Fields {
+		if _, ours := field.Kind.(Secret); ours {
+			return field.Name
+		}
+	}
+	return ""
+}
+
 // Names gives the names of all fields.
 func (t *Table) Names() []string {
 	var names []string
@@ -36,6 +46,8 @@ type Field struct {
 	Kind Type
 	// PartOf says that the row goes with the one this field points to.
 	PartOf bool
+	// Private says that it goes out only where a return names it.
+	Private bool
 }
 
 // Rule is one line under always: a field compared with another one, or with a fixed value.
@@ -69,12 +81,14 @@ type Right struct {
 	Who [][]Who
 }
 
-// Who is a caller, a field that holds a user, through at most one other row, or a role with the field that goes into it.
+// Who is a caller, a field that holds a user, through at most one other row, a role with the field that goes into it, or whoever sent the secret.
 type Who struct {
 	Caller *Caller
 	Path   []string
 	Role   *Role
 	Of     string
+	// Holder is whoever sent the secret of the row.
+	Holder bool
 }
 
 // Pair is a field with a value.
@@ -99,6 +113,8 @@ type (
 	// Missing is the type of Nothing.
 	Missing  struct{}
 	Optional struct{ Of Type }
+	// Secret is the text that lets its holder in on a row of this table.
+	Secret struct{ Of *Table }
 	// Points is the id of a row.
 	Points struct{ To *Table }
 	// Row is a whole row, of which only the fields in Known were asked for.
@@ -132,6 +148,7 @@ func (Boolean) isType()  {}
 func (Missing) isType()  {}
 func (Optional) isType() {}
 func (Points) isType()   {}
+func (Secret) isType()   {}
 func (Row) isType()      {}
 func (Rows) isType()     {}
 func (Set) isType()      {}
@@ -148,6 +165,7 @@ type (
 	// FixedOutcome is Done, NotFound, Refused, SignedOut or Worked. Says is the text behind Refused.
 	FixedOutcome struct{ Is, Says string }
 	Me           struct{}
+	NewSecret    struct{}
 	Now          struct{}
 	FieldOf      struct {
 		Of   Value
@@ -212,6 +230,7 @@ func (FixedOutcome) isValue() {}
 func (Already) isValue()      {}
 func (Again) isValue()        {}
 func (Me) isValue()           {}
+func (NewSecret) isValue()    {}
 func (Now) isValue()          {}
 func (FieldOf) isValue()      {}
 func (Compare) isValue()      {}
@@ -295,9 +314,11 @@ type Procedure struct {
 	Who, SignedIn *Caller
 	// NeedsUser says that nobody gets anywhere in it without being signed in.
 	NeedsUser bool
-	Uses      Uses
-	Steps     []Step
-	Gives     Type
+	// Known says that nobody gets anywhere in it without being signed in or sending a secret.
+	Known bool
+	Uses  Uses
+	Steps []Step
+	Gives Type
 	// Done says that it gives Done when all goes well, and no fields.
 	Done bool
 	// Pages is the table whose rows it lists, so that one can go on behind them, or nil.
@@ -328,7 +349,7 @@ type Role struct {
 	Where    []Match
 	// Also are further tables, in each of which a row has to be, or with Not must not be.
 	Also []Beside
-	// Take is the field that holds the people.
+	// Take is the field that holds the people, or holder for whoever sent the secret of the row.
 	Take string
 	Size int
 }

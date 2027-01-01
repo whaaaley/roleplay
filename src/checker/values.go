@@ -14,6 +14,9 @@ func (s *scope) value(node *tree.Node) (program.Value, program.Type) {
 	s.visits++
 	value, kind := s.once(node)
 	s.checked[node] = kind
+	if is := s.marked(node, kind); is.any() {
+		s.marks[node] = is
+	}
 	return value, kind
 }
 
@@ -52,6 +55,9 @@ func (s *scope) once(node *tree.Node) (program.Value, program.Type) {
 			s.inside.NeedsUser = true
 			s.used(s.tables["User"])
 			return program.Me{}, program.Points{To: s.tables["User"]}
+		}
+		if node.Word == "newSecret" {
+			fail(node, "newSecret stands only behind the secret of a new row")
 		}
 		if node.Word == "again" {
 			return s.again(node)

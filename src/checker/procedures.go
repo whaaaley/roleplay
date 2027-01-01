@@ -31,7 +31,7 @@ func (s *scope) procedure(line *tree.Node) {
 	if made.AtMost > 0 && made.Only == nil {
 		fail(line, "atMost: counts what is written, and without only: %s writes nothing", title.Word)
 	}
-	if made.AtMost > 0 && !made.NeedsUser {
+	if made.AtMost > 0 && !made.NeedsUser && !made.Known {
 		fail(line, "a visitor could write with %s, and one can't be told from another. So nobody can count how often each does", title.Word)
 	}
 	if made.Who != nil && *in.touches {
@@ -245,6 +245,10 @@ func (s *scope) back(line *tree.Node) program.Step {
 		} else if s.inside.Pages != nil {
 			fail(line, "each return of a procedure gives a list, or none does")
 		}
+		if carries(kind) {
+			fail(line.Parts[0], "a secret never goes out")
+		}
+		s.discreet(line.Parts[0])
 		s.gives(line, kind)
 	default:
 		fail(line, "fields go out, such as return { count: 3 }, or Done")
@@ -345,9 +349,7 @@ func (s *scope) together(line *tree.Node) program.Step {
 }
 
 func (s *scope) promised(line *tree.Node, verb program.Verb, table *program.Table) {
-	if !s.open(table, verb, nil) {
-		s.inside.NeedsUser = true
-	}
+	s.needs(table, verb, nil)
 	for _, promise := range s.inside.Only {
 		if promise.Verb == verb && promise.Table == table {
 			return
@@ -356,15 +358,15 @@ func (s *scope) promised(line *tree.Node, verb program.Verb, table *program.Tabl
 	fail(line, "only: has no %ss %s", verb, table.Name)
 }
 
-// open says whether a visitor could have this right.
-func (s *scope) open(table *program.Table, verb program.Verb, fields []string) bool {
+// open says whether a visitor could have this right. With secrets, one who sends a secret counts as well.
+func (s *scope) open(table *program.Table, verb program.Verb, fields []string, secrets bool) bool {
 	allowed := func(field string) bool {
 		for _, right := range table.Rights {
 			if right.Verb != verb || right.Fields != nil && field != "" && !contains(right.Fields, field) {
 				continue
 			}
 			for _, who := range right.Who {
-				if !slices.ContainsFunc(who, func(one program.Who) bool { return one.Caller == nil || !one.Caller.Open() }) {
+				if !slices.ContainsFunc(who, func(one program.Who) bool { return !s.visitors(one, table, secrets) }) {
 					return true
 				}
 			}

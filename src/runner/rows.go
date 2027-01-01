@@ -51,6 +51,8 @@ type store struct {
 	last map[*program.Table]int64
 	// size is how many bytes the rows take, about.
 	size int
+	// drawn is how many secrets there have been.
+	drawn secret
 	// done is the last request whose write went through, and counted are those that atMost counts.
 	done    *done
 	counted []counted
@@ -93,7 +95,7 @@ func (s *store) apart(from *store) int {
 func (s *store) beside(now *store) int { return s.apart(now) + s.copies() + s.records() }
 
 func (s *store) copy() *store {
-	return &store{rows: maps.Clone(s.rows), last: maps.Clone(s.last), size: s.size, done: s.done, counted: s.counted}
+	return &store{rows: maps.Clone(s.rows), last: maps.Clone(s.last), size: s.size, drawn: s.drawn, done: s.done, counted: s.counted}
 }
 
 // more says how many bytes it takes to put this row in.
@@ -164,11 +166,14 @@ func (s *store) is(who program.Who, one row, by asker) bool {
 	if who.Caller != nil {
 		return by.passes(who.Caller)
 	}
-	if by.me == nil {
-		return false
+	if who.Holder {
+		return by.holds[one.key]
 	}
 	if who.Role != nil {
 		return s.has(who.Role, one.field(who.Of), by)
+	}
+	if by.me == nil {
+		return false
 	}
 	at := one
 	for _, name := range who.Path[:len(who.Path)-1] {
@@ -192,7 +197,7 @@ func (s *store) has(role *program.Role, given any, by asker) bool {
 	found := false
 	by.spend(len(s.rows))
 	for at, one := range s.rows {
-		if at.of != role.From || one.field(role.Take) != by.me || !fitting(role.Where, one, one, given) {
+		if at.of != role.From || !by.among(role, one) || !fitting(role.Where, one, one, given) {
 			continue
 		}
 		if !slices.ContainsFunc(role.Also, func(also program.Beside) bool { return s.beyond(also, one, given, by) == also.Not }) {
@@ -200,6 +205,14 @@ func (s *store) has(role *program.Role, given any, by asker) bool {
 		}
 	}
 	return found
+}
+
+// among says whether this is the person, or one of them, that a role takes from the row it has found.
+func (a asker) among(role *program.Role, one row) bool {
+	if role.Take == "holder" {
+		return a.holds[one.key]
+	}
+	return a.me != nil && one.field(role.Take) == a.me
 }
 
 // beyond says whether a row is there that a role asks for beside the one it has found.

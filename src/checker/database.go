@@ -42,6 +42,10 @@ func (s *scope) matching(node *tree.Node, kind func(*tree.Node) program.Type, wh
 			pairs = append(pairs, program.Pair{Name: part.Word, Is: s.among(is, part.Word, place), In: true})
 			continue
 		}
+		if _, secret := place.(program.Secret); secret && !where {
+			pairs = append(pairs, program.Pair{Name: part.Word, Is: s.drawn(is, part.Word)})
+			continue
+		}
 		value, given := s.value(is)
 		if !where {
 			fit(is, part.Word, given, place, "takes")
@@ -63,10 +67,14 @@ func (s *scope) fresher(node *tree.Node) (program.Value, program.Type) {
 		s.trial.rows = true
 	}
 	pairs := s.pairs(of, table, false)
+	s.discreetly(of, table)
 	known := []string{"id", "madeAt"}
 	for _, field := range table.Fields {
 		known = append(known, field.Name)
 		_, optional := field.Kind.(program.Optional)
+		if _, secret := field.Kind.(program.Secret); secret && s.inside == nil {
+			pairs = append(pairs, program.Pair{Name: field.Name, Is: program.NewSecret{}})
+		}
 		if !optional && !slices.ContainsFunc(pairs, func(p program.Pair) bool { return p.Name == field.Name }) {
 			fail(of, "%s is missing here", field.Name)
 		}
@@ -143,11 +151,12 @@ func (s *scope) asking(node *tree.Node) (program.Value, program.Type, bool) {
 	if !free {
 		asked := names(find.Pick)
 		for _, pair := range find.Where {
-			asked = append(asked, pair.Name)
+			// Who sends a secret has it already.
+			if secret := table.Secret(); pair.Name != secret {
+				asked = append(asked, pair.Name)
+			}
 		}
-		if !s.open(table, program.Read, asked) {
-			s.inside.NeedsUser = true
-		}
+		s.needs(table, program.Read, asked)
 	}
 	switch at.Word {
 	case "count":
@@ -177,7 +186,8 @@ func (s *scope) one(node *tree.Node, table *program.Table, where []program.Pair)
 		names = append(names, pair.Name)
 	}
 	slices.Sort(names)
-	if slices.Equal(names, []string{"id"}) {
+	secret := table.Secret()
+	if slices.Equal(names, []string{"id"}) || secret != "" && slices.Equal(names, []string{secret}) {
 		return
 	}
 	for _, unique := range table.Uniques {
@@ -220,7 +230,11 @@ func (s *scope) change(node *tree.Node) (program.Value, program.Type) {
 	}
 	if node.Word == "with" {
 		s.sets(node)
+		if secret := row.Of.Secret(); slices.ContainsFunc(node.Parts[0].Parts, func(part *tree.Node) bool { return secret != "" && part.Word == secret }) {
+			fail(node.Parts[0], "a row keeps its secret as long as it is there")
+		}
 		pairs := s.pairs(node.Parts[0], row.Of, false)
+		s.discreetly(node.Parts[0], row.Of)
 		row.Known = slices.Clone(row.Known)
 		for _, pair := range pairs {
 			if !slices.Contains(row.Known, pair.Name) {
@@ -439,7 +453,7 @@ func alike(a, b program.Type) bool {
 	case program.Boolean:
 		_, ours := b.(program.Boolean)
 		return ours
-	case program.Time, program.Choice, program.Place:
+	case program.Time, program.Choice, program.Place, program.Secret:
 		return a == b
 	case program.Points:
 		return pointsTo(b) == a.To

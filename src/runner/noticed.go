@@ -172,6 +172,10 @@ func (r *Runner) added(w watch, now row) {
 	before := r.pending
 	for _, field := range now.of.Fields {
 		r.pending = before
+		if _, drawn := now.fields[field.Name].(secret); drawn {
+			// A test can't know it.
+			continue
+		}
 		other := r.other(w, now, row{}, field)
 		if other != now.fields[field.Name] && r.passes(w, r.altered(w, now, field.Name, other), nil) {
 			unseen = append(unseen, field.Name)
@@ -300,6 +304,8 @@ func (w watch) others(is any, kind program.Type, fits func(any) bool) []any {
 		return all
 	case moment:
 		return []any{is + 1, is + 2}
+	case secret:
+		return []any{is + 1_000_000}
 	case choice:
 		all := make([]any, len(is.of.Values))
 		for i, name := range is.of.Values {

@@ -388,6 +388,9 @@ func (r *Runner) once(value program.Value) any {
 		return r.by.me
 	case program.Now:
 		return r.now
+	case program.NewSecret:
+		r.store.drawn++
+		return r.store.drawn
 	case program.FieldOf:
 		return field(r.value(value.Of), value.Name)
 	case program.Compare:

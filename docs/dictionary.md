@@ -99,7 +99,7 @@ Each contract says what the proofs may rely on. Each plug is tested against it.
 | `cache` | Keeps a value under a key for a while. It may be old and may be gone. Not in a procedure that writes. |
 | `address` | An address for a stored file that works for a short time. Made before the write. |
 | `copyFiles` | Copies files before the write and gives the copies. A copy that no row names a day after it was made is deleted. |
-| `newSecret` | 32 random bytes as text. |
+| `newSecret` | 32 random bytes as text. Stands only behind the secret of a new row. |
 | `now` | When the request came in. |
 
 `now` is the same everywhere in a request. `newSecret` and the id of a new row are drawn for each place in the program, and in a `for` for each item. If the procedure has to start again, the ids stay the same and the secrets are drawn anew.
@@ -119,7 +119,7 @@ A list of ids that comes in as a parameter is counted first and then holds each 
 | `partOf` | Points to a row and is removed with it. |
 | `unique` | No two rows have the same in these fields together. |
 | `private` | It can't be logged or sent in a message, and only goes out where a return names it. Sticks to what is made from it. |
-| `secret` | A text no other row has, and that is never given to anyone. Whoever sends it is a `holder` of the row and can read the row by it. Doesn't count as a `unique` for saveOnce. |
+| `secret` | A text no other row has, and that is never given to anyone. Whoever sends it is a `holder` of the row and can read the row by it. Doesn't count as a `unique` for saveOnce. A table has one at most, and a row keeps its own. |
 | `holder` | Whoever sent the secret of a row with this request, whether or not they have an account |
 | `User` | The table of everyone with an account. |
 | `me` | The caller, if they are signedIn. |

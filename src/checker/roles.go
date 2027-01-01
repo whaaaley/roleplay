@@ -137,6 +137,12 @@ func (r *role) people(node *tree.Node) string {
 	if node.Kind != tree.Name {
 		fail(node, "behind take stands a field that holds a user")
 	}
+	if node.Word == "holder" {
+		if secret := r.From.Secret(); secret == "" {
+			fail(node, "%s has no secret, so nobody holds one", r.From.Name)
+		}
+		return "holder"
+	}
 	kind := field(node, r.From, node.Word)
 	if optional, ours := kind.(program.Optional); ours {
 		kind = optional.Of

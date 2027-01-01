@@ -167,7 +167,7 @@ func (r *Runner) carry() *store {
 	if r.asked.AtMost > 0 {
 		// One that no limit looks back to any more is let go.
 		r.room(after.size - r.store.size + len(after.counted)*countedSize + countedSize)
-		after.counted = append(young(after.counted, r.now), counted{r.by.who, r.asked, r.now})
+		after.counted = append(young(after.counted, r.now), counted{r.by.counts(), r.asked, r.now})
 	}
 	return after
 }
@@ -206,7 +206,7 @@ func (r *Runner) often() bool {
 	r.spend(len(r.store.counted))
 	var count int64
 	for _, one := range r.store.counted {
-		if one.who == r.by.who && one.procedure == r.asked && one.at > r.now-moment(r.asked.Each) {
+		if one.who == r.by.counts() && one.procedure == r.asked && one.at > r.now-moment(r.asked.Each) {
 			count++
 		}
 	}
@@ -278,11 +278,40 @@ func (r *Runner) again() any {
 	return gave
 }
 
+// counts says by what a limit knows who asks: their account, or else the row whose secret they sent.
+func (a asker) counts() any {
+	if a.who != nil {
+		return a.who
+	}
+	var first any
+	for at := range a.holds {
+		if other, ours := first.(key); !ours || at.of.Name < other.of.Name || at.of == other.of && at.n < other.n {
+			first = at
+		}
+	}
+	return first
+}
+
 // asker says who asks.
 func (r *Runner) asker(one request) asker {
 	by := asker{who: one.who, fails: r.fails, now: r.now, spend: r.spend}
 	if by.passes(one.procedure.SignedIn) {
 		by.me = one.who
+	}
+	for i, takes := range one.procedure.Takes {
+		kind, ours := takes.Kind.(program.Secret)
+		if !ours {
+			continue
+		}
+		r.spend(len(r.store.rows))
+		for at, found := range r.store.rows {
+			if at.of == kind.Of && found.fields[kind.Of.Secret()] == one.given[i] {
+				if by.holds == nil {
+					by.holds = map[key]bool{}
+				}
+				by.holds[at] = true
+			}
+		}
 	}
 	return by
 }

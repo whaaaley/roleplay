@@ -15,6 +15,8 @@ type (
 	}
 	// moment is a time in milliseconds.
 	moment int64
+	// secret is the text that a row was given, in the order they were drawn.
+	secret int64
 	// place is where a list goes on: behind this row.
 	place struct{ behind key }
 
@@ -28,6 +30,8 @@ type (
 		who, me any
 		fails   map[failing]bool
 		now     moment
+		// holds are the rows whose secret came with the request.
+		holds map[key]bool
 		// spend counts the work of looking somebody up.
 		spend func(int)
 	}
@@ -128,7 +132,10 @@ func (r *Runner) found(find program.Find, where []condition) rows {
 		asked = append(asked, one.Name)
 	}
 	for _, one := range where {
-		asked = append(asked, one.name)
+		// Who sends a secret has it already.
+		if _, secret := one.is.(secret); !secret {
+			asked = append(asked, one.name)
+		}
 	}
 	r.spend(5 * len(r.store.rows))
 	var found rows
