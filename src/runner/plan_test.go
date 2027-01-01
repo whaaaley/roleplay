@@ -4,6 +4,7 @@ import (
 	"context"
 	"maps"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -434,6 +435,34 @@ func TestSmallerCasesCountTheSmallestSoFar(t *testing.T) {
 		if strings.Count(shown, ",") != 999 || strings.Contains(shown, "0, 0, 0") != plain {
 			t.Errorf("with room for %d bytes it shows %d items, %.100s", room, strings.Count(shown, ",")+1, shown)
 		}
+	}
+}
+
+// TestAShorterListLetsGoOfTheRest makes a list of long texts shorter. What was left out can't be reached from the new list, so its memory is free once the first list is gone, as it is counted.
+func TestAShorterListLetsGoOfTheRest(t *testing.T) {
+	r := New(silent{})
+	r.ctx, r.left, r.hunt = context.Background(), enough, &hunt{reached: map[int]bool{}}
+	kind := program.List{Of: program.Text{High: 100_000}, Low: 1, High: 50}
+	items := make([]any, 50)
+	for i := range items {
+		items[i] = strings.Repeat("b", 100_000)
+	}
+	m, shorter := &maker{run: r, Hints: Hint(program.Test{})}, 0
+	for is := range m.plainer(kind, r.listed(items)) {
+		if one := is.(list); len(one.items) < len(items) {
+			shorter++
+			if all := one.items[:cap(one.items)]; slices.ContainsFunc(all[len(one.items):], func(is any) bool { return is != nil }) {
+				t.Errorf("a list of %d still holds %d more", len(one.items), len(all)-len(one.items))
+			}
+		}
+	}
+	if shorter != 3 {
+		t.Errorf("there are %d shorter lists", shorter)
+	}
+	// Without room for a copy, none is made.
+	r.Room = 50
+	for range m.plainer(kind, r.listed(items)) {
+		t.Fatal("a copy is made without room for it")
 	}
 }
 

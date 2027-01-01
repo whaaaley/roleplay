@@ -176,7 +176,11 @@ func (m *maker) plain(kind program.Type, is any, yield func(any) bool) bool {
 	case list:
 		of := kind.(program.List)
 		for _, long := range []int{int(of.Low), len(is.items) / 2, len(is.items) - 1} {
-			if long >= int(of.Low) && long < len(is.items) && !yield(m.run.listed(is.items[:long])) {
+			if long < int(of.Low) || long >= len(is.items) || !m.spare(100*(long+1)) {
+				continue
+			}
+			// A copy lets go of the items that are left out.
+			if !yield(m.run.listed(slices.Clone(is.items[:long]))) {
 				return false
 			}
 		}
