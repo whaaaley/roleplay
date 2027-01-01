@@ -60,6 +60,9 @@ theorem Did.trans {g : Ground} {n level level' : Nat} {s t u : Now} (a : Did g n
   between := a.between.trans ((a.frame ▸ b.between).within (le_refl _) h)
   behind := a.behind.trans (b.behind.within a.heap (le_refl _))
 
+theorem Did.weak {g : Ground} {n level level' : Nat} {s t : Now} (a : Did g n level s t) (h : level' ≤ level) : Did g n level' s t :=
+  { a with between := a.between.within (le_refl _) h }
+
 /-- What leaves the names alone too. -/
 theorem Did.names {g : Ground} {level : Nat} {s t : Now} (d : Did g 0 level s t) (n : Nat) : Did g n level s t :=
   { d with between := d.between.within (by omega) (le_refl _) }

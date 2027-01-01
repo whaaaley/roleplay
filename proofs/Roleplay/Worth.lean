@@ -23,6 +23,13 @@ def Places.worth (p : Places) (place : Nat) : Option Worth := p[place]?.join
 /-- A place outside makes the whole calculation mean nothing. -/
 def Places.put (p : Places) (place : Nat) (w : Worth) : Option Places := if place < p.length then some (p.set place (some w)) else none
 
+/-- The next round of a loop: the first item of `left` becomes `item`, and `left` keeps those behind it. `some none` is a loop with no item left. Both have to be places of their own. -/
+def Places.round (p : Places) (left item : Nat) : Option (Option Places) := do
+  match ← p.worth left with
+  | .list [] => some none
+  | .list (x :: more) => if left = item then none else some (some (← (← p.put item x).put left (.list more)))
+  | _ => none
+
 /-- The digits of a number, as letters. 48 is the letter 0. -/
 def digits (n : Nat) : List Nat := if n < 10 then [48 + n] else digits (n / 10) ++ [48 + n % 10]
 
@@ -120,24 +127,23 @@ def Reckon.worth : Nat → Reckon → List Worth → Option Worth
         | .answer is => some is
         | .on _ => none
       else none
-/-- As long as `left` holds items, the first one becomes `item`. `kept` is what came of those before. -/
+/-- `kept` is what came of the items before. `count` holds how many that are. -/
 def keeps : Nat → Places → Nat → Nat → Nat → List Tree → Tree → List Worth → Option (Worth × Places)
   | 0, _, _, _, _, _, _, _ => none
   | n + 1, p, left, item, count, only, is, kept => do
-      match ← p.worth left with
-      | .list [] =>
+      match ← p.round left item with
+      | none =>
           match ← p.worth count with
           | .number c => if c = .ofNat kept.length then some (.list kept, p) else none
           | _ => none
-      | .list (x :: more) =>
-          match ← alls n (← (← p.put item x).put left (.list more)) only with
+      | some p =>
+          match ← alls n p only with
           | (false, p) => keeps n p left item count only is kept
           | (true, p) =>
               let (a, p) ← Tree.worth n p is
               match ← p.worth count with
               | .number c => keeps n (← p.put count (.number (c + 1))) left item count only is (kept ++ [a])
               | _ => none
-      | _ => none
 /-- Whether all of them hold. Behind the first one that doesn't, none is asked. -/
 def alls : Nat → Places → List Tree → Option (Bool × Places)
   | 0, _, _ => none
@@ -149,23 +155,21 @@ def alls : Nat → Places → List Tree → Option (Bool × Places)
 def sums : Nat → Places → Nat → Nat → Tree → UInt64 → Option (Worth × Places)
   | 0, _, _, _, _, _ => none
   | n + 1, p, left, item, is, so => do
-      match ← p.worth left with
-      | .list [] => some (.number so, p)
-      | .list (x :: more) =>
-          match ← Tree.worth n (← (← p.put item x).put left (.list more)) is with
+      match ← p.round left item with
+      | none => some (.number so, p)
+      | some p =>
+          match ← Tree.worth n p is with
           | (.number a, p) => sums n p left item is (so + a)
           | _ => none
-      | _ => none
 def somes : Nat → Places → Nat → Nat → Tree → Option (Worth × Places)
   | 0, _, _, _, _ => none
   | n + 1, p, left, item, is => do
-      match ← p.worth left with
-      | .list [] => some (truth false, p)
-      | .list (x :: more) =>
-          match ← Tree.worth n (← (← p.put item x).put left (.list more)) is with
+      match ← p.round left item with
+      | none => some (truth false, p)
+      | some p =>
+          match ← Tree.worth n p is with
           | (.number a, p) => if a = 0 then somes n p left item is else some (truth true, p)
           | _ => none
-      | _ => none
 def Line.worth : Nat → Places → Line → Option Went
   | 0, _, _ => none
   | n + 1, p, .set place is => do
