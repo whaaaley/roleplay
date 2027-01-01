@@ -24,7 +24,9 @@ In a function one can use its parameters, `const`, `if`, `return`, fixed values,
 
 `private` and `secret` stick to all that is made from a value, whatever makes it: `+`, `length`, `start`, `asText`, `sum`, a function, or a list in which one item has the mark. Only a comparison has none, such as `name == ""`: its yes or no could be guessed from the way an `if` went as well. A `private` yes or no that is handed on, also with `!`, `&&` or `||`, keeps it. `length(token)` is as secret as the token. Only leaving a field out, with `pick`, leaves the mark of that field behind.
 
-A list can have a mark of its own, for which items are in it and how many. A `where` gives the list the marks of everything it compares: of each field, and of each value the field is compared with, also behind `in`. The marks the list had before stay. So `length(names where { name: person.name })` is as private as `person.name`, and `length(notes where { hidden: true })` is as private as `hidden`. `pick`, `limit`, `each`, `first`, `rest` and `+` keep that mark, whatever fields are left out. It goes for a `list` and a `count` from the database as well, and for each item that a `for` takes from such a list.
+A list can have a mark of its own, for which items are in it and how many. A `where` gives the list the marks of everything it compares: of each field, and of each value the field is compared with, also behind `in`. The marks the list had before stay. So `length(names where { name: person.name })` is as private as `person.name`, and `length(notes where { hidden: true })` is as private as `hidden`. `pick`, `limit`, `each`, `first`, `rest` and `+` keep that mark, whatever fields are left out. It goes for a `read`, a `list` and a `count` from the database as well, for the `limit` of a list, and for each item that a `for` takes from such a list.
+
+A secret belongs to one row, so only the `where` of a `read` compares it. The one behind a `list`, a `count` or a list that is there already doesn't compile with a secret in it, except in a test.
 
 `gives` can't take a mark off. What could be guessed from which way an `if` went isn't covered, as everywhere in the language.
 

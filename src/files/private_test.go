@@ -27,6 +27,8 @@ table Note
   memo: private text(0 to 50)
   hidden: private boolean
   key: secret
+  unique(title)
+  unique(memo)
 
   can
     read: owner
@@ -58,37 +60,42 @@ test "It works"
   expect answer == Done
 `
 	for steps, private := range map[string]bool{
-		"save found with { done: found.hidden }":                                                                                                           true,
-		"const is = found.hidden\n  save found with { done: is }":                                                                                          true,
-		"save found with { done: !found.hidden }":                                                                                                          true,
-		"save found with { done: found.done && found.hidden }":                                                                                             true,
-		"save found with { done: same(found.hidden) }":                                                                                                     true,
-		"const all = { is: found.hidden }\n  save found with { done: all.is }":                                                                             true,
-		"save found with { done: every (n of sets, n.hidden) }":                                                                                            true,
-		"save found with { done: found.hidden == true }":                                                                                                   false,
-		"save found with { done: found.memo == \"\" }":                                                                                                     false,
-		"save found with { done: every (n of sets, n.memo == \"\") }":                                                                                      false,
-		"save found with { done: same(found.done) }":                                                                                                       false,
-		"save found with { many: length(page.rows where { hidden: true }) }":                                                                               true,
-		"save found with { many: length(sets where { hidden: true }) }":                                                                                    true,
-		"save found with { many: length(sets where { hidden: true } pick { title }) }":                                                                     true,
-		"save found with { many: length(sets where { title: found.memo }) }":                                                                               true,
-		"const memos = [found.memo]\n  save found with { many: length(sets where { title: in memos }) }":                                                   true,
-		"save found with { many: length(each (n of sets where { hidden: true }, n.title)) }":                                                               true,
-		"save found with { many: sum (n of sets where { hidden: true }, n.few) }":                                                                          true,
-		"save found with { many: length((sets where { hidden: true }) where { done: true }) }":                                                             true,
-		"save found with { many: length(open limit length(found.memo)) }":                                                                                  true,
-		"const few = sets where { hidden: true }\n  if (few == []) return NotFound\n  const one = first(few)\n  save found with { title: one.title }":      true,
-		"const few = page.rows where { hidden: true }\n  if (few == []) return NotFound\n  const one = first(few)\n  save found with { title: one.title }": true,
-		"const few = list Note where { hidden: true } limit 5 pick { title }\n  save found with { many: length(few.rows) }":                                true,
-		"save found with { many: count Note where { hidden: true } }":                                                                                      true,
-		"save found with { many: count Note where { done: true } }":                                                                                        false,
-		"save found with { many: length(open where { done: true }) }":                                                                                      false,
-		"save found with { many: length(open where { title: by }) }":                                                                                       false,
-		"save found with { many: length(sets pick { title }) }":                                                                                            false,
-		"save found with { many: length(open) }":                                                                                                           false,
-		"save found with { many: sum (n of open, n.few) }":                                                                                                 false,
-		"save found with { memo: start(found.memo, 2), hidden: every (n of sets, n.hidden) }":                                                              false,
+		"save found with { done: found.hidden }":                                                                                                             true,
+		"const is = found.hidden\n  save found with { done: is }":                                                                                            true,
+		"save found with { done: !found.hidden }":                                                                                                            true,
+		"save found with { done: found.done && found.hidden }":                                                                                               true,
+		"save found with { done: same(found.hidden) }":                                                                                                       true,
+		"const all = { is: found.hidden }\n  save found with { done: all.is }":                                                                               true,
+		"save found with { done: every (n of sets, n.hidden) }":                                                                                              true,
+		"save found with { done: found.hidden == true }":                                                                                                     false,
+		"save found with { done: found.memo == \"\" }":                                                                                                       false,
+		"save found with { done: every (n of sets, n.memo == \"\") }":                                                                                        false,
+		"save found with { done: same(found.done) }":                                                                                                         false,
+		"save found with { many: length(page.rows where { hidden: true }) }":                                                                                 true,
+		"save found with { many: length(sets where { hidden: true }) }":                                                                                      true,
+		"save found with { many: length(sets where { hidden: true } pick { title }) }":                                                                       true,
+		"save found with { many: length(sets where { title: found.memo }) }":                                                                                 true,
+		"const memos = [found.memo]\n  save found with { many: length(sets where { title: in memos }) }":                                                     true,
+		"save found with { many: length(each (n of sets where { hidden: true }, n.title)) }":                                                                 true,
+		"save found with { many: sum (n of sets where { hidden: true }, n.few) }":                                                                            true,
+		"save found with { many: length((sets where { hidden: true }) where { done: true }) }":                                                               true,
+		"save found with { many: length(open limit length(found.memo)) }":                                                                                    true,
+		"const few = sets where { hidden: true }\n  if (few == []) return NotFound\n  const one = first(few)\n  save found with { title: one.title }":        true,
+		"const few = page.rows where { hidden: true }\n  if (few == []) return NotFound\n  const one = first(few)\n  save found with { title: one.title }":   true,
+		"const few = list Note where { hidden: true } limit 5 pick { title }\n  save found with { many: length(few.rows) }":                                  true,
+		"save found with { many: count Note where { hidden: true } }":                                                                                        true,
+		"const few = list Note limit (1 + length(found.memo)) pick { title }\n  save found with { many: length(few.rows) }":                                  true,
+		"const few = list Note limit (1 + length(found.title)) pick { title }\n  save found with { many: length(few.rows) }":                                 false,
+		"const other = read Note where { title: found.memo } pick { done }\n  if (other == Nothing) return NotFound\n  save found with { done: other.done }": true,
+		"const other = read Note where { memo: by } pick { done }\n  if (other == Nothing) return NotFound\n  save found with { done: other.done }":          true,
+		"const other = read Note where { title: by } pick { done }\n  if (other == Nothing) return NotFound\n  save found with { done: other.done }":         false,
+		"save found with { many: count Note where { done: true } }":                                                                                          false,
+		"save found with { many: length(open where { done: true }) }":                                                                                        false,
+		"save found with { many: length(open where { title: by }) }":                                                                                         false,
+		"save found with { many: length(sets pick { title }) }":                                                                                              false,
+		"save found with { many: length(open) }":                                                                                                             false,
+		"save found with { many: sum (n of open, n.few) }":                                                                                                   false,
+		"save found with { memo: start(found.memo, 2), hidden: every (n of sets, n.hidden) }":                                                                false,
 	} {
 		t.Run(steps, func(t *testing.T) {
 			_, _, mistake := check([]string{"x.roleplay"}, []string{strings.Replace(program, "STEPS", steps, 1)})

@@ -282,10 +282,10 @@ func (r *Runner) again() any {
 	return gave
 }
 
-// counts says by what a limit knows who asks: their account, or else the row whose secret they sent.
+// counts says by what a limit knows who asks: their account once they are signed in, or else the row whose secret they sent.
 func (a asker) counts() any {
-	if a.who != nil {
-		return a.who
+	if a.me != nil {
+		return a.me
 	}
 	var first any
 	for at := range a.holds {

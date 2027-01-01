@@ -22,6 +22,18 @@ func carries(kind program.Type) bool {
 	return false
 }
 
+// openly refuses to pick the rows of a list by a secret. How many there are would say something about it, and it belongs to one row anyway.
+func (s *scope) openly(braces *tree.Node, kind func(field string) program.Type) {
+	if s.inside == nil && s.building == nil {
+		return
+	}
+	for _, part := range braces.Parts {
+		if is := kind(part.Word); is != nil && carries(is) {
+			fail(part, "%s is a secret and belongs to one row, so only the where of a read compares it", part.Word)
+		}
+	}
+}
+
 // drawn reads what a new row gets as its secret.
 func (s *scope) drawn(node *tree.Node, field string) program.Value {
 	if s.inside == nil {

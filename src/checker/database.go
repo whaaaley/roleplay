@@ -122,6 +122,14 @@ func (s *scope) asking(node *tree.Node) (program.Value, program.Type, bool) {
 	find := program.Find{How: at.Word, Table: table, Newest: behind["newest"] != nil, Free: free, At: program.Spot(at.Place)}
 	if where := behind["where"]; where != nil {
 		find.Where = s.pairs(where.Parts[0], table, true)
+		if at.Word != "read" {
+			s.openly(where.Parts[0], func(field string) program.Type {
+				if one := table.Field(field); one != nil {
+					return one.Kind
+				}
+				return nil
+			})
+		}
 	}
 	if at.Word == "read" {
 		s.one(at, table, find.Where)

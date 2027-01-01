@@ -161,8 +161,8 @@ func (s *scope) worked(node *tree.Node) mark {
 
 // behind gives the mark of what a pick, a with and the like make of a value.
 func (s *scope) behind(node *tree.Node, kind program.Type) mark {
-	if find, where := finding(node); find != nil {
-		return s.looked(find, where)
+	if find, where, limit := finding(node); find != nil {
+		return s.looked(find, where, limit)
 	}
 	if node.Of == nil {
 		return mark{}
@@ -231,25 +231,29 @@ func (s *scope) criteria(braces *tree.Node, private func(string) bool) bool {
 	})
 }
 
-// finding gives the read, list or count that this is, with the braces of its where, or nil.
-func finding(node *tree.Node) (find, where *tree.Node) {
+// finding gives the read, list or count that this is, with the braces of its where and its limit, or nil.
+func finding(node *tree.Node) (find, where, limit *tree.Node) {
 	for find = node; find.Of != nil && find.Kind == tree.Phrase; find = find.Of {
 		if find.Word == "where" {
 			where = find.Parts[0]
 		}
+		if find.Word == "limit" {
+			limit = find.Parts[0]
+		}
 	}
 	if find.Kind != tree.Phrase || find.Word != "read" && find.Word != "list" && find.Word != "count" {
-		return nil, nil
+		return nil, nil, nil
 	}
-	return find, where
+	return find, where, limit
 }
 
-// looked gives the mark of what the database gives. Which rows are in a list, and how many, says something about what its where compares.
-func (s *scope) looked(find, where *tree.Node) mark {
-	if where == nil || find.Word == "read" || !s.criteria(where, func(field string) bool { return private(s.tables[find.Parts[0].Word], field) }) {
+// looked gives the mark of what the database gives. Which row it is, or which rows are in a list, and how many, says something about what its where compares and about its limit.
+func (s *scope) looked(find, where, limit *tree.Node) mark {
+	picked := where != nil && s.criteria(where, func(field string) bool { return private(s.tables[find.Parts[0].Word], field) })
+	if !picked && !s.marks[limit].any() {
 		return mark{}
 	}
-	if find.Word == "count" {
+	if find.Word != "list" {
 		return mark{all: true}
 	}
 	return mark{fields: map[string]mark{"rows": {which: true}, "next": {all: true}}}

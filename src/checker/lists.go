@@ -204,6 +204,14 @@ func (s *scope) cut(node *tree.Node) (program.Value, program.Type) {
 func (s *scope) where(node *tree.Node) (program.Value, program.Type) {
 	value, kind, of, _, high := s.list(node.Of, "where")
 	pairs := s.matching(node.Parts[0], func(part *tree.Node) program.Type { return s.part(part, of, part.Word) }, true)
+	s.openly(node.Parts[0], func(field string) program.Type {
+		for _, part := range node.Parts[0].Parts {
+			if part.Word == field {
+				return s.part(part, of, field)
+			}
+		}
+		return nil
+	})
 	return program.Where{Of: value, Pairs: pairs}, long(kind, 0, high)
 }
 
