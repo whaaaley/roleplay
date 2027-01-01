@@ -11,9 +11,11 @@ type Calls = {
 
 export type Engine = Readonly<{ engine: Readonly<Calls>; file: File }>
 export type Hooks = { read: typeof read; save: typeof save }
-export type Answer = { kind: 'SignedOut' | 'NotFound' | 'Refused' | 'NotKnown' } | { kind: 'Failed'; says: string } | { kind: 'Worked'; fields: Record<string, Value> }
+export type Answer = { kind: 'SignedOut' | 'NotFound' | 'NotKnown' } | { kind: 'Refused' | 'Failed'; says: string } | { kind: 'Worked'; fields: Record<string, Value> }
 
 const PAGE = 65536
+// The same in every program. The runner and Lean have it too.
+const REFUSED = 'You may not do this.'
 
 // The file goes into the memory once, and nothing writes there again: the engine can't, and its memory stays in here.
 export const start = (module: WebAssembly.Module, bytes: ArrayBuffer): Engine => {
@@ -37,7 +39,7 @@ const drive = async ({ engine, file }: Engine, hooks: Hooks, db: D1Database, pro
     const found = await hooks.read(db, file, procedure, me, id)
     const [code, at] = engine.found(procedure.code, Number(found.there), found.facts)
     if (code === 0) return { kind: 'NotFound' }
-    if (code === 1) return { kind: 'Refused' }
+    if (code === 1) return { kind: 'Refused', says: REFUSED }
     // They may read it, so they may learn that something is wrong with it.
     const row = held(procedure, found)
     if (code === 3) return fields(file, procedure, at, row, inputs)

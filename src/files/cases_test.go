@@ -133,7 +133,7 @@ func TestFoundByCases(t *testing.T) {
 	for name, one := range map[string]struct{ old, with, says string }{
 		"a guest may write":     {"rank: Rank.writer } take", "rank: Rank.guest } take", ""},
 		"everybody may write":   {"edit(title): owner, writer(id)", "edit(title): owner, signedIn", "it is Done, and not Refused"},
-		"an owner may not":      {"edit(title): owner, writer(id)", "edit(title): writer(id)", "it is Refused, and not Done"},
+		"an owner may not":      {"edit(title): owner, writer(id)", "edit(title): writer(id)", "it is Refused \"You may not do this.\", and not Done"},
 		"one seat is missing":   {"if (seats > found.seats)", "if (seats >= found.seats)", "and not Done"},
 		"a forgotten limit":     {"  if (seats > found.seats) return Refused \"There aren't that many seats.\"\n", "", "taken <= seats isn't true"},
 		"a title nobody wanted": {"with { title: newTitle }\n  return Done", "with { title: \"x\" }\n  return Done", "isn't true"},

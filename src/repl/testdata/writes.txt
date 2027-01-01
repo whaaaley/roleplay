@@ -44,7 +44,7 @@ save n
 const ana = new User { name: "Ana" }
 save ana
 ana asks touch(n.id)
-= Refused
+= Refused "You may not do this."
 save n with { title: "New" }
 save n with { body: "New" }
 = Note 2 has changed since it was read, so it has to be read again before it is saved
@@ -61,7 +61,7 @@ save n with { title }
 =                 ^ with says what is set, such as title: newValue
 const team = new Team { name: "A" }
 visitor asks attach(team.id)
-= Refused
+= Refused "You may not do this."
 save team
 visitor asks attach(team.id)
 = Done

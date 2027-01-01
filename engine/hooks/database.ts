@@ -59,35 +59,34 @@ export const UNKNOWN = 2
 
 // The table of the requests, just like this. Without `NOT NULL` a write would go through that had to stop, and without the key a request could write twice.
 export const REQUEST = 'CREATE TABLE request (number TEXT PRIMARY KEY NOT NULL, holds INTEGER NOT NULL)'
-const ready = new WeakSet<D1Database>()
 
-// Looks once for each database. A trigger could change more than the program says, so there may be none.
-const look = async (db: D1Database): Promise<void> => {
-  if (ready.has(db)) return
-  const { results } = await db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'trigger' OR (type = 'table' AND name = 'request')`).all<{ sql: string }>()
-  if (results.length !== 1 || results[0].sql !== REQUEST) throw new Error('the table of the requests is another one, or the database has triggers')
-  ready.add(db)
-}
+// The first statement of each save, so it is about the very tables that the save meets. It gives an error, and with it nothing is written, where a save could do more than the program says:
+// the table of the requests is another one, there is a trigger, or a row changes along with the one it points to. A program never changes an id, so what happens to others then doesn't matter.
+const LOOK = `SELECT CASE WHEN (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'request' AND sql = '${REQUEST}') = 1
+  AND NOT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'trigger')
+  AND NOT EXISTS (SELECT 1 FROM sqlite_master t, pragma_foreign_key_list(t.name) k WHERE t.type = 'table' AND t.name NOT LIKE '\\_cf%' ESCAPE '\\' AND k.on_update NOT IN ('NO ACTION', 'RESTRICT'))
+  THEN 1 ELSE json('no') END`
 
 // Promise: with SAVED these fields are stored, and at that moment the row still held each value that was read, and who asks could still read them and change these fields. With CHANGED it wasn't so, and nothing is written. With UNKNOWN nobody can tell whether it is stored.
-// The first statement looks once more. If something changed, it puts NULL into a column that takes none, and D1 undoes the whole batch.
+// The second statement looks once more at the row. If something changed, it puts NULL into a column that takes none, and D1 undoes the whole batch.
 // The rights are asked again, and may hold for another reason than before. The rest is compared by the values themselves, also those that are about to go: whoever saves has to have seen what they replace. A column may take `a` and `A` for the same, and this doesn't.
+// `OR ABORT` stands above what a table says for a broken rule, such as to throw the other row out.
 export const save = async (db: D1Database, file: File, { table, pick }: Procedure, me: number, id: number, sets: [number, Value][], row: Value[], request: string): Promise<number> => {
-  await look(db)
   const one = (rights: number): string => `(${table.facts.filter((_, i) => rights >>> i & 1).map((fact) => asks(file, table, fact)).join(' OR ') || '0'})`
   const still = [
     ...pick.map((field, i) => `r.${quoted(table.fields[field].name)} COLLATE BINARY IS ?${i + 4}`),
     ...new Set([...pick.map((field) => table.read[field]), ...sets.map(([field]) => table.edit[field])].map(one)),
   ]
-  const guard = db.prepare(`INSERT INTO request (number, holds) VALUES (?3, (SELECT 1 FROM ${called(table.name)} r WHERE r.id = ?2 AND ?1 = ?1 AND ${still.join(' AND ')}))`)
+  const guard = db.prepare(`INSERT OR ABORT INTO request (number, holds) VALUES (?3, (SELECT 1 FROM ${called(table.name)} r WHERE r.id = ?2 AND ?1 = ?1 AND ${still.join(' AND ')}))`)
     .bind(me, id, request, ...row)
-  const write = db.prepare(`UPDATE ${called(table.name)} SET ${sets.map(([field], i) => `${quoted(table.fields[field].name)} = ?${i + 2}`).join(', ')} WHERE id = ?1`)
+  const write = db.prepare(`UPDATE OR ABORT ${called(table.name)} SET ${sets.map(([field], i) => `${quoted(table.fields[field].name)} = ?${i + 2}`).join(', ')} WHERE id = ?1`)
     .bind(id, ...sets.map(([, value]) => value))
 
   try {
-    await db.batch([guard, write])
+    await db.batch([db.prepare(LOOK), guard, write])
     return SAVED
   } catch (error) {
+    if (String(error).includes('malformed JSON')) throw new Error('a save could do more here than the program says', { cause: error })
     // D1 names the reason only in the text of its error. With other words it would be UNKNOWN, which is still true.
     return String(error).includes('NOT NULL constraint failed: request.holds') ? CHANGED : UNKNOWN
   }

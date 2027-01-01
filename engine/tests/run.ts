@@ -66,10 +66,12 @@ beforeEach(start)
 
 // The text behind `fails` of updateBookmark.
 const failed = { kind: 'Failed', says: 'Failed to save the bookmark.' }
-const worked = { kind: 'Worked', id: article, title: 'New', url: 'https://a.example' }
+const refused = { kind: 'Refused', says: 'You may not do this.' }
+const worked = { kind: 'Worked', fields: { id: article, title: 'New', url: 'https://a.example' } }
+const workedWith = (more: Record<string, unknown>) => ({ ...worked, fields: { ...worked.fields, ...more } })
 
 test('each person gets the answer that docs/tests.md gives them', async () => {
-  for (const [me, answer] of [[mia, worked], [ana, worked], [ben, { kind: 'Refused' }], [cleo, { kind: 'Refused' }], [dan, { kind: 'NotFound' }], [nobody, { kind: 'SignedOut' }]] as const) {
+  for (const [me, answer] of [[mia, worked], [ana, worked], [ben, refused], [cleo, refused], [dan, { kind: 'NotFound' }], [nobody, { kind: 'SignedOut' }]] as const) {
     await run(`UPDATE bookmark SET title = 'Old'`)
     assert.deepEqual(await ask(me), answer, `person ${me}`)
     assert.equal(await title(), answer === worked ? 'New' : 'Old', `person ${me}`)
@@ -97,12 +99,12 @@ test('an editor who loses the role between reading and saving changes nothing', 
 })
 
 test('an editor who becomes a reader meanwhile is refused', async () => {
-  assert.deepEqual(await ask(ana, { meanwhile: `UPDATE teamMember SET role = 'reader' WHERE id = 1` }), { kind: 'Refused' })
+  assert.deepEqual(await ask(ana, { meanwhile: `UPDATE teamMember SET role = 'reader' WHERE id = 1` }), refused)
   assert.equal(await title(), 'Old')
 })
 
 test('a row replaced by another with the same id counts as changed', async () => {
-  assert.deepEqual(await ask(ana, { meanwhile: `INSERT OR REPLACE INTO teamMember (id, team, user, role) VALUES (1, ${design}, ${ana}, 'reader')` }), { kind: 'Refused' })
+  assert.deepEqual(await ask(ana, { meanwhile: `INSERT OR REPLACE INTO teamMember (id, team, user, role) VALUES (1, ${design}, ${ana}, 'reader')` }), refused)
   assert.deepEqual(await ask(mia, { meanwhile: `INSERT OR REPLACE INTO bookmark (id, owner, team, url, title) VALUES (${article}, ${dan}, ${design}, 'https://a.example', 'Old')` }), { kind: 'NotFound' })
   assert.equal(await title(), 'Old')
   assert.deepEqual(await requests(), [])
@@ -111,7 +113,7 @@ test('a row replaced by another with the same id counts as changed', async () =>
 test('an editor whose bookmark is replaced gets the address of the new one', async () => {
   const meanwhile = `INSERT OR REPLACE INTO bookmark (id, owner, team, url, title) VALUES (${article}, ${dan}, ${design}, 'https://b.example', 'Old')`
   await run(`UPDATE teamMember SET role = 'editor'`)
-  assert.deepEqual(await trace(ana, { meanwhile }), { answer: { ...worked, url: 'https://b.example' }, reads: 2, saves: [changed, saved] })
+  assert.deepEqual(await trace(ana, { meanwhile }), { answer: workedWith({ url: 'https://b.example' }), reads: 2, saves: [changed, saved] })
 })
 
 test('a team that is gone gives no right, before the read or after it', async () => {
@@ -122,7 +124,7 @@ test('a team that is gone gives no right, before the read or after it', async ()
 })
 
 test('a change that takes no right away is waited out', async () => {
-  assert.deepEqual(await trace(mia, { meanwhile: `UPDATE bookmark SET url = 'https://b.example'` }), { answer: { ...worked, url: 'https://b.example' }, reads: 2, saves: [changed, saved] })
+  assert.deepEqual(await trace(mia, { meanwhile: `UPDATE bookmark SET url = 'https://b.example'` }), { answer: workedWith({ url: 'https://b.example' }), reads: 2, saves: [changed, saved] })
   assert.equal(await title(), 'New')
 })
 
@@ -140,7 +142,7 @@ test('a new title in between is seen before it is replaced', async () => {
 
 test('after three tries it fails, and only a save that worked leaves its number', async () => {
   const meanwhile = `UPDATE bookmark SET url = url || '!'`
-  assert.deepEqual(await trace(mia, { meanwhile, times: 2, request: 'works' }), { answer: { ...worked, url: 'https://a.example!!' }, reads: 3, saves: [changed, changed, saved] })
+  assert.deepEqual(await trace(mia, { meanwhile, times: 2, request: 'works' }), { answer: workedWith({ url: 'https://a.example!!' }), reads: 3, saves: [changed, changed, saved] })
   assert.deepEqual(await requests(), ['works'])
   await run(`UPDATE bookmark SET title = 'Old'`)
   assert.deepEqual(await trace(mia, { meanwhile, times: 3, request: 'fails' }), { answer: failed, reads: 3, saves: [changed, changed, changed] })
@@ -178,7 +180,7 @@ test('a stored text of another type fails for who may save it, and nobody else l
     await run(change)
     const before = await stored()
     for (const me of [mia, ana]) assert.deepEqual(await trace(me), { answer: failed, reads: 1, saves: [] }, change)
-    assert.deepEqual(await ask(ben), { kind: 'Refused' })
+    assert.deepEqual(await ask(ben), refused)
     for (const me of [dan, nobody]) assert.deepEqual(await trace(me), await trace(me, { id: 21 }), `${change} for ${me}`)
     assert.equal(await stored(), before, change)
     assert.deepEqual(await requests(), [], change)
@@ -213,7 +215,7 @@ test('a request number writes once, and coming back it is only not known', async
 test('a request number that comes back is looked at only when it gets as far as saving', async () => {
   await ask(ana, { request: 'same' })
   await run(`UPDATE teamMember SET role = 'reader'`)
-  assert.deepEqual(await trace(ana, { request: 'same' }), { answer: { kind: 'Refused' }, reads: 1, saves: [] })
+  assert.deepEqual(await trace(ana, { request: 'same' }), { answer: refused, reads: 1, saves: [] })
   await run(`DELETE FROM bookmark`)
   assert.deepEqual(await trace(ana, { request: 'same' }), { answer: { kind: 'NotFound' }, reads: 1, saves: [] })
 })
@@ -224,7 +226,7 @@ test('fifty requests at once each get their own answer', async () => {
   const answers = await Promise.all(all.map(({ me, id, title }) => ask(me, { id, title })))
   const rows = (await db.prepare('SELECT id, owner, team, url, title FROM bookmark WHERE id >= 100 ORDER BY id').all()).results
   all.forEach(({ me, id, title, url }, n) => {
-    assert.deepEqual(answers[n], me === mia ? { kind: 'Worked', id, title, url } : { kind: me === ben ? 'Refused' : 'NotFound' }, `request ${n}`)
+    assert.deepEqual(answers[n], me === mia ? { kind: 'Worked', fields: { id, title, url } } : me === ben ? refused : { kind: 'NotFound' }, `request ${n}`)
     assert.deepEqual(rows[n], { id, owner: mia, team: design, url, title: me === mia ? title : 'Old' }, `row ${n}`)
   })
 })
@@ -236,7 +238,7 @@ const startNote = () => run(`DELETE FROM note; INSERT INTO note (id, owner, titl
 const askNote = (me: number, more: Record<string, unknown> = {}) => trace(me, { procedure: 'updateNote', id: note, body: '', ...more })
 
 test('the owner changes both fields of a note, and nobody else does', async () => {
-  for (const [me, answer] of [[mia, { kind: 'Worked', id: note, title: 'New', body: '' }], [dan, { kind: 'NotFound' }], [nobody, { kind: 'SignedOut' }]] as const) {
+  for (const [me, answer] of [[mia, { kind: 'Worked', fields: { id: note, title: 'New', body: '' } }], [dan, { kind: 'NotFound' }], [nobody, { kind: 'SignedOut' }]] as const) {
     await startNote()
     assert.deepEqual((await askNote(me)).answer, answer, `person ${me}`)
     assert.deepEqual(await noteRow(), { id: note, owner: mia, title: me === mia ? 'New' : 'Old', body: me === mia ? '' : 'Long' })
@@ -245,7 +247,7 @@ test('the owner changes both fields of a note, and nobody else does', async () =
 
 test('a note whose other field changed meanwhile is read again', async () => {
   await startNote()
-  assert.deepEqual(await askNote(mia, { meanwhile: `UPDATE note SET body = 'Longer'` }), { answer: { kind: 'Worked', id: note, title: 'New', body: '' }, reads: 2, saves: [changed, saved] })
+  assert.deepEqual(await askNote(mia, { meanwhile: `UPDATE note SET body = 'Longer'` }), { answer: { kind: 'Worked', fields: { id: note, title: 'New', body: '' } }, reads: 2, saves: [changed, saved] })
 })
 
 test('a visitor is told to sign in before anything is read', async () => {
@@ -262,7 +264,7 @@ test('a text keeps to the limits of its type, counted in characters', async () =
 test('who owns another team has no right through this one', async () => {
   await run(`INSERT INTO team (id, owner) VALUES (11, ${dan})`)
   assert.deepEqual(await ask(dan), { kind: 'NotFound' })
-  assert.deepEqual(await ask(cleo), { kind: 'Refused' })
+  assert.deepEqual(await ask(cleo), refused)
 })
 
 // updateDraft gives back the title that was there before, and its writer may change a title only when they may read it too.
@@ -273,7 +275,7 @@ const draftTitle = async () => (await db.prepare('SELECT title FROM draft').firs
 
 test('a draft is changed by whoever may both read and change it, and the old title comes back', async () => {
   for (const [reviewer, writer, me, answer] of [
-    [ben, ben, mia, { kind: 'Worked', title: 'Old' }], [dan, dan, dan, { kind: 'Worked', title: 'Old' }], [ben, dan, dan, { kind: 'NotFound' }], [ben, dan, ben, { kind: 'Refused' }],
+    [ben, ben, mia, { kind: 'Worked', fields: { title: 'Old' } }], [dan, dan, dan, { kind: 'Worked', fields: { title: 'Old' } }], [ben, dan, dan, { kind: 'NotFound' }], [ben, dan, ben, refused],
   ] as const) {
     await startDraft(reviewer, writer)
     assert.deepEqual((await askDraft(me)).answer, answer, `person ${me}`)
@@ -312,14 +314,14 @@ type Shared = { title: string; id: number; rows: string[]; asker: string; asks: 
 const field = (name: string, value: unknown, id: number): string => {
   if (name === 'id') { assert.equal(value, id, 'the engine gave another id'); return 'row.id' }
   if (name === 'reviewer') return value === null ? 'Nothing' : `${people.get(value as number)}.id`
-  return literal(value)
+  return value === null ? 'Nothing' : literal(value)
 }
 const literal = (value: unknown) => JSON.stringify(value)
 // A test in roleplay can't ask for the text of a failure, so it is held against the one in the program here.
 const written = (text: string) => ({ title, id, rows, asker, asks, came, holds }: Shared): string => {
-  const { kind, ...fields } = came
-  if (kind === 'Failed') assert.equal(fields.says, text.split(`procedure ${asks.split('(')[0]}(`)[1]?.match(/fails: "(.*)"/)?.[1], 'the engine failed with another text')
-  const answer = kind !== 'Worked' ? String(kind) : `{ ${Object.entries(fields).map(([name, value]) => `${name}: ${field(name, value, id)}`).join(', ')} }`
+  const { kind, says, fields } = came as { kind: string; says?: string; fields: Record<string, unknown> }
+  if (kind === 'Failed') assert.equal(says, text.split(`procedure ${asks.split('(')[0]}(`)[1]?.match(/fails: "(.*)"/)?.[1], 'the engine failed with another text')
+  const answer = kind === 'Refused' ? `Refused ${literal(says)}` : kind !== 'Worked' ? kind : `{ ${Object.entries(fields).map(([name, value]) => `${name}: ${field(name, value, id)}`).join(', ')} }`
   return [`test ${literal(title)}`, ...rows, '', `const answer = ${asker} asks ${asks}`, `expect answer == ${answer}`, ...holds].map((line, n) => (n === 0 || line === '' ? line : `  ${line}`)).join('\n')
 }
 const person = (name: string) => [`const ${name} = new User { name: ${literal(name)} }`, `save ${name}`]
@@ -341,7 +343,7 @@ test('a wrong id, answer or row is noticed when both are compared', () => {
   const source = written(readFileSync(here('../../testdata/engine/bookmarks/bookmarks.roleplay'), 'utf8'))
   assert.ok(source({ ...right, ...fails }).includes('expect answer == Failed'))
   assert.throws(() => source({ ...right, ...fails, came: { kind: 'Failed', says: 'Failed to read the bookmark.' } }), assert.AssertionError)
-  for (const wrong of [{ came: { ...worked, id: 21 } }, { came: { ...worked, title: 'Old' } }, { came: { kind: 'NotFound' } }, { holds: ['expect read Bookmark where { id: row.id } == row'] }]) {
+  for (const wrong of [{ came: workedWith({ id: 21 }) }, { came: workedWith({ title: 'Old' }) }, { came: { kind: 'NotFound' } }, { holds: ['expect read Bookmark where { id: row.id } == row'] }]) {
     assert.throws(() => agree('bookmarks', 'bookmarks.roleplay', [{ ...right, ...wrong }]), assert.AssertionError, JSON.stringify(wrong))
   }
 })
@@ -444,17 +446,18 @@ test('a stored value of a wrong type never comes out, and only who may read the 
 test('who may read a wrong value and not change it is refused, and who may change it learns that it failed', async () => {
   await startDraft(ben, dan)
   await run(`UPDATE draft SET title = ''`)
-  for (const [me, answer] of [[nobody, { kind: 'SignedOut' }], [dan, { kind: 'NotFound' }], [ben, { kind: 'Refused' }], [mia, { kind: 'Failed', says: 'Failed to save the draft.' }]] as const) {
+  for (const [me, answer] of [[nobody, { kind: 'SignedOut' }], [dan, { kind: 'NotFound' }], [ben, refused], [mia, { kind: 'Failed', says: 'Failed to save the draft.' }]] as const) {
     assert.deepEqual(await askDraft(me), { answer, reads: me === nobody ? 0 : 1, saves: [] })
     assert.equal(await draftTitle(), '')
   }
 })
 
-test('nothing is saved where the table of the requests is another one, or a trigger could change more', async () => {
+test('nothing is saved where the table of the requests is another one, or other rows could change too', async () => {
   const other = (columns: string) => `DROP TABLE request; CREATE TABLE request (${columns})`
   const back = other('number TEXT PRIMARY KEY NOT NULL, holds INTEGER NOT NULL')
   for (const [change, undo] of [
     [other('number TEXT PRIMARY KEY NOT NULL, holds INTEGER'), back], [other('number TEXT PRIMARY KEY NOT NULL, holds INTEGER NOT NULL ON CONFLICT IGNORE'), back], [other('number TEXT NOT NULL, holds INTEGER NOT NULL'), back],
+    [`CREATE TABLE copy (title TEXT REFERENCES draft (title) ON UPDATE CASCADE)`, 'DROP TABLE copy'],
     ['CREATE TRIGGER more AFTER UPDATE ON draft BEGIN SELECT 1', 'DROP TRIGGER more'],
   ]) {
     await startDraft(dan, dan)
@@ -473,16 +476,16 @@ test('nothing is saved where the table of the requests is another one, or a trig
 test('the runner and the engine agree on forms that no app needs', async () => {
   const shared: Shared[] = []
   const answers = {
-    setsTwoRows: [{ kind: 'Worked', title: 'Two' }, 'One'], setsAndForgets: [{ kind: 'Worked', title: 'One' }, 'Old'], savesAndHides: [{ kind: 'NotFound' }, 'One'],
-    givesTheId: [{ kind: 'Worked', id: draft }, 'Old'], neverLooks: [{ kind: 'NotFound' }, 'Old'],
+    setsTwoRows: [{ kind: 'Worked', fields: { title: 'Two' } }, 'One'], setsAndForgets: [{ kind: 'Worked', fields: { title: 'One' } }, 'Old'], savesAndHides: [{ kind: 'NotFound' }, 'One'],
+    givesTheId: [{ kind: 'Worked', fields: { id: draft } }, 'Old'], givesTheKind: [{ kind: 'Worked', fields: { kind: 'Odd' } }, 'Old'], neverLooks: [{ kind: 'NotFound' }, 'Old'],
   } as const
   for (const [procedure, [answer, title]] of Object.entries(answers)) for (const me of [mia, ana, nobody]) {
-    await run(`DELETE FROM draft; INSERT INTO draft (id, owner, writer, title) VALUES (${draft}, ${mia}, ${mia}, 'Old')`)
+    await run(`DELETE FROM draft; INSERT INTO draft (id, owner, writer, title, kind) VALUES (${draft}, ${mia}, ${mia}, 'Old', 'Odd')`)
     const came = await askDraft(me, { procedure, title: 'One', body: 'Two' })
     assert.deepEqual(came.answer, me === mia ? answer : { kind: me === ana ? 'NotFound' : 'SignedOut' }, procedure)
     assert.equal(await draftTitle(), me === mia ? title : 'Old', procedure)
     shared.push({
-      title: `Case ${shared.length + 1}`, id: draft, rows: [...person('mia'), ...person('ana'), 'const row = new Draft { owner: mia.id, writer: mia.id, title: "Old" }', 'save row'],
+      title: `Case ${shared.length + 1}`, id: draft, rows: [...person('mia'), ...person('ana'), 'const row = new Draft { owner: mia.id, writer: mia.id, title: "Old", kind: "Odd" }', 'save row'],
       asker: people.get(me)!, asks: procedure === 'neverLooks' ? 'neverLooks("One", row.id, "Two")' : `${procedure}(row.id, "One", "Two")`, came: came.answer,
       holds: [`expect read Draft where { id: row.id } == row with { title: ${literal(await draftTitle())} }`],
     })
@@ -494,7 +497,7 @@ test('a change from small to capital letters in between is noticed, also where t
   await run(`ALTER TABLE draft RENAME TO kept; CREATE TABLE draft (id INTEGER PRIMARY KEY, owner INTEGER NOT NULL, reviewer INTEGER, writer INTEGER, title TEXT NOT NULL COLLATE NOCASE)`)
   try {
     await startDraft(dan, dan)
-    assert.deepEqual(await askDraft(mia, { meanwhile: `UPDATE draft SET title = 'OLD'` }), { answer: { kind: 'Worked', title: 'OLD' }, reads: 2, saves: [changed, saved] })
+    assert.deepEqual(await askDraft(mia, { meanwhile: `UPDATE draft SET title = 'OLD'` }), { answer: { kind: 'Worked', fields: { title: 'OLD' } }, reads: 2, saves: [changed, saved] })
   } finally {
     await run('DROP TABLE draft; ALTER TABLE kept RENAME TO draft')
   }

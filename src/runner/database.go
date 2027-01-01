@@ -11,7 +11,7 @@ import (
 
 // refused and broken end a procedure from inside of a step.
 var (
-	refused = outcome{is: "Refused"}
+	refused = outcome{is: "Refused", says: "You may not do this."}
 	broken  = outcome{is: "Failed"}
 )
 

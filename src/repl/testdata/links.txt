@@ -43,7 +43,7 @@ save ana
 const team = new Team { owner: ana }
 save team
 ana asks addNote(team.id, "Milk")
-= Refused
+= Refused "You may not do this."
 ana asks addLoose("Milk")
 = Done
 ana asks addLoose("Milk")

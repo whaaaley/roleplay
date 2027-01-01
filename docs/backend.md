@@ -125,7 +125,7 @@ A comma means or, `&&` means both: `add: owner && member`.
 
 A dot to a row that is made in the same write reads its new values. So a new bookmark and its archive can be saved at once. A role is different: it only finds rows that were stored before the write. So nobody can let themselves in with the same write that needs it.
 
-The rights for a write are asked first, before the write is tried. That goes for `saveOnce` as well, even if the row turns out to be there already. If one is missing, the database stays as it is, no message goes out, and the caller gets `Refused` with a fixed text. What came before the write stays: a line in the log, a copied file that is cleaned up later, a check that has counted.
+The rights for a write are asked first, before the write is tried. That goes for `saveOnce` as well, even if the row turns out to be there already. If one is missing, the database stays as it is, no message goes out, and the caller gets `Refused` with a fixed text, "You may not do this." What came before the write stays: a line in the log, a copied file that is cleaned up later, a check that has counted.
 
 `Refused` never tells whether a row is there that the caller can't see. A failed write can: when a `unique` is broken, such as a name that somebody else has, or when a row can't be removed because another one needs it. Nothing hides that, so whoever writes the table has to know it. A procedure that wants a better one checks first and says it.
 

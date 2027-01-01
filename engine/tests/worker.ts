@@ -11,7 +11,7 @@ import notes from './notes.program'
 const others = start(module, drafts)
 const odd = start(module, forms)
 const apps = {
-  setsTwoRows: odd, setsAndForgets: odd, savesAndHides: odd, givesTheId: odd, neverLooks: odd,
+  setsTwoRows: odd, setsAndForgets: odd, savesAndHides: odd, givesTheId: odd, givesTheKind: odd, neverLooks: odd,
   readDraft: others, updateBookmark: start(module, bookmarks), updateDraft: others, updateNote: start(module, notes),
 }
 
@@ -49,8 +49,7 @@ export default {
       },
     }
     const { procedure = 'updateBookmark', me, id, title, body, request: number } = asked
-    const came = await ask(apps[procedure], hooks, broken(env.DB, asked.breaks), procedure, me, { id, newTitle: title, newBody: body, one: title, two: body }, number)
-    const answer = came.kind === 'Worked' ? { kind: came.kind, ...came.fields } : came
+    const answer = await ask(apps[procedure], hooks, broken(env.DB, asked.breaks), procedure, me, { id, newTitle: title, newBody: body, one: title, two: body }, number)
     return Response.json({ answer, reads, saves })
   },
 }

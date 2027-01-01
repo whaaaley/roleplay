@@ -56,7 +56,7 @@ procedure removeNote(id: Note.id)
 ana asks renameNote(note.id, "Oat milk")
 = Done
 ben asks renameNote(note.id, "Mine now")
-= Refused
+= Refused "You may not do this."
 visitor asks renameNote(note.id, "Hello")
 = SignedOut
 read Note where { id: note.id }
@@ -68,11 +68,11 @@ ben asks readNote(note.id)
 visitor asks titles()
 = { rows: [{ title: "Oat milk" }, { title: "Eggs" }], next: Nothing }
 ben asks addNote(ana, "In Ana's name")
-= Refused
+= Refused "You may not do this."
 ben asks addNote(ben, "Bread")
 = Done
 ben asks removeNote(note.id)
-= Refused
+= Refused "You may not do this."
 count Note
 = 3
 ana asks removeNote(note.id)
@@ -103,7 +103,7 @@ test "A stranger may rename a note"
   expect dan asks renameNote(milk.id, "Bread") == Done
 
 = failed: A stranger may rename a note
-=   line 8 isn't true: it is Refused, and not Done
+=   line 8 isn't true: it is Refused "You may not do this.", and not Done
 remove ben
 = Note 2 still points to User 2
 save ben with { name: "Benny" }
