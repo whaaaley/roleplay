@@ -30,7 +30,7 @@ A list can have a mark of its own, for which items are in it and how many. A `wh
 
 A secret belongs to one row, so only the `where` of a `read` compares it. The one behind a `list`, a `count` or a list that is there already doesn't compile with a secret in it, except in a test.
 
-**Going out.** A private value goes out only where the `return` names it. A name in the braces of the `return` does that, as in `return { memo: found.memo }`, and so does a `pick` there. For a list it names which items are in it and how many, so `return { few }` may give out a list that was picked by a private field. What is private further in has to be named as well: with `const all = { few }`, `return all` doesn't compile, and `return all pick { few }` does.
+**Going out.** A private value goes out only where the `return` names it. A name in the braces of the `return` does that, as in `return { memo: found.memo }`, and so does a `pick` there. For a list it names which items are in it and how many, so `return { few }` may give out a list that was picked by a private field. What is private further in has to be named as well: with `const all = { few }`, `return all` doesn't compile, and `return all pick { few }` does. A set that is private as a whole, such as what a private field points to or what a function made of a private value, is named field by field: `return found pick { box { title } }`, and not `pick { box }`.
 
 `gives` can't take a mark off. What could be guessed from which way an `if` went isn't covered, as everywhere in the language.
 

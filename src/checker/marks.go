@@ -27,10 +27,9 @@ func (m mark) each() mark { return mark{all: m.all, fields: m.fields} }
 
 // field gives the mark of one field.
 func (m mark) field(name string) mark {
-	if m.all {
-		return mark{all: true}
-	}
-	return m.fields[name]
+	is := m.fields[name]
+	is.all = is.all || m.all
+	return is
 }
 
 // and puts two marks together, as for a list with two items.
@@ -84,14 +83,11 @@ func stored(table *program.Table, name string, kind program.Type) mark {
 	if field == nil {
 		return mark{}
 	}
-	if field.Private {
-		return mark{all: true}
-	}
+	made := mark{all: field.Private}
 	set, opened := sure(kind).(program.Set)
 	if !opened {
-		return mark{}
+		return made
 	}
-	var made mark
 	for i, inside := range set.Names {
 		made.set(inside, stored(pointsTo(sure(field.Kind)), inside, set.Kinds[i]))
 	}
@@ -125,8 +121,8 @@ func (s *scope) inherits(node *tree.Node, kind program.Type) mark {
 		return s.names[node.Word].mark
 	case tree.Symbol:
 		if node.Word == "." {
-			if row, ours := sure(s.checked[node.Parts[0]]).(program.Row); ours && !part(0).all {
-				return stored(row.Of, node.Parts[1].Word, kind)
+			if row, ours := sure(s.checked[node.Parts[0]]).(program.Row); ours {
+				return stored(row.Of, node.Parts[1].Word, kind).and(mark{all: part(0).all})
 			}
 			return part(0).field(node.Parts[1].Word)
 		}
@@ -215,8 +211,8 @@ func (s *scope) behind(node *tree.Node, kind program.Type) mark {
 		set, _ := picked.(program.Set)
 		made := mark{which: before.which || before.all && ours}
 		for i, name := range set.Names {
-			if row, rows := of.(program.Row); rows && !before.all {
-				made.set(name, stored(row.Of, name, set.Kinds[i]))
+			if row, rows := of.(program.Row); rows {
+				made.set(name, stored(row.Of, name, set.Kinds[i]).and(mark{all: before.all}))
 			} else {
 				one, inside := naming(node.Parts[0].Parts[i])
 				made.set(one.Word, before.field(one.Word).only(inside))
@@ -295,16 +291,31 @@ func (s *scope) discreetly(fields *tree.Node, table *program.Table) {
 	}
 }
 
+// inner gives the set of fields that this is, or that a list holds.
+func inner(kind program.Type) (program.Set, bool) {
+	kind = sure(kind)
+	if of, _, _, ours := listed(kind); ours {
+		return inner(of)
+	}
+	set, ours := kind.(program.Set)
+	return set, ours
+}
+
 // named refuses a pick in a return that takes a field as a whole, though something further in is private.
-func named(braces *tree.Node, is mark) {
+func named(braces *tree.Node, is mark, kind program.Type) {
+	set, _ := inner(kind)
 	for _, part := range braces.Parts {
 		one, inside := naming(part)
+		field := set.Kinds[slices.Index(set.Names, one.Word)]
 		if inside != nil {
-			named(inside, is.field(one.Word))
+			named(inside, is.field(one.Word), field)
 			continue
 		}
 		for _, name := range slices.Sorted(maps.Keys(is.field(one.Word).fields)) {
 			fail(part, "%s in %s is private, so the return has to name it, such as %s { %s }", name, one.Word, one.Word, name)
+		}
+		if deeper, ours := inner(field); ours && is.field(one.Word).all {
+			fail(part, "something private is in %s, so the return has to name its fields, such as %s { %s }", one.Word, one.Word, deeper.Names[0])
 		}
 	}
 }
@@ -313,7 +324,12 @@ func named(braces *tree.Node, is mark) {
 func (s *scope) discreet(node *tree.Node) {
 	node = bare(node)
 	if node.Kind == tree.Phrase && node.Word == "pick" {
-		named(node.Parts[0], s.marks[node])
+		kind := s.checked[node]
+		if find, _, _ := finding(node); find != nil {
+			// What is picked of a row stands there by name already.
+			return
+		}
+		named(node.Parts[0], s.marks[node], kind)
 		return
 	}
 	if node.Kind == tree.Brackets && node.Word == "{" && node.Of == nil {
@@ -328,7 +344,7 @@ func (s *scope) discreet(node *tree.Node) {
 		return
 	}
 	is := s.marks[node]
-	if is.all {
+	if _, ours := inner(s.checked[node]); ours && is.all {
 		fail(node, "something private is in this, so the return has to name its fields, such as pick { name }")
 	}
 	for _, name := range slices.Sorted(maps.Keys(is.fields)) {

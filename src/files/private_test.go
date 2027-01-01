@@ -182,3 +182,94 @@ test "It works"
 		})
 	}
 }
+
+// TestPrivateReference returns what stands behind a private field that points to another row.
+func TestPrivateReference(t *testing.T) {
+	const program = `use memory for read, list
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+function boxed(memo: text(0 to 50))
+  return { box: { memo, title: "A" }, more: [memo] }
+
+table Box
+  owner: User
+  title: text(0 to 50)
+  memo: private text(0 to 50)
+
+  can
+    read: owner
+
+table Note
+  owner: User
+  hidden: private boolean
+  box: private Box
+
+  can
+    read: owner
+
+procedure try(id: Note.id)
+  fails: "Failed."
+
+  const found = read Note where { id } pick { id, box { title, memo } }
+  if (found == Nothing) return NotFound
+  const page = list Note limit 9 pick { hidden, box { title, memo } }
+  const few = page.rows where { hidden: true }
+  const sets = few pick { box { title, memo } }
+  if (few == []) return NotFound
+  const one = first(few)
+  const boxes = list Box limit 3 pick { memo }
+  if (boxes.rows == []) return NotFound
+  const hers = first(boxes.rows)
+  const made = boxed(hers.memo)
+  RETURN
+
+test "It works"
+  const mia = new User { name: "Mia" }
+  save mia
+  const box = new Box { owner: mia.id, title: "A", memo: "B" }
+  save box
+  const note = new Note { owner: mia.id, hidden: true, box: box.id }
+  save note
+
+  const answer = mia asks try(note.id)
+
+  expect answer == Worked
+`
+	const why = "memo in box is private, so the return has to name it, such as box { memo }"
+	for gives, why := range map[string]string{
+		"return found pick { box }":                                                 why,
+		"return found pick { box { title, memo } }":                                 "",
+		"return found pick { box { title } }":                                       "",
+		"return one pick { box }":                                                   why,
+		"return { memos: each (n of boxes.rows, n.memo) }":                          "",
+		"return made pick { more }":                                                 "",
+		"return made pick { box { memo } }":                                         "",
+		"return made pick { box }":                                                  "something private is in box, so the return has to name its fields, such as box { memo }",
+		"return { box: made.box }":                                                  "something private is in this, so the return has to name its fields, such as pick { name }",
+		"return one pick { box { memo } }":                                          "",
+		"return { sets: sets pick { box } }":                                        why,
+		"return { sets: sets pick { box { memo } } }":                               "",
+		"return { rows: few pick { box } }":                                         why,
+		"const all = found pick { box { title } }\n  return all pick { box }":       "something private is in box, so the return has to name its fields, such as box { title }",
+		"const all = found pick { box { title, memo } }\n  return all pick { box }": why,
+	} {
+		t.Run(gives, func(t *testing.T) {
+			_, _, mistake := check([]string{"x.roleplay"}, []string{strings.Replace(program, "RETURN", gives, 1)})
+			got := ""
+			if mistake != nil {
+				got = mistake.Says
+			}
+			if got != why {
+				t.Errorf("it says %q", got)
+			}
+		})
+	}
+}
