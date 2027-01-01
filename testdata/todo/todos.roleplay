@@ -127,10 +127,13 @@ test "Who sees a list"
   save new TeamMember { team: design, user: dan, role: TeamRole.reader }
   const chores = new TodoList { owner: mia, team: design, name: "Chores" }
   save chores
+  const gifts = new TodoList { owner: mia, name: "Gifts" }
+  save gifts
 
-  expect (mia asks listLists()) == { rows: [{ id: chores.id, name: "Chores", team: design.id }], next: Nothing }
-  expect (ana asks listLists()) == { rows: [{ id: chores.id, name: "Chores", team: design.id }], next: Nothing }
-  expect (dan asks listLists()) == { rows: [{ id: chores.id, name: "Chores", team: design.id }], next: Nothing }
+  const shared = { id: chores.id, name: "Chores", team: design.id }
+  expect (mia asks listLists()) == { rows: [{ id: gifts.id, name: "Gifts", team: Nothing }, shared], next: Nothing }
+  expect (ana asks listLists()) == { rows: [shared], next: Nothing }
+  expect (dan asks listLists()) == { rows: [shared], next: Nothing }
   expect (eva asks listLists()) == { rows: [], next: Nothing }
   expect (visitor asks listLists()) == SignedOut
 
@@ -307,6 +310,45 @@ test "Only the owner shares a list, and only with a team they can add to"
   expect (ana asks shareList(chores.id, Nothing)) == Refused
   expect (mia asks shareList(chores.id, Nothing)) == Done
   expect read TodoList where { id: chores.id } == chores
+
+test "A list that moves to another team takes its to-dos along"
+  const mia = new User { name: "Mia" }
+  const ana = new User { name: "Ana" }
+  const dan = new User { name: "Dan" }
+  const eva = new User { name: "Eva" }
+  save mia
+  save ana
+  save dan
+  save eva
+  const design = new Team { owner: mia, name: "Design" }
+  save design
+  save new TeamMember { team: design, user: ana, role: TeamRole.editor }
+  const garden = new Team { owner: mia, name: "Garden" }
+  save garden
+  save new TeamMember { team: garden, user: dan, role: TeamRole.editor }
+  const chores = new TodoList { owner: mia, team: design, name: "Chores" }
+  save chores
+  const plants = new Todo { inside: chores, title: "Water the plants", finished: false }
+  save plants
+  const page = { rows: [{ id: plants.id, title: "Water the plants", finished: false }], next: Nothing }
+
+  expect (ana asks listTodos(chores.id)) == page
+  expect (dan asks listTodos(chores.id)) == { rows: [], next: Nothing }
+
+  expect (mia asks shareList(chores.id, garden.id)) == Done
+  expect read TodoList where { id: chores.id } == chores with { team: garden.id }
+  expect (ana asks listTodos(chores.id)) == { rows: [], next: Nothing }
+  expect (ana asks finishTodo(plants.id, true)) == NotFound
+  expect (dan asks listTodos(chores.id)) == page
+  expect (dan asks finishTodo(plants.id, true)) == Done
+  expect read Todo where { id: plants.id } == plants with { finished: true }
+
+  expect (mia asks shareList(chores.id, Nothing)) == Done
+  expect read TodoList where { id: chores.id } == chores with { team: Nothing }
+  expect (dan asks listTodos(chores.id)) == { rows: [], next: Nothing }
+  expect (dan asks finishTodo(plants.id, false)) == NotFound
+  expect (mia asks finishTodo(plants.id, false)) == Done
+  expect read Todo where { id: plants.id } == plants
 
 test "A deleted list takes its to-dos with it"
   given asker: User, chores: TodoList

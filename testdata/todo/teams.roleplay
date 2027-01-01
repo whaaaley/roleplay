@@ -1,5 +1,7 @@
 // teams
 
+from todos take { TodoList, Todo }
+
 enum TeamRole { reader, editor }
 
 role reader(t: Team.id) from TeamMember where { team: t, role: TeamRole.reader } take user
@@ -136,6 +138,27 @@ test "A deleted team takes its members with it"
   expect read Team where { id: design.id } == Nothing
   expect count TeamMember where { team: design.id } == 0
 
+test "A list outlives its team, and has none then"
+  const mia = new User { name: "Mia" }
+  const ana = new User { name: "Ana" }
+  const dan = new User { name: "Dan" }
+  save mia
+  save ana
+  save dan
+  const design = new Team { owner: mia, name: "Design" }
+  save design
+  save new TeamMember { team: design, user: ana, role: TeamRole.editor }
+  save new TeamMember { team: design, user: dan, role: TeamRole.reader }
+  const chores = new TodoList { owner: mia, team: design, name: "Chores" }
+  save chores
+  const plants = new Todo { inside: chores, title: "Water the plants", finished: false }
+  save plants
+  expect (mia asks deleteTeam(design.id)) == Done
+  expect read Team where { id: design.id } == Nothing
+  expect count TeamMember == 0
+  expect read TodoList where { id: chores.id } == chores with { team: Nothing }
+  expect read Todo where { id: plants.id } == plants
+
 test "A new team belongs to whoever makes it"
   const cleo = new User { name: "Cleo" }
   save cleo
@@ -206,17 +229,36 @@ test "Nobody else deletes a team"
 test "Who sees a team and its members"
   const mia = new User { name: "Mia" }
   const ana = new User { name: "Ana" }
+  const dan = new User { name: "Dan" }
   const eva = new User { name: "Eva" }
   save mia
   save ana
+  save dan
   save eva
   const design = new Team { owner: mia, name: "Design" }
   save design
-  const member = new TeamMember { team: design, user: ana, role: TeamRole.editor }
-  save member
+  const editing = new TeamMember { team: design, user: ana, role: TeamRole.editor }
+  save editing
+  const reading = new TeamMember { team: design, user: dan, role: TeamRole.reader }
+  save reading
+  const garden = new Team { owner: mia, name: "Garden" }
+  save garden
+  const planting = new TeamMember { team: garden, user: ana, role: TeamRole.reader }
+  save planting
 
-  expect (ana asks listTeams()) == { rows: [{ id: design.id, name: "Design" }], next: Nothing }
+  expect (mia asks listTeams()) == { rows: [{ id: garden.id, name: "Garden" }, { id: design.id, name: "Design" }], next: Nothing }
+  expect (ana asks listTeams()) == { rows: [{ id: garden.id, name: "Garden" }, { id: design.id, name: "Design" }], next: Nothing }
+  expect (dan asks listTeams()) == { rows: [{ id: design.id, name: "Design" }], next: Nothing }
   expect (eva asks listTeams()) == { rows: [], next: Nothing }
-  expect (mia asks listMembers(design.id)) == { rows: [{ id: member.id, user: { id: ana.id, name: "Ana" }, role: TeamRole.editor }], next: Nothing }
-  expect (ana asks listMembers(design.id)) == { rows: [{ id: member.id, user: { id: ana.id, name: "Ana" }, role: TeamRole.editor }], next: Nothing }
+  expect (visitor asks listTeams()) == SignedOut
+
+  const anaEdits = { id: editing.id, user: { id: ana.id, name: "Ana" }, role: TeamRole.editor }
+  const danReads = { id: reading.id, user: { id: dan.id, name: "Dan" }, role: TeamRole.reader }
+  const anaReads = { id: planting.id, user: { id: ana.id, name: "Ana" }, role: TeamRole.reader }
+  expect (mia asks listMembers(design.id)) == { rows: [danReads, anaEdits], next: Nothing }
+  expect (mia asks listMembers(garden.id)) == { rows: [anaReads], next: Nothing }
+  expect (ana asks listMembers(design.id)) == { rows: [anaEdits], next: Nothing }
+  expect (ana asks listMembers(garden.id)) == { rows: [anaReads], next: Nothing }
+  expect (dan asks listMembers(design.id)) == { rows: [danReads], next: Nothing }
   expect (eva asks listMembers(design.id)) == { rows: [], next: Nothing }
+  expect (visitor asks listMembers(design.id)) == SignedOut
