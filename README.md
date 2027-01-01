@@ -137,6 +137,7 @@ How it works, and what comes next:
 - [Proof](docs/proof.md): what is proven in Lean and what isn't
 - [First trial](docs/trial.md) and [second trial](docs/trial-share.md): two procedures as WebAssembly, run on D1 and proven
 - [Languages like it](docs/others.md)
+- [Pipelines](docs/pipeline.md): a design for work that takes days and asks services outside
 - [Screens](docs/frontend.md): why they aren't part of it for now
 - Drafts of apps: [chat room](docs/chat.md), [sharing bookmarks](docs/shares.md)
 

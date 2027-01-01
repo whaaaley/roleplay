@@ -127,7 +127,22 @@ A reason is never made up afterwards. Where none was written down, the line says
 | A note tells the screens that something changed, and never what | Each asks again with the rights of that moment. [Backend](backend.md#screens-hear-of-changes) | proposed |
 | A stream is its procedure, run again | It can't show what the procedure wouldn't give. [Backend](backend.md#who-gets-it) | proposed |
 | A function by hand and a query say what they give | The language can't look inside. [Backend](backend.md#types) | proposed |
-| `list` can't stand in a pipeline | None found | open |
+
+### Pipelines
+
+| Rule | Reason | State |
+| --- | --- | --- |
+| What stands between two calls or waits is one stretch, and its writes all happen or none | So what is proven for a procedure holds for it. [Pipelines](pipeline.md#stretches) | proposed |
+| A stretch saves only rows that it has read itself | A row can change while a call or a wait takes its time. [Pipelines](pipeline.md#stretches) | proposed |
+| A pipeline can call another one as a part of itself | Branches meet again behind the call, and a return in the part passes over one item. [Pipelines](pipeline.md#parts) | proposed |
+| A failed call ends the pipeline, unless `optional` stands in front | Going on is a decision, and the word means the same in a table. [Pipelines](pipeline.md#going-on-after-a-failure) | proposed |
+| No for good is an answer and no failure | An answer isn't asked for again. [Pipelines](pipeline.md#asking-something-outside) | proposed |
+| The tool says how often a failure is tried again, and the program doesn't | It is up to the service, and nobody has to think about it. [Pipelines](pipeline.md#asking-something-outside) | proposed |
+| `list` can stand in a pipeline, with a limit, and what it gave is remembered | After a crash the loop goes over the same items. [Pipelines](pipeline.md#loops-and-lists) | proposed |
+| Each pass of a loop has steps of its own, one item after the other | After a crash only what is missing gets done. [Pipelines](pipeline.md#loops-and-lists) | proposed |
+| A `wait` for a row has a limit | So every pipeline ends. [Pipelines](pipeline.md#waiting) | proposed |
+| Answers are deleted when the run is done, or 30 days after it stopped | They can hold what people wrote. [Pipelines](pipeline.md#what-is-remembered) | proposed |
+| A run keeps the steps it began with, and takes the new tables and rights | Its place in the program stays true, and a right that was taken away is gone. [Pipelines](pipeline.md#when-the-program-changes) | proposed |
 
 ## Files
 
