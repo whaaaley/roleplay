@@ -81,6 +81,7 @@ def tree : Nat → Reader Tree
     | 2 => return .name (← next)
     | 3 => return .one (← next) (← tree most)
     | 4 => return .two (← next) (← tree most) (← tree most)
+    | 12 => return .both (← tree most) (← tree most)
     | 5 => return .part (← next) (← tree most)
     | 6 => return .call (← next) (← many (tree most))
     | 7 => return .list (← many (tree most))

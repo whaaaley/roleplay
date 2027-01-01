@@ -1,0 +1,21 @@
+// what && and || leave out: the right side would take more than there is, and nobody needs it
+
+// twice as much to do for each more, so at 60 nobody would live to see the end
+function doubles(n: number(0 to 60)) gives number(0 to 1)
+  if (n == 0) return 0
+  if (doubles(n - 1) == 1) return 1
+  return doubles(n - 1)
+
+procedure leavesOut(n: number(0 to 9))
+  who: anyone
+  fails: "Failed to answer."
+
+  const both = n < 0 && doubles(60) == 0
+  const one = n >= 0 || doubles(60) == 0
+  return { both, one }
+
+test "The right side isn't worked out once the left one has decided"
+  expect visitor asks leavesOut(3) == { both: false, one: true }
+
+test "And it is where the left one hasn't"
+  expect doubles(3) == 0 && doubles(0) == 0

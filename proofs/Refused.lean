@@ -18,7 +18,7 @@ def no : T → T := .one 9
 def len : T → T := .one 10
 def rest : T → T := .one 12
 def first : T → T := .part 0
-def and_ : T → T → T := .two 16
+def and_ : T → T → T := .both
 def or_ (a b : T) : T := no (and_ (no a) (no b))
 def same : T → T → T := .two 19
 def below_ : T → T → T := .two 20
@@ -85,6 +85,7 @@ def examples : List (String × List Reckon × List Reckon) := [
   ("a list goes together with one of texts", lone [numbers] (nums 0 60 0 100) [.ret (.two 24 n (.list [s "a"]))], lone [numbers] (nums 0 60 0 100) [.ret (.two 24 n (.list [i 3]))]),
   ("a loop goes over a number", lone [num 0 9] (nums 0 9 0 9) [.ret (.keep 1 2 3 n [] (.name 2))], lone [nums 0 9 0 9] (nums 0 9 0 9) [.ret (.keep 1 2 3 n [] (.name 2))]),
   ("a list is asked whether it is smaller than another", lone [numbers] (.boolean false) [.ret (below_ n (.list [i 1]))], lone [numbers] (.boolean false) [.ret (below_ (len n) (i 1))]),
+  ("a list stands behind &&", lone [num 0 9, numbers] (.boolean false) [.ret (and_ (below_ n (i 5)) m)], lone [num 0 9, numbers] (.boolean false) [.ret (and_ (below_ n (i 5)) (below_ (len m) (i 5)))]),
   ("a field isn't there", lone [.set false [("price", num 0 9)]] (num 0 9) [.ret (.part 1 n)], lone [.set false [("price", num 0 9)]] (num 0 9) [.ret (.part 0 n)]),
   ("a field is missing in what goes in", [fn "price" [.set false [("amount", num 1 9), ("price", num 0 9)]] (num 0 9) 1 [.ret (.part 1 n)], fn "asks" [] (num 0 9) 0 [.ret (.call 0 [.list [i 2]])]], [fn "price" [.set false [("amount", num 1 9), ("price", num 0 9)]] (num 0 9) 1 [.ret (.part 1 n)], fn "asks" [] (num 0 9) 0 [.ret (.call 0 [.list [i 2, i 2]])]]),
   ("the most items are fewer than the fewest", lone [nums 3 1 0 9] (num 1 1) [.ret (i 1)], lone [nums 1 3 0 9] (num 1 1) [.ret (i 1)]),

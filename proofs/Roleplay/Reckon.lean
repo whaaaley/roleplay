@@ -11,6 +11,8 @@ inductive Tree where
   /-- `!`, `length`, `rest` or `asText`, by the number of its step -/
   | one (how : Nat) (of : Tree)
   | two (how : Nat) (left right : Tree)
+  /-- `&&`: the right one is worked out only where the left one is true -/
+  | both (left right : Tree)
   /-- one item of a list or one field of a set -/
   | part (place : Nat) (of : Tree)
   | call (function : Nat) (inputs : List Tree)
@@ -67,6 +69,7 @@ def Tree.words : Tree → List Nat
   | .name place => [2, place]
   | .one how of => 3 :: how :: of.words
   | .two how left right => 4 :: how :: (left.words ++ right.words)
+  | .both left right => 12 :: (left.words ++ right.words)
   | .part place of => 5 :: place :: of.words
   | .call function inputs => 6 :: function :: inputs.length :: Tree.allWords inputs
   | .list items => 7 :: items.length :: Tree.allWords items
@@ -128,6 +131,10 @@ def Tree.code (begins : List Nat) : Tree → List Nat
   | .one how of => of.code begins ++ [how]
   -- Two texts and two lists are put together by the same step, with what one item takes behind it.
   | .two how left right => left.code begins ++ right.code begins ++ if how = 23 ∨ how = 24 then [23, how - 22] else [how]
+  -- Behind the right one it goes on past the `false` that stands there for the left one.
+  | .both left right =>
+      let right := right.code begins
+      left.code begins ++ ([4, 4 * (right.length + 2)] ++ (right ++ [3, 12, 0, 0, 0]))
   | .part place of => of.code begins ++ [11, place]
   | .call function inputs => Tree.allCode begins inputs ++ [6, begins.getD function 0]
   | .list items => Tree.allCode begins items ++ 0 :: (wide items.length ++ [8])

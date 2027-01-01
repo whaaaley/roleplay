@@ -70,6 +70,43 @@ theorem tree_next (k : Knows base g fs begins n) (stood : Stood g fs begins) {s 
     refine (twoed b.fine c d' (by omega) three (by rw [next', c.gives.next]; rw [List.length_append] at last; exact (congrArg (fun a => At g a _) (by omega : _ = _)).mp last)).weaken base fun v e => moved ?_ e
     rw [next', c.gives.next]
     simp only [List.length_append, twoCode]; omega
+  | both left right =>
+    simp only [Tree.worth, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨⟨a, p1⟩, one, h⟩ := h
+    rw [Tree.code] at code ⊢
+    refine (k.tree one b code.append.1).then base fun t j c => ?_
+    have more := code.append.2
+    have long := (b.fine.code code).1
+    simp only [List.length_append, List.length_cons, List.length_nil] at long ⊢
+    cases a with
+    | text _ => simp at h
+    | list _ => simp at h
+    | number a =>
+      simp only at h
+      refine (unlessed base c (by omega) (goal := s.next + 4 * (left.code begins).length + 8 + 4 * ((right.code begins).length + 2)) (more.append (one := [4, _])).1 (by rw [on_is])).then base fun u j d => ?_
+      have next' := d.next
+      have rest := (more.append (one := [4, _])).2
+      by_cases zero : a = 0
+      · rw [ite_eq_left zero] at h next' d
+        simp only [Option.some.injEq, Prod.mk.injEq] at h
+        obtain ⟨rfl, rfl⟩ := h
+        refine (fixedOn (bits := 0) (d.set (by omega)) (by
+          rw [next']
+          exact (congrArg (fun a => At g a _) (by simp; omega : _ = _)).mp (rest.append.2.append (one := [3, 12])).2)).weaken base fun v e => ?_
+        have e := d.comes e
+        rw [next'] at e
+        exact moved (by omega) e
+      · rw [ite_eq_right zero] at h next' d
+        refine (k.tree h (d.set (by omega)) (by rw [next']; exact rest.append.1)).then base fun v j e => ?_
+        have e := d.comes e
+        rw [next'] at e
+        have top := e.gives.top; have small := e.gives.did.fine.topSmall; have frame := e.gives.did.frame; have many := e.many
+        refine (jump_goes base e.gives.did.fine (by rw [e.gives.next]; exact (rest.append.2.append (one := [3, 12])).1) (goal := s.next + 4 * ((left.code begins).length + ((right.code begins).length + 7))) (by rw [e.gives.next, on_is]; congr 1; omega) v.top).weaken base fun x => ?_
+        rintro ⟨next'', top', did⟩
+        have all_ : Did g p.length s.top s x := e.gives.did.trans (did.names _) (by omega)
+        refine ⟨⟨by rw [next'']; omega, by omega, all_, ?_⟩, did.held e.gives.did.fine (by omega) (by omega) e.held, many⟩
+        rw [(did.between.within (low' := s.top) (high' := s.top + 8) (by omega) (by omega)).at64 (by omega)]
+        exact e.gives.is.still (did.still e.gives.did.fine)
   | call function inputs => exact call_next k stood h b code
   | list items => exact list_next k h b code
   | bind place is then_ =>

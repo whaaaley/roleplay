@@ -89,6 +89,10 @@ def Tree.worth : Nat → Places → Tree → Option (Worth × Places)
       let (a, p) ← Tree.worth n p left
       let (b, p) ← Tree.worth n p right
       some (← File.two how a b, p)
+  | n + 1, p, .both left right => do
+      match ← Tree.worth n p left with
+      | (.number a, p) => if a = 0 then some (truth false, p) else Tree.worth n p right
+      | _ => none
   | n + 1, p, .part place of => do
       match ← Tree.worth n p of with
       | (.list items, p) => some (← items[place]?, p)

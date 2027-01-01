@@ -38,10 +38,9 @@ func (w *work) value(is program.Value) (node, program.Type) {
 	case program.Compare:
 		return w.compare(is), program.Boolean{}
 	case program.Both:
-		// True is 1 and false is 0, so both hold when their product is 1. No side can go wrong, so the right one is worked out in any case.
-		return two{workMul, w.plain(is.Left), w.plain(is.Right)}, program.Boolean{}
+		return both{w.plain(is.Left), w.plain(is.Right)}, program.Boolean{}
 	case program.Either:
-		return not(two{workMul, not(w.plain(is.Left)), not(w.plain(is.Right))}), program.Boolean{}
+		return not(both{not(w.plain(is.Left)), not(w.plain(is.Right))}), program.Boolean{}
 	case program.Not:
 		return not(w.plain(is.Of)), program.Boolean{}
 	case program.Call:

@@ -35,7 +35,7 @@ theorem path_worth : ∀ (t : Tree) (p : Places), t.path = true → ∃ N, ∀ n
       | list items => cases h' : items[field]? <;> simp [h']
       | number => simp
       | text => simp
-  | .fixed _, _, h | .text _, _, h | .one .., _, h | .two .., _, h | .call .., _, h | .list _, _, h | .bind .., _, h | .keep .., _, h | .sum .., _, h | .some .., _, h => by simp [Tree.path] at h
+  | .fixed _, _, h | .text _, _, h | .one .., _, h | .two .., _, h | .both .., _, h | .call .., _, h | .list _, _, h | .bind .., _, h | .keep .., _, h | .sum .., _, h | .some .., _, h => by simp [Tree.path] at h
 
 theorem path_at {t : Tree} {p q : Places} {w : Worth} (h : t.path = true) (e : Ends (fun n => t.worth functions n p) (w, q)) : t.at_ p = some w := by
   obtain ⟨N, a⟩ := path_worth (functions := functions) t p h
@@ -82,7 +82,7 @@ theorem refine_alike (env : Names) : ∀ (t : Tree) (better : Fit → Fit), (env
       · rw [List.getElem?_set_ne e]
     · exact alike_refl env
   | .part field of, better => by simp only [Names.refine]; exact refine_alike env of _
-  | .fixed _, _ | .text _, _ | .one .., _ | .two .., _ | .call .., _ | .list _, _ | .bind .., _ | .keep .., _ | .sum .., _ | .some .., _ => by simp only [Names.refine]; exact alike_refl env
+  | .fixed _, _ | .text _, _ | .one .., _ | .two .., _ | .both .., _ | .call .., _ | .list _, _ | .bind .., _ | .keep .., _ | .sum .., _ | .some .., _ => by simp only [Names.refine]; exact alike_refl env
 
 theorem allHold_modify {better : Fit → Fit} : ∀ {fs : List Fit} {ws : List Worth} {i : Nat} {w : Worth}, Fit.allHold fs ws → ws[i]? = some w → (∀ f : Fit, f.holds w → (better f).holds w) → Fit.allHold (fs.modify i better) ws
   | [], _, _, _, h, _, _ => by simpa using h
@@ -131,12 +131,12 @@ theorem refine_fine {env : Names} {p : Places} (f : Fine taken env p) : ∀ (t :
         rwa [List.modify_eq_self this]
       | some v => exact allHold_modify all e (b v (by simp [Tree.at_, hw, e]))
     · exact is
-  | .fixed _, _, _, h | .text _, _, _, h | .one .., _, _, h | .two .., _, _, h | .call .., _, _, h | .list _, _, _, h | .bind .., _, _, h | .keep .., _, _, h | .sum .., _, _, h | .some .., _, _, h => by simp [Tree.path] at h
+  | .fixed _, _, _, h | .text _, _, _, h | .one .., _, _, h | .two .., _, _, h | .both .., _, _, h | .call .., _, _, h | .list _, _, _, h | .bind .., _, _, h | .keep .., _, _, h | .sum .., _, _, h | .some .., _, _, h => by simp [Tree.path] at h
 
 theorem refine_else {env : Names} : ∀ (t : Tree) (better : Fit → Fit), t.path = false → env.refine t better = env
   | .name _, _, h => by simp [Tree.path] at h
   | .part _ of, better, h => by simp only [Names.refine]; exact refine_else of _ (by simpa [Tree.path] using h)
-  | .fixed _, _, _ | .text _, _, _ | .one .., _, _ | .two .., _, _ | .call .., _, _ | .list _, _, _ | .bind .., _, _ | .keep .., _, _ | .sum .., _, _ | .some .., _, _ => by simp only [Names.refine]
+  | .fixed _, _, _ | .text _, _, _ | .one .., _, _ | .two .., _, _ | .both .., _, _ | .call .., _, _ | .list _, _, _ | .bind .., _, _ | .keep .., _, _ | .sum .., _, _ | .some .., _, _ => by simp only [Names.refine]
 
 /-- A name is known better once its value is known to be one of fewer. -/
 theorem refined {env : Names} {p q : Places} {t : Tree} {w : Worth} {better : Fit → Fit} (f : Fine taken env p) (e : Ends (fun n => t.worth functions n p) (w, q)) (b : ∀ f : Fit, f.holds w → (better f).holds w) :
@@ -374,6 +374,33 @@ theorem two_parts (c : calls.sound functions taken) {base : Names} {p q : Places
   obtain ⟨rfl, rfl⟩ := this
   exact ⟨a, b, x, y, r, ha, hb, hf, ⟨N, e1⟩, keep, ⟨M, e2⟩, hx, hy, hz⟩
 
+/-- Both sides of `&&`, where it came out true. -/
+theorem both_parts (c : calls.sound functions taken) {base : Names} {p q : Places} {left right : Tree} {k : Known} {a : UInt64} (f : Fine taken base p)
+    (known : (Tree.both left right).known calls base = some k) (e : Ends (fun n => (Tree.both left right).worth functions n p) (.number a, q)) (yes : a ≠ 0) :
+    ∃ x y v w r, left.known calls base = some x ∧ right.known calls base = some y ∧ Ends (fun n => left.worth functions n p) (.number v, r) ∧ Keeps base p r ∧
+      Ends (fun n => right.worth functions n r) (.number w, q) ∧ v ≠ 0 ∧ w ≠ 0 := by
+  simp only [Tree.known, Option.bind_eq_bind, Option.bind_eq_some_iff] at known
+  obtain ⟨x, hx, y, hy, known⟩ := known
+  split at known
+  · rename_i num num'
+    obtain ⟨v, r, ⟨N, e1⟩, hv, keep⟩ := good_tree c base left x hx p f
+    have hv := hv.1; rw [num] at hv
+    obtain ⟨v, rfl⟩ := bits_is hv
+    by_cases zero : v = 0
+    · have same : Ends (fun n => (Tree.both left right).worth functions n p) (truth false, r) := Ends.step N fun n hn => by
+        have := e1 n hn; dsimp only at this; simp [Tree.worth, this, zero]
+      have := same.one e
+      simp only [truth, Prod.mk.injEq, Worth.number.injEq] at this
+      exact absurd this.1.symm yes
+    · obtain ⟨w, s, ⟨M, e2⟩, _, _⟩ := good_tree c base right y hy r (f.near keep)
+      have same : Ends (fun n => (Tree.both left right).worth functions n p) (w, s) := Ends.step (max N M) fun n hn => by
+        have := e1 n (by omega); have := e2 n (by omega); dsimp only at *; simp [Tree.worth, *]
+      have := same.one e
+      simp only [Prod.mk.injEq] at this
+      obtain ⟨rfl, rfl⟩ := this
+      exact ⟨x, y, v, a, r, hx, hy, ⟨N, e1⟩, keep, ⟨M, e2⟩, zero, yes⟩
+  · contradiction
+
 /-- Both sides of a comparison are known better. The right one was worked out behind the left one, and that changed no name that is known. -/
 theorem refined_both {base env : Names} {p q r : Places} {left right : Tree} {v w : Worth} {one other : Fit → Fit} (f : Fine taken env p) (s : env.alike base) (keep : Keeps base p r)
     (e1 : Ends (fun n => left.worth functions n p) (v, r)) (e2 : Ends (fun n => right.worth functions n r) (w, q)) (h1 : ∀ f : Fit, f.holds v → (one f).holds v) (h2 : ∀ f : Fit, f.holds w → (other f).holds w) :
@@ -427,15 +454,8 @@ theorem narrow_fine (c : calls.sound functions taken) (base : Names) (env : Name
     exact refined f ew fun g hg => filled_holds hg (zero.symm.trans is)
   | case3 env left right ih1 ih2 =>
     intro p fb f s ⟨k, hk⟩ a q e is
-    obtain ⟨x, y, v, w, r, hx, hy, _, e1, keep, e2, _, _, ho⟩ := two_parts c fb hk e
+    obtain ⟨x, y, v, w, r, hx, hy, e1, keep, e2, n1, n2⟩ := both_parts c fb hk e (is.mpr rfl)
     simp only [Names.narrow]
-    have some_ := is.mpr rfl
-    obtain ⟨v, rfl⟩ : ∃ b, v = .number b := by cases v <;> cases w <;> simp [two] at ho ⊢
-    obtain ⟨w, rfl⟩ : ∃ b, w = .number b := by cases w <;> simp [two] at ho ⊢
-    simp only [two, Option.some.injEq, Worth.number.injEq] at ho
-    subst ho
-    have n1 : v ≠ 0 := by rintro rfl; simp at some_
-    have n2 : w ≠ 0 := by rintro rfl; simp at some_
     have f1 := ih1 p fb f s ⟨x, hx⟩ v r e1 (by simp [n1])
     have s1 := alike_trans (narrow_alike calls env left true) s
     have f2 := ih2 r (fb.near keep) (f1.near (alike_keeps s1 keep)) s1 ⟨y, hy⟩ w q e2 (by simp [n2])
@@ -459,25 +479,25 @@ theorem narrow_fine (c : calls.sound functions taken) (base : Names) (env : Name
   | case6 env left right holds none_ =>
     intro p fb f s _ a q e is
     simpa only [Names.narrow] using f
-  | case7 env how left right _ hh a b hb ha _ =>
+  | case7 env how left right _ hh a b hb ha =>
     intro p fb f s ⟨k, hk⟩ c' q e is
     obtain ⟨x, y, r, e1, keep, e2, hx, hy, ho⟩ := two_now c fb f s hk e ha hb
     have same := (same_is hh ho).mp (is.mpr rfl)
     subst same
     have := refined_both f s keep e1 e2 (fun g hg => equal_holds hg hy) (fun g hg => equal_holds hg hx)
     rcases hh with rfl | rfl <;> simpa [Names.narrow, ha, hb] using this
-  | case8 env how left right holds _ _ hh a b hb ha no =>
+  | case8 env how left right holds _ hh a b hb ha no =>
     intro p fb f s ⟨k, hk⟩ c' q e is
     obtain ⟨x, y, r, e1, keep, e2, hx, hy, ho⟩ := two_now c fb f s hk e ha hb
     have ne := fun h => no (is.mp ((same_is hh ho).mpr h))
     have := refined_both f s keep e1 e2 (fun g hg => other_holds hg hy ne) (fun g hg => other_holds hg hx (fun h => ne h.symm))
     rcases hh with rfl | rfl <;> simpa [Names.narrow, ha, hb, no] using this
-  | case9 env how left right holds _ _ hh none_ =>
+  | case9 env how left right holds _ hh none_ =>
     intro p fb f s _ a q e is
     have : env.narrow calls (.two how left right) holds = env := by
       rcases hh with rfl | rfl <;> simp only [Names.narrow] <;> split <;> simp_all
     rw [this]; exact f
-  | case10 env how left right holds h1 h2 hh =>
+  | case10 env how left right holds h1 hh =>
     intro p fb f s _ a q e is
     have : env.narrow calls (.two how left right) holds = env := by
       unfold Names.narrow; split <;> simp_all

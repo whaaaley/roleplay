@@ -121,6 +121,7 @@ A line is 0 with a name and its value, 1 with a condition and the list of lines 
 | 8 | a value with a name for it | the name, its value, and the one that uses it |
 | 9 | a loop that keeps items | three names, the list, the list of conditions, what becomes of an item |
 | 10, 11 | a loop that adds up, and one that looks for an item | two names, the list, what is worked out for an item |
+| 12 | `&&`, with the right side worked out only where the left one is true | both sides |
 
 #### Values
 
@@ -157,7 +158,7 @@ Each of the others stands for one sign or word:
 | 22 | the same text |
 | 23 | `+` for texts and lists, with 1 behind it for a text and 2 for a list |
 
-Everything else is made of these. `each`, `sum`, `every`, `where` and `in` are loops, and `a > b` is `b < a`.
+Everything else is made of these. `each`, `sum`, `every`, `where` and `in` are loops, and `a > b` is `b < a`. `&&` goes past its right side when the left one is false, and `a || b` is `!(!a && !b)`.
 
 #### When it takes too much
 
@@ -219,7 +220,7 @@ A test saves through a procedure that is at all of these limits but the first. H
 
 ### Broken files
 
-`proofs/Refused.lean` has 47 functions that the checker refuses, most of them from the tests of the runner. They are written into a file all the same, and Lean refuses each. Beside each stands one that is right and differs as little as possible, and that passes.
+`proofs/Refused.lean` has 48 functions that the checker refuses, most of them from the tests of the runner. They are written into a file all the same, and Lean refuses each. Beside each stands one that is right and differs as little as possible, and that passes.
 
 Some mistakes can't be seen in a file. `true` is the number 1 there, so Lean can't tell a number from a yes or no. Such a mistake is found by the checker alone, and what Lean proves holds all the same.
 

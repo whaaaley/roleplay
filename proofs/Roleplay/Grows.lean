@@ -80,6 +80,32 @@ theorem good_tree (c : calls.sound functions taken) (env : Names) : ∀ (t : Tre
     refine ⟨x, r, Ends.step (max N M) fun n hn => ?_, ⟨hx, less_holds hv hw.1 two_ hf⟩, keep.trans keep'⟩
     have := e n (by omega); have := e' n (by omega); dsimp only at *
     simp [Tree.worth, *]
+  | .both left right, k, h => by
+    intro p f
+    simp only [Tree.known, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨a, ha, b, hb, h⟩ := h
+    split at h
+    · rename_i low high _ num num'
+      simp only [Option.some.injEq] at h; subst h
+      obtain ⟨v, q, ⟨N, e⟩, hv, keep⟩ := good_tree c env left a ha p f
+      have hv := hv.1; rw [num] at hv
+      obtain ⟨v, rfl⟩ := bits_is hv
+      by_cases zero : v = 0
+      · refine ⟨truth false, q, Ends.step N fun n hn => ?_, ⟨?_, trivial⟩, keep⟩
+        · have := e n hn; dsimp only at this
+          simp [Tree.worth, this, zero]
+        · have z : int 0 = 0 := by decide
+          simp only [Fit.holds, truth]
+          exact ⟨_, rfl, .inr ⟨by decide, by simp [z]; omega, by simp [z]; omega, by simp⟩⟩
+      · obtain ⟨w, r, ⟨M, e'⟩, hw, keep'⟩ := good_tree c env right b hb q (f.near keep)
+        have hw := hw.1; rw [num'] at hw
+        obtain ⟨w, rfl, not, from_, to_, _⟩ := number_is hw
+        refine ⟨.number w, r, Ends.step (max N M) fun n hn => ?_, ⟨?_, trivial⟩, keep.trans keep'⟩
+        · have := e n (by omega); have := e' n (by omega); dsimp only at *
+          simp [Tree.worth, *]
+        · simp only [Fit.holds]
+          exact ⟨_, rfl, .inr ⟨not, by omega, by omega, by simp⟩⟩
+    · contradiction
   | .part place of, k, h => by
     intro p f
     simp only [Tree.known, Option.bind_eq_bind, Option.bind_eq_some_iff] at h

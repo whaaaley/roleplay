@@ -10,6 +10,7 @@ theorem Tree.long (b c : List Nat) : ∀ t : Tree, (t.code b).length = (t.code c
   | .fixed _ | .text _ | .name _ => by simp [Tree.code]
   | .one _ of => by simp [Tree.code, Tree.long b c of]
   | .two _ left right => by simp [Tree.code, Tree.long b c left, Tree.long b c right]
+  | .both left right => by simp [Tree.code, Tree.long b c left, Tree.long b c right]
   | .part _ of => by simp [Tree.code, Tree.long b c of]
   | .call _ inputs => by simp [Tree.code, Tree.allLong b c inputs]
   | .list items => by simp [Tree.code, Tree.allLong b c items]

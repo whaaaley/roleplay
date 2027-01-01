@@ -235,6 +235,10 @@ def Tree.known (env : Names) : Tree → Option Known
       let a ← left.known env
       let b ← right.known env
       .some { fit := ← Fit.two how a.fit b.fit, below := a.less how b.fit }
+  | .both left right => do
+      match (← left.known env).fit, (← right.known env).fit with
+      | .number .., .number false low high _ => .some { fit := .number false (min 0 low) (max 0 high) false }
+      | _, _ => none
   | .part place of => do
       match (← of.known env).fit with
       | .set false fields => .some { fit := ← fields[place]? }
@@ -314,11 +318,11 @@ def Names.refine (env : Names) : Tree → (Fit → Fit) → Names
     | fit => fit
   | _, _ => env
 
-/-- What is known where this condition holds, or where it doesn't. Of two values of which only the product is known to be 0, nobody knows which one it was. -/
+/-- What is known where this condition holds, or where it doesn't. Where `&&` doesn't hold, nobody knows which side it was. -/
 def Names.narrow (env : Names) : Tree → Bool → Names
   | .one 9 of, holds => env.narrow of !holds
   | .one 10 of, holds => env.refine of (·.filled holds)
-  | .two 16 left right, true => (env.narrow left true).narrow right true
+  | .both left right, true => (env.narrow left true).narrow right true
   | .two 20 left right, holds => match left.known calls env, right.known calls env with
     | some { fit := .number false l h z, .. }, some { fit := .number false l' h' z', .. } =>
         if holds then (env.refine left fun a => a.equal (.number false l (min h (h' - 1)) z)).refine right fun b => b.equal (.number false (max l' (l + 1)) h' z')

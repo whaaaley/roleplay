@@ -23,6 +23,7 @@ const (
 	treeEach
 	treeSum
 	treeAny
+	treeBoth
 )
 
 type (
@@ -44,6 +45,8 @@ type (
 		wide        uint32
 		left, right node
 	}
+	// both is &&, and the right one is worked out only where the left one is true.
+	both struct{ left, right node }
 	part struct {
 		at uint32
 		of node
@@ -91,6 +94,9 @@ func (n two) words() []uint32 {
 func (n join) words() []uint32 {
 	return slices.Concat([]uint32{treeTwo, workJoin + n.wide - letter}, n.left.words(), n.right.words())
 }
+func (n both) words() []uint32 {
+	return slices.Concat([]uint32{treeBoth}, n.left.words(), n.right.words())
+}
 func (n part) words() []uint32 { return slices.Concat([]uint32{treePart, n.at}, n.of.words()) }
 func (n call) words() []uint32 {
 	return slices.Concat([]uint32{treeCall, n.function}, nodes(n.given))
@@ -116,6 +122,17 @@ func (n one) steps(w *work)   { n.of.steps(w); w.put(n.how) }
 func (n two) steps(w *work)   { n.left.steps(w); n.right.steps(w); w.put(n.how) }
 func (n join) steps(w *work)  { n.left.steps(w); n.right.steps(w); w.put(workJoin, n.wide) }
 func (n part) steps(w *work)  { n.of.steps(w); w.put(workItem, n.at) }
+
+// steps goes on past the right one when the left one is false, to a false that stands behind it.
+func (n both) steps(w *work) {
+	n.left.steps(w)
+	not := w.jump(workUnless)
+	n.right.steps(w)
+	done := w.jump(workJump)
+	w.here(not)
+	w.fixed(0)
+	w.here(done)
+}
 
 func (n call) steps(w *work) {
 	for _, given := range n.given {
