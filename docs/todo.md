@@ -2,7 +2,7 @@
 
 The first whole app in roleplay. It runs in memory, with all its tests: `roleplay test testdata/todo`.
 
-There are three layers: a team has lists, and a list has to-dos. A list without a team is its owner's alone. Teams and their roles are those of [domain.md](domain.md), with two procedures more, for a screen: `listTeams()` gives the teams somebody owns or is in. `listMembers(team)` gives the team's people with their roles to its owner. A member gets only their own line, and anybody else gets none. The owner has no role, so they aren't in it.
+There are three layers: a team has lists, and a list has to-dos. A list without a team is its owner's alone. Teams and their roles are those of [domain.md](domain.md), with two procedures more, for a screen: `listTeams()` gives the teams somebody owns or is in. `listMembers(team)` gives the team's people with their roles to its owner. A member gets only their own line, and anybody else gets none. Owning a team gives no line in it. An owner who gives themselves a role has one, like everybody else.
 
 This is the file with the lists. It has nine tests with rows too, of which one stands here. The others are in [todos.roleplay](../testdata/todo/todos.roleplay), and the other two files beside it.
 
@@ -212,7 +212,7 @@ test "Nobody outside a list changes its to-dos"
     expect read Todo where { id: item.id } == item
 ```
 
-**The rights on a to-do come from the list it stands in.** `inside.owner` is a person one dot away, and `editor(inside.team)` takes the team of the list for the role. So a to-do stores no team of its own, and one that moves with its list to another team needs no change. Whoever is only in the old team can't see it from then on. When a team is deleted, its lists and their to-dos stay, and are their owner's alone. [One dot](backend.md#who-may-do-what) is as far as a right looks.
+**The rights on a to-do come from the list it stands in.** `inside.owner` is a person one dot away, and `editor(inside.team)` takes the team of the list for the role. So a to-do stores no team of its own, and one that moves with its list to another team needs no change. Whoever is only in the old team can't see it from then on. When a team is deleted, its lists and their to-dos stay, with no team. They are their owner's alone then, like any list without one. [One dot](backend.md#who-may-do-what) is as far as a right looks.
 
 **`roleplay test` names two breaks that no test notices:** when everybody may attach to a list, and when everybody may add a to-do. Each alone changes nothing, since whoever adds a to-do needs both rights, and the same people have them.
 

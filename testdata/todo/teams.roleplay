@@ -156,7 +156,10 @@ test "A list outlives its team, and has none then"
   expect (mia asks deleteTeam(design.id)) == Done
   expect read Team where { id: design.id } == Nothing
   expect count TeamMember == 0
-  expect read TodoList where { id: chores.id } == chores with { team: Nothing }
+  const left = read TodoList where { id: chores.id }
+  expect left == chores with { team: Nothing }
+  expect left != Nothing
+  expect !(ana.id in editor(left.team) || dan.id in reader(left.team))
   expect read Todo where { id: plants.id } == plants
 
 test "A new team belongs to whoever makes it"
@@ -262,3 +265,17 @@ test "Who sees a team and its members"
   expect (dan asks listMembers(design.id)) == { rows: [danReads], next: Nothing }
   expect (eva asks listMembers(design.id)) == { rows: [], next: Nothing }
   expect (visitor asks listMembers(design.id)) == SignedOut
+
+test "An owner stands among the members only with a role"
+  const mia = new User { name: "Mia" }
+  save mia
+  const design = new Team { owner: mia, name: "Design" }
+  save design
+
+  expect (mia asks listMembers(design.id)) == { rows: [], next: Nothing }
+  expect (mia asks setRole(design.id, mia.id, TeamRole.reader)) == Done
+  const made = read TeamMember where { team: design.id, user: mia.id }
+  expect made != Nothing
+  expect made.role == TeamRole.reader
+  expect (mia asks listMembers(design.id)) == { rows: [{ id: made.id, user: { id: mia.id, name: "Mia" }, role: TeamRole.reader }], next: Nothing }
+  expect (mia asks listTeams()) == { rows: [{ id: design.id, name: "Design" }], next: Nothing }

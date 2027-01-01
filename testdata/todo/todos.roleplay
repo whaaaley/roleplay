@@ -346,6 +346,11 @@ test "A list that moves to another team takes its to-dos along"
   expect (mia asks shareList(chores.id, Nothing)) == Done
   expect read TodoList where { id: chores.id } == chores with { team: Nothing }
   expect (dan asks listTodos(chores.id)) == { rows: [], next: Nothing }
+  expect (ana asks listTodos(chores.id)) == { rows: [], next: Nothing }
+  expect (dan asks listLists()) == { rows: [], next: Nothing }
+  expect (ana asks listLists()) == { rows: [], next: Nothing }
+  expect (mia asks listLists()) == { rows: [{ id: chores.id, name: "Chores", team: Nothing }], next: Nothing }
+  expect (mia asks listTodos(chores.id)) == page with { rows: [{ id: plants.id, title: "Water the plants", finished: true }] }
   expect (dan asks finishTodo(plants.id, false)) == NotFound
   expect (mia asks finishTodo(plants.id, false)) == Done
   expect read Todo where { id: plants.id } == plants
