@@ -4992,6 +4992,290 @@ table User
 =     note: Door.key
 =     ^ a secret stands only in the table it opens
 = 0 passed, 1 failed
+# The length of a secret
+@ notes
+table Door
+  owner: User
+  name: private text(0 to 50)
+  label: text(0 to 50)
+  key: secret
+  can
+    read(owner, label): owner, holder
+    read(name): owner
+    attach: knock(id)
+    add: owner
+
+table Visit
+  door: partOf Door
+  note: text(0 to 9)
+  can
+    read: door.owner
+    add: knock(door)
+
+role knock(d: Door.id) from Door where { id: d } take holder
+
+procedure seen(key: Door.key)
+  fails: "No."
+  const found = read Door where { key } pick { owner, label }
+  if (found == Nothing) return NotFound
+  return { long: length(key) }
+
+procedure own(id: Door.id)
+  fails: "No."
+  const found = read Door where { id } pick { owner, name, label }
+  if (found == Nothing) return NotFound
+  return found pick { name }
+
+procedure leave(key: Door.key)
+  fails: "No."
+  atMost: 2 each hour
+  only: adds Visit
+  const found = read Door where { key } pick { id }
+  if (found == Nothing) return NotFound
+  save new Visit { door: found.id, note: "" }
+  return Done
+
+test "Whoever has the key"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const door = new Door { owner: mia.id, name: "Hers", label: "Front" }
+  save door
+  const back = new Door { owner: mia.id, name: "Hers", label: "Back" }
+  save back
+  const one = visitor asks seen(door.key)
+  expect one == { label: "Front" }
+  const two = ana asks own(door.id)
+  expect two == NotFound
+  const three = mia asks own(door.id)
+  expect three == { name: "Hers" }
+
+test "A limit counts who has the key"
+  const mia = new User { name: "Mia" }
+  save mia
+  const door = new Door { owner: mia.id, name: "Hers", label: "Front" }
+  save door
+  const back = new Door { owner: mia.id, name: "Hers", label: "Back" }
+  save back
+  const one = visitor asks leave(door.key)
+  expect one == Done
+  expect count Visit where { door: door.id, note: "" } == 1
+  const two = visitor asks leave(door.key)
+  expect two == Done
+  expect count Visit where { door: door.id, note: "" } == 2
+  const three = visitor asks leave(door.key)
+  expect three == Refused "Too often. Try again later."
+  const other = visitor asks leave(back.key)
+  expect other == Done
+  expect count Visit where { door: back.id, note: "" } == 1
+  const hers = mia asks leave(door.key)
+  expect hers == Done
+  expect count Visit where { door: door.id, note: "" } == 3
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+= notes.roleplay
+=   line 25
+=     return { long: length(key) }
+=                           ^ length takes a text or a list, and this is the secret of a Door
+= 0 passed, 1 failed
+# A secret as a text
+@ notes
+table Door
+  owner: User
+  name: private text(0 to 50)
+  label: text(0 to 50)
+  key: secret
+  can
+    read(owner, label): owner, holder
+    read(name): owner
+    attach: knock(id)
+    add: owner
+
+table Visit
+  door: partOf Door
+  note: text(0 to 9)
+  can
+    read: door.owner
+    add: knock(door)
+
+role knock(d: Door.id) from Door where { id: d } take holder
+
+procedure seen(key: Door.key)
+  fails: "No."
+  const found = read Door where { key } pick { owner, label }
+  if (found == Nothing) return NotFound
+  return { long: "Key: " + key }
+
+procedure own(id: Door.id)
+  fails: "No."
+  const found = read Door where { id } pick { owner, name, label }
+  if (found == Nothing) return NotFound
+  return found pick { name }
+
+procedure leave(key: Door.key)
+  fails: "No."
+  atMost: 2 each hour
+  only: adds Visit
+  const found = read Door where { key } pick { id }
+  if (found == Nothing) return NotFound
+  save new Visit { door: found.id, note: "" }
+  return Done
+
+test "Whoever has the key"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const door = new Door { owner: mia.id, name: "Hers", label: "Front" }
+  save door
+  const back = new Door { owner: mia.id, name: "Hers", label: "Back" }
+  save back
+  const one = visitor asks seen(door.key)
+  expect one == { label: "Front" }
+  const two = ana asks own(door.id)
+  expect two == NotFound
+  const three = mia asks own(door.id)
+  expect three == { name: "Hers" }
+
+test "A limit counts who has the key"
+  const mia = new User { name: "Mia" }
+  save mia
+  const door = new Door { owner: mia.id, name: "Hers", label: "Front" }
+  save door
+  const back = new Door { owner: mia.id, name: "Hers", label: "Back" }
+  save back
+  const one = visitor asks leave(door.key)
+  expect one == Done
+  expect count Visit where { door: door.id, note: "" } == 1
+  const two = visitor asks leave(door.key)
+  expect two == Done
+  expect count Visit where { door: door.id, note: "" } == 2
+  const three = visitor asks leave(door.key)
+  expect three == Refused "Too often. Try again later."
+  const other = visitor asks leave(back.key)
+  expect other == Done
+  expect count Visit where { door: back.id, note: "" } == 1
+  const hers = mia asks leave(door.key)
+  expect hers == Done
+  expect count Visit where { door: door.id, note: "" } == 3
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+= notes.roleplay
+=   line 25
+=     return { long: "Key: " + key }
+=                            ^ + doesn't work between a text of 5 characters and the secret of a Door
+= 0 passed, 1 failed
+# A secret compared with another one
+@ notes
+table Door
+  owner: User
+  name: private text(0 to 50)
+  label: text(0 to 50)
+  key: secret
+  can
+    read(owner, label): owner, holder
+    read(name): owner
+    attach: knock(id)
+    add: owner
+
+table Visit
+  door: partOf Door
+  note: text(0 to 9)
+  can
+    read: door.owner
+    add: knock(door)
+
+role knock(d: Door.id) from Door where { id: d } take holder
+
+procedure seen(key: Door.key)
+  fails: "No."
+  const found = read Door where { key } pick { owner, label }
+  if (found == Nothing) return NotFound
+  return { same: key == key }
+
+procedure own(id: Door.id)
+  fails: "No."
+  const found = read Door where { id } pick { owner, name, label }
+  if (found == Nothing) return NotFound
+  return found pick { name }
+
+procedure leave(key: Door.key)
+  fails: "No."
+  atMost: 2 each hour
+  only: adds Visit
+  const found = read Door where { key } pick { id }
+  if (found == Nothing) return NotFound
+  save new Visit { door: found.id, note: "" }
+  return Done
+
+test "Whoever has the key"
+  const mia = new User { name: "Mia" }
+  save mia
+  const ana = new User { name: "Ana" }
+  save ana
+  const door = new Door { owner: mia.id, name: "Hers", label: "Front" }
+  save door
+  const back = new Door { owner: mia.id, name: "Hers", label: "Back" }
+  save back
+  const one = visitor asks seen(door.key)
+  expect one == { same: true }
+  const two = ana asks own(door.id)
+  expect two == NotFound
+  const three = mia asks own(door.id)
+  expect three == { name: "Hers" }
+
+test "A limit counts who has the key"
+  const mia = new User { name: "Mia" }
+  save mia
+  const door = new Door { owner: mia.id, name: "Hers", label: "Front" }
+  save door
+  const back = new Door { owner: mia.id, name: "Hers", label: "Back" }
+  save back
+  const one = visitor asks leave(door.key)
+  expect one == Done
+  expect count Visit where { door: door.id, note: "" } == 1
+  const two = visitor asks leave(door.key)
+  expect two == Done
+  expect count Visit where { door: door.id, note: "" } == 2
+  const three = visitor asks leave(door.key)
+  expect three == Refused "Too often. Try again later."
+  const other = visitor asks leave(back.key)
+  expect other == Done
+  expect count Visit where { door: back.id, note: "" } == 1
+  const hers = mia asks leave(door.key)
+  expect hers == Done
+  expect count Visit where { door: door.id, note: "" } == 3
+@ people
+use memory for read, list, count, save, remove
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+  can
+    read: signedIn
+= notes.roleplay
+=   passed: Whoever has the key
+=   passed: A limit counts who has the key
+= 2 passed, 0 failed
 # A count by a secret
 @ notes
 table Door

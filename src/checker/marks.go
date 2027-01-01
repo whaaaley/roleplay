@@ -147,7 +147,8 @@ func (s *scope) worked(node *tree.Node) mark {
 		switch node.Of.Word {
 		case "each":
 			made.which = made.which || over.which || over.all
-		case "sum":
+		default:
+			// A sum, and a yes or no about all of them, say something about which there are.
 			made.all = made.any() || over.which || over.all
 		}
 		return made

@@ -5,6 +5,67 @@ import (
 	"testing"
 )
 
+// TestGoingOut returns a list that was picked by a private field.
+func TestGoingOut(t *testing.T) {
+	const program = `use memory for read, list
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+table Note
+  owner: User
+  title: text(0 to 50)
+  hidden: private boolean
+
+  can
+    read: owner
+
+procedure try()
+  fails: "Failed."
+
+  const page = list Note limit 9 pick { title, hidden }
+  const few = page.rows where { hidden: true } pick { title }
+  const all = { few, many: length(few) }
+  RETURN
+
+test "It works"
+  const mia = new User { name: "Mia" }
+  save mia
+
+  const answer = mia asks try()
+
+  expect answer == Worked
+`
+	for gives, why := range map[string]string{
+		"return { few }":                                         "",
+		"return { many: length(few) }":                           "",
+		"return { more: all.few }":                               "",
+		"return all pick { few, many }":                          "",
+		"return { all: all pick { few } }":                       "",
+		"return all":                                             "few in this is private, so the return has to name it, such as pick { few }",
+		"return { all }":                                         "few in this is private, so the return has to name it, such as pick { few }",
+		"return all with { few: [] }":                            "many in this is private, so the return has to name it, such as pick { many }",
+		"return { rows: page.rows pick { title }, more: [all] }": "few in this is private, so the return has to name it, such as pick { few }",
+	} {
+		t.Run(gives, func(t *testing.T) {
+			_, _, mistake := check([]string{"x.roleplay"}, []string{strings.Replace(program, "RETURN", gives, 1)})
+			got := ""
+			if mistake != nil {
+				got = mistake.Says
+			}
+			if got != why {
+				t.Errorf("it says %q", got)
+			}
+		})
+	}
+}
+
 // TestPrivate stores what is made of a private value in a field that everybody may read.
 func TestPrivate(t *testing.T) {
 	const program = `use memory for read, list, count, save
@@ -89,6 +150,8 @@ test "It works"
 		"const other = read Note where { title: found.memo } pick { done }\n  if (other == Nothing) return NotFound\n  save found with { done: other.done }": true,
 		"const other = read Note where { memo: by } pick { done }\n  if (other == Nothing) return NotFound\n  save found with { done: other.done }":          true,
 		"const other = read Note where { title: by } pick { done }\n  if (other == Nothing) return NotFound\n  save found with { done: other.done }":         false,
+		"save found with { done: every (n of sets where { hidden: true }, n.done) }":                                                                         true,
+		"save found with { done: every (n of open where { done: true }, n.few == 1) }":                                                                       false,
 		"save found with { many: count Note where { done: true } }":                                                                                          false,
 		"save found with { many: length(open where { done: true }) }":                                                                                        false,
 		"save found with { many: length(open where { title: by }) }":                                                                                         false,
