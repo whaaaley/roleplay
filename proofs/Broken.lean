@@ -18,8 +18,28 @@ def onSteps (one : Steps → Option Steps) (f : File) : File :=
 def onProcedure (one : Procedure → Procedure) (f : File) : File := { f with procedures := f.procedures.map one }
 def onTable (one : Roleplay.File.Table → Roleplay.File.Table) (f : File) : File := { f with tables := f.tables.map one }
 
-/-- 33 more fields, which all fit but for their number. -/
-def wide : List Column := (List.range 33).map fun i => { name := s!"more{i}", kind := { optional := false, of := .text 1 2 } }
+/-- Makes the only table of a file so wide, and lets each procedure pick and set so many of its fields. A number that is reached already changes nothing. -/
+def grown (columns picks sets : Nat) (f : File) : File :=
+  let had := (f.tables[0]?.map (·.fields.length)).getD 0
+  let more := columns - had
+  let fresh := (List.range more).map (had + ·)
+  { f with
+    tables := f.tables.map fun t => { t with
+      fields := t.fields ++ fresh.map fun i => { name := s!"more{i}", kind := { optional := false, of := .text 0 1000000 } }
+      read := t.read ++ fresh.map fun _ => 1
+      edit := t.edit ++ fresh.map fun _ => 1 }
+    procedures := f.procedures.map fun p => { p with
+      pick := p.pick ++ fresh.take (picks - p.pick.length)
+      steps := p.steps.change? fun
+        | .change row all rest => some (.change row (all ++ (fresh.take (sets - all.length)).map fun i => (i, 1)) rest)
+        | _ => none } }
+
+def called (length : Nat) : File → File :=
+  onTable fun t => { t with fields := t.fields.modify (t.fields.length - 1) fun c => { c with name := String.ofList (List.replicate length 'a') } }
+
+/-- The limits, each at the most that it allows. All of these have to pass, or the mistakes with one more would be refused for another reason. -/
+def allowed : List (String × (File → File)) := [
+  ("100 fields in a table", grown 100 0 0), ("32 fields are picked", grown 60 32 0), ("32 fields are set", grown 60 0 32), ("a name of 64 letters", called 64)]
 
 def breaks : List (String × (File → File)) := [
   ("a title gets the id", onSteps fun | .change row sets rest => some (.change row (sets.map fun s => (s.1, 0)) rest) | _ => none),
@@ -57,10 +77,7 @@ def breaks : List (String × (File → File)) := [
   ("a field has a character in its name that the database can't read", onTable fun t => { t with fields := t.fields.modify 1 fun c => { c with name := c.name.push (Char.ofNat 0) } }),
   ("a table has a quote in its name", fun f => { f with names := f.names ++ ["No\"te"], people := f.people ++ [[]] }),
   ("an input begins with a digit", onProcedure fun p => { p with takes := p.takes ++ [{ name := "1st", kind := { optional := false, of := .text 1 2 } }] }),
-  ("more is asked for than a save can compare", fun f => { f with
-      tables := f.tables.map fun t => { t with fields := t.fields ++ wide, read := t.read ++ wide.map fun _ => 1, edit := t.edit ++ wide.map fun _ => 0 }
-      procedures := f.procedures.map fun p => { p with pick := p.pick ++ (List.range 33).map (· + ((f.tables[p.table]?.map (·.fields.length)).getD 0)) } }),
-  ("a name is too long", onTable fun t => { t with fields := t.fields.modify 1 fun c => { c with name := String.ofList (List.replicate 65 'a') } }),
+  ("101 fields in a table", grown 101 0 0), ("33 fields are picked", grown 60 33 0), ("33 fields are set", grown 60 0 33), ("a name of 65 letters", called 65),
   ("two tables differ only in a capital", fun f => { f with names := f.names ++ ["useR"], people := f.people ++ [[]] }),
   ("a table has the name of the one with the requests", fun f => { f with names := f.names ++ ["Request"], people := f.people ++ [[]] }),
   ("a field holds a person only in one of two places", fun f => { f with people := f.people.map (· ++ ["other"]) }),
@@ -80,6 +97,9 @@ def main (arguments : List String) : IO UInt32 := do
       let broken := one f
       if broken == f then IO.println s!"{path}: this changes nothing: {name}"; noticed := false
       if (read broken.words).isSome then IO.println s!"{path}: not noticed: {name}"; noticed := false
+    for (name, one) in allowed do
+      let wide := one f
+      if wide == f || (read wide.words).isNone then IO.println s!"{path}: refused, and it is right: {name}"; noticed := false
     let mut tried := 0
     let mut others := 0
     for i in List.range words.length do

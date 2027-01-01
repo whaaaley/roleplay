@@ -43,6 +43,10 @@ const (
 
 func (f *file) procedure(from *program.Procedure) []uint32 {
 	p := &procedure{Procedure: from}
+	short(from.Name, from.Name)
+	for _, takes := range from.Takes {
+		short(takes.Name, from.Name+": "+takes.Name)
+	}
 	if from.AtMost != 0 {
 		p.stop("the engine doesn't know atMost yet")
 	}

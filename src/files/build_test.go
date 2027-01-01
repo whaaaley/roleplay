@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -131,7 +132,6 @@ func TestBuildRefusesWhatTheEngineDoesNotKnow(t *testing.T) {
 		{"two tables that differ in a capital", "table Note\n", "table NOte\n  owner: User\n\n  can\n    read: owner\n\ntable Note\n", "a database can't tell Note from NOte, so one of them needs another name"},
 		{"a table named like the one of the requests", "table Note\n", "table Request\n  owner: User\n\n  can\n    read: owner\n\ntable Note\n", "a database can't tell Request from the table of the requests, so one of them needs another name"},
 		{"a table with too many fields", "  title: text(1 to 256)\n", "  title: text(1 to 256)\n" + fields(98), "Note has more than 99 fields, and a database takes no more with the id"},
-		{"a name that is too long", "table Note\n", "table " + "N" + strings.Repeat("o", 64) + "\n  owner: User\n\n  can\n    read: owner\n\ntable Note\n", "N" + strings.Repeat("o", 64) + " is longer than 64 letters, and a database could run out of room for it"},
 		{"a field that is set twice", "  save found with { title: newTitle }\n", "  const made = found with { title: newTitle }\n  save made with { title: newTitle }\n", "go: title is set twice on the way to one row, and the engine doesn't know that yet"},
 		{"a row in a field", "(id: Note.id, newTitle: Note.title)", "(id: Note.id, newTitle: Note.title, by: User.id)", "go: owner points to a row, and the engine can set only texts yet"},
 		{"a program that is too large", "fails: \"No.\"", "fails: \"" + strings.Repeat("x", 262144) + "\"", "and a file for the engine has 262144 at most"},
@@ -175,12 +175,24 @@ func TestBuildHoldsToWhatADatabaseTakes(t *testing.T) {
 		}
 		return strings.NewReplacer("  title: text(1 to 256)\n", "  title: text(1 to 256)\n"+fields(40), "pick { id, title }", "pick { "+picked+" }", "edit(title)", "edit("+may+")", "{ title: newTitle }", "{ "+set+" }").Replace(tiny)
 	}
+	// named gives a name so many letters, wherever it stands.
+	named := func(name string, long int) string {
+		return regexp.MustCompile(`\b`+name+`\b`).ReplaceAllString(tiny, name+strings.Repeat("x", long-len(name)))
+	}
 	for _, one := range []struct {
 		name, program, says string
 	}{
 		{"as many as it takes", wide(32, 32), ""},
 		{"one more to read", wide(33, 32), "go: it picks 33 fields, and the engine takes 32 at most"},
 		{"one more to set", wide(32, 33), "go: it sets more than 32 fields, and the engine takes no more"},
+		{"a table with the longest name", named("Note", 64), ""},
+		{"a table with a longer one", named("Note", 65), "takes no longer names"},
+		{"a field with the longest name", named("title", 64), ""},
+		{"a field with a longer one", named("title", 65), "takes no longer names"},
+		{"a procedure with the longest name", named("go", 64), ""},
+		{"a procedure with a longer one", named("go", 65), "takes no longer names"},
+		{"an input with the longest name", named("newTitle", 64), ""},
+		{"an input with a longer one", named("newTitle", 65), "takes no longer names"},
 		{"as many fields as it takes", strings.Replace(tiny, "  title: text(1 to 256)\n", "  title: text(1 to 256)\n"+fields(97), 1), ""},
 	} {
 		t.Run(one.name, func(t *testing.T) {

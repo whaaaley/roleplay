@@ -528,16 +528,18 @@ test('a procedure with a long text in it is read, and a file that is too large i
   assert.throws(() => startApp(module, longer(most + 1)), RangeError)
 })
 
-test('a save as wide as the check allows goes through, with the longest names', async () => {
+// A table with so many texts, each with a team of its own whose editors may read it. What the runner says about it is held against the engine.
+const wide = async (table: string, count: number, named: (start: string, i: number) => string) => {
   const folder = new URL('../build/agree/wide/', import.meta.url)
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(folder, { recursive: true })
   for (const name of ['people', 'teams']) cpSync(here(`../../testdata/engine/bookmarks/${name}.roleplay`), new URL(`${name}.roleplay`, folder))
-  const named = (start: string, i: number) => `${start}${'x'.repeat(61)}${String(i).padStart(2, '0')}`
-  const all = Array.from({ length: 32 }, (_, i) => ({ text: named('t', i), team: named('g', i), next: named('g', (i + 1) % 32) }))
-  const table = named('W', 0)
-  // Each field has other rights, and each right asks for a role, which is the longest question there is.
-  writeFileSync(new URL('wide.roleplay', folder), `// a table as wide as it gets
+  const all = Array.from({ length: count }, (_, i) => ({ text: named('t', i), team: named('g', i), next: named('g', (i + 1) % count) }))
+  const texts = all.map(({ text }) => text)
+  const each = (value: string) => texts.map((text) => `${text}: ${value}`).join(', ')
+  // In the first one, ana edits all the teams. In each other one, a single team is missing, and with it the right to read its text.
+  const cases = [-1, ...all.keys()]
+  const source = `// a table as wide as it gets
 
 from teams take { Team, TeamMember, TeamRole, editor }
 
@@ -548,45 +550,62 @@ ${all.map(({ text, team }) => `  ${team}: optional Team\n  ${text}: text(1 to 9)
   can
 ${all.map(({ text, team, next }) => `    read(${text}): editor(${team})\n    edit(${text}): editor(${team}), editor(${next})`).join('\n')}
 
-procedure widen(id: ${table}.id, one: ${table}.${all[0].text})
+procedure widen(id: ${table}.id, one: ${table}.${texts[0]})
   fails: "Failed to widen it."
   only: edits ${table} where { id }
 
-  const found = read ${table} where { id } pick { ${all.map(({ text }) => text).join(', ')} }
+  const found = read ${table} where { id } pick { ${texts.join(', ')} }
   if (found == Nothing) return NotFound
 
-  save found with { ${all.map(({ text }) => `${text}: one`).join(', ')} }
-  return found pick { ${all.map(({ text }) => text).join(', ')} }
+  save found with { ${each('one')} }
+  return found pick { ${texts.join(', ')} }
 
-test "Nobody finds what isn't there"
+${cases.map((missing) => `test "Without team ${missing}"
   const mia = new User { name: "Mia" }
   save mia
+  const ana = new User { name: "Ana" }
+  save ana
   const design = new Team { owner: mia.id, name: "Design" }
   save design
-  save new TeamMember { team: design.id, user: mia.id, role: TeamRole.editor }
-  const row = new ${table} { owner: mia.id, ${all.map(({ text }) => `${text}: "Old"`).join(', ')} }
+  const other = new Team { owner: mia.id, name: "Other" }
+  save other
+  save new TeamMember { team: design.id, user: ana.id, role: TeamRole.editor }
+  const row = new ${table} { owner: mia.id, ${all.map(({ text, team }, i) => `${team}: ${i === missing ? 'other' : 'design'}.id, ${text}: "Old"`).join(', ')} }
   save row
 
-  const answer = mia asks widen(row.id, "New")
-  expect answer == NotFound
-`)
+  const answer = ana asks widen(row.id, "New")
+  expect answer == ${missing < 0 ? `{ ${each('"Old"')} }` : 'NotFound'}
+  expect read ${table} where { id: row.id } == row${missing < 0 ? ` with { ${each('"New"')} }` : ''}`).join('\n\n')}
+`
+  writeFileSync(new URL('wide.roleplay', folder), source)
+  const roleplay = (...words: string[]) => spawnSync(here('../../build/roleplay').pathname, words, { encoding: 'utf8' })
   const file = new URL('../build/wide.program', import.meta.url)
-  const came = spawnSync(here('../../build/roleplay').pathname, ['build', folder.pathname, file.pathname], { encoding: 'utf8' })
-  assert.equal(came.status, 0, came.stdout.slice(0, 2000) + came.stderr.slice(0, 2000))
-  const name = `w${table.slice(1)}`
+  const made = roleplay('build', folder.pathname, file.pathname)
+  assert.equal(made.status, 0, made.stdout.slice(0, 2000) + made.stderr.slice(0, 2000))
+  assert.match(roleplay('test', folder.pathname).stdout, new RegExp(`\\n${cases.length} passed, 0 failed`))
+
   const app = startApp(new WebAssembly.Module(readFileSync(here('../build/engine.wasm'))), new Uint8Array(readFileSync(file)).buffer)
-  const row = async () => await db.prepare(`SELECT * FROM ${name}`).first<Record<string, unknown>>()
-  await run(`CREATE TABLE ${name} (id INTEGER PRIMARY KEY, owner INTEGER NOT NULL, ${all.map(({ text, team }) => `${team} INTEGER, ${text} TEXT NOT NULL`).join(', ')})`)
+  const name = `"${table.charAt(0).toLowerCase()}${table.slice(1)}"`
+  const values = (value: string) => Object.fromEntries(texts.map((text) => [text, value]))
+  await run(`INSERT INTO team (id, owner) VALUES (12, ${mia}); CREATE TABLE ${name} (id INTEGER PRIMARY KEY, owner INTEGER NOT NULL, ${all.map(({ text, team }) => `${team} INTEGER, ${text} TEXT NOT NULL`).join(', ')})`)
   try {
-    await run(`INSERT INTO ${name} (id, owner, ${all.flatMap(({ text, team }) => [team, text]).join(', ')}) VALUES (1, ${mia}, ${all.map(() => `${design}, 'Old'`).join(', ')})`)
-    const asks = (me: number, request: string) => askApp(app, { read, save }, db, 'widen', me, { id: 1, one: 'New' }, request)
-    assert.deepEqual(await asks(ben, 'wide 1'), { kind: 'NotFound' })
-    assert.deepEqual(await asks(ana, 'wide 2'), { kind: 'Worked', fields: Object.fromEntries(all.map(({ text }) => [text, 'Old'])) })
-    const now = (await row())!
-    for (const { text } of all) assert.equal(now[text], 'New')
+    for (const missing of cases) {
+      await run(`DELETE FROM ${name}; INSERT INTO ${name} (id, owner, ${all.flatMap(({ text, team }) => [team, text]).join(', ')}) VALUES (1, ${mia}, ${all.map((_, i) => `${i === missing ? 12 : design}, 'Old'`).join(', ')})`)
+      const answer = await askApp(app, { read, save }, db, 'widen', ana, { id: 1, one: 'New' }, `${table} ${missing}`)
+      assert.deepEqual(answer, missing < 0 ? { kind: 'Worked', fields: values('Old') } : { kind: 'NotFound' }, `without team ${missing}`)
+      assert.deepEqual({ ...await db.prepare(`SELECT ${texts.join(', ')} FROM ${name}`).first() }, values(missing < 0 ? 'New' : 'Old'))
+    }
   } finally {
-    await run(`DROP TABLE ${name}`)
+    await run(`DROP TABLE ${name}; DELETE FROM team WHERE id = 12`)
   }
+}
+
+test('a save as wide as the check allows goes through, with the longest names, in the runner and the engine', async () => {
+  await wide(`W${'x'.repeat(63)}`, 32, (start, i) => `${start}${'x'.repeat(61)}${String(i).padStart(2, '0')}`)
+})
+
+test('a table can have a name that the glue uses inside of a statement', async () => {
+  for (const table of ['Seen', 'R', 'X', 'M', 'Facts', 'F0', 'Select']) await wide(table, 2, (start, i) => `${start}${i}`)
 })
 
 test('the database takes no trigger or table that only one connection would see', async () => {

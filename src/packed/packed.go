@@ -65,10 +65,15 @@ func clear(tables []*program.Table) {
 	}
 }
 
-func apart(seen map[string]string, name, whole string) {
+// short stops at a name that is too long, also at one that no database sees, so that there is one rule for all.
+func short(name, whole string) {
 	if len(name) > longest {
-		stop("%s is longer than %d letters, and a database could run out of room for it", whole, longest)
+		stop("%s is longer than %d letters, and the engine takes no longer names", whole, longest)
 	}
+}
+
+func apart(seen map[string]string, name, whole string) {
+	short(name, whole)
 	small := strings.ToLower(name)
 	if other, taken := seen[small]; taken {
 		stop("a database can't tell %s from %s, so one of them needs another name", whole, other)

@@ -88,8 +88,9 @@ export const save = async (db: D1Database, file: File, procedure: Procedure, me:
   const same = pick.map((_, i) => `f${i} COLLATE BINARY IS ?${i + 4}`)
   // One fact is enough for each right, and a right without any is nobody's.
   const may = [...new Set([...pick.map((field) => table.read[field]), ...sets.map(([field]) => table.edit[field])])].map((rights) => `(facts & ${rights}) <> 0`)
+  // No table of a program can be called `_seen`, since a name begins with a letter.
   // D1 takes 100 values in a statement. A file that passes the check has 32 fields here at most.
-  const guard = db.prepare(`INSERT OR ABORT INTO request (number, holds) VALUES (?3, (WITH seen AS MATERIALIZED (${seen(file, procedure)}) SELECT 1 FROM seen WHERE ${joined([...same, ...may], 'AND')}))`)
+  const guard = db.prepare(`INSERT OR ABORT INTO request (number, holds) VALUES (?3, (WITH _seen AS MATERIALIZED (${seen(file, procedure)}) SELECT 1 FROM _seen WHERE ${joined([...same, ...may], 'AND')}))`)
     .bind(me, id, request, ...row)
   const write = db.prepare(`UPDATE OR ABORT ${called(table.name)} SET ${sets.map(([field], i) => `${quoted(table.fields[field].name)} = ?${i + 2}`).join(', ')} WHERE id = ?1`)
     .bind(id, ...sets.map(([, value]) => value))
