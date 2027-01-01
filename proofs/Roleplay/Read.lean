@@ -69,12 +69,65 @@ def procedure (tables : List Table) : Reader Procedure := do
   if let some t := tables[table]? then modify (·.drop (p.code t).length)
   return p
 
+def wide : Reader Nat := return (← next) + 2 ^ 32 * (← next)
+
+/-- `most` is how deep it can go. -/
+def tree : Nat → Reader Tree
+  | 0 => none
+  | most + 1 => do
+    match ← next with
+    | 0 => return .fixed (← wide)
+    | 1 => return .text (← many next)
+    | 2 => return .name (← next)
+    | 3 => return .one (← next) (← tree most)
+    | 4 => return .two (← next) (← tree most) (← tree most)
+    | 5 => return .part (← next) (← tree most)
+    | 6 => return .call (← next) (← many (tree most))
+    | 7 => return .list (← many (tree most))
+    | 8 => return .bind (← next) (← tree most) (← tree most)
+    | 9 => return .keep (← next) (← next) (← next) (← tree most) (← many (tree most)) (← tree most)
+    | 10 => return .sum (← next) (← next) (← tree most) (← tree most)
+    | _ => return .some (← next) (← next) (← tree most) (← tree most)
+
+def line : Nat → Reader Line
+  | 0 => none
+  | most + 1 => do
+    match ← next with
+    | 0 => return .set (← next) (← tree (← get).length)
+    | 1 => return .if_ (← tree (← get).length) (← many (line most))
+    | _ => return .ret (← tree (← get).length)
+
+def shape : Nat → Reader Shape
+  | 0 => none
+  | most + 1 => do
+    let optional := (← next) == 1
+    match ← next with
+    | 0 => return .text optional (← next) (← next)
+    | 2 => return .number optional (← wide) (← wide)
+    | 3 => return .boolean optional
+    | 4 => return .choice optional (← many word)
+    | 5 => return .list optional (← next) (← next) (← shape most)
+    | _ => return .set optional (← many (return (← word, ← shape most)))
+
+/-- Behind it stands where its steps begin. -/
+def reckon : Reader Reckon := do
+  let name ← word
+  let takes ← many (return (← word, ← shape (← get).length))
+  let gives ← shape (← get).length
+  let names ← next
+  let _ ← next
+  let lines ← many (line (← get).length)
+  let _ ← next
+  return { name, takes, gives, names, lines }
+
 def file : Reader File := do
   let _ ← next
   let names ← many word
   let people ← many (many word)
   let tables ← many table
-  return { names, people, tables, procedures := ← many (procedure tables) }
+  let procedures ← many (procedure tables)
+  let calculations ← many (return (← word, ← reckon))
+  return { names, people, tables, procedures, calculations, functions := ← many reckon }
 
 end Reader
 

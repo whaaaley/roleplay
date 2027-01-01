@@ -257,8 +257,10 @@ theorem code_stands {f : File} {p : Procedure} (member : p ∈ f.procedures) {t 
   obtain ⟨lines, own⟩ := own
   have all : f.procedures.flatMap (·.words f.tables) = one.flatMap (·.words f.tables) ++ (lines ++ p.code t) ++ two.flatMap (·.words f.tables) := by
     rw [split, List.flatMap_append, List.flatMap_cons, own]; simp only [List.append_assoc]
-  refine ⟨version :: (many word f.names ++ many (many word) f.people ++ many Table.words f.tables ++ f.procedures.length :: (one.flatMap (·.words f.tables) ++ lines)), two.flatMap (·.words f.tables), ?_⟩
-  simp only [File.words, many, all, List.append_assoc, List.cons_append]
+  refine ⟨version :: (many word f.names ++ many (many word) f.people ++ many Table.words f.tables ++ f.procedures.length :: (one.flatMap (·.words f.tables) ++ lines)), two.flatMap (·.words f.tables) ++ reckoned f.calculations f.functions f.front.length, ?_⟩
+  conv => lhs; unfold File.words
+  conv => lhs; arg 1; unfold File.front
+  simp only [many, all, List.append_assoc, List.cons_append]
 
 /-! ### A save that comes later -/
 

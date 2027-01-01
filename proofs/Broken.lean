@@ -99,11 +99,11 @@ def main (arguments : List String) : IO UInt32 := do
     let some f := read words | throw (.userError s!"{path} doesn't pass as it is")
     for (name, one) in breaks do
       let broken := one f
-      if broken == f then IO.println s!"{path}: this changes nothing: {name}"; noticed := false
+      if broken.words == f.words then IO.println s!"{path}: this changes nothing: {name}"; noticed := false
       if (read broken.words).isSome then IO.println s!"{path}: not noticed: {name}"; noticed := false
     for (name, one) in allowed do
       let wide := one f
-      if wide == f || (read wide.words).isNone then IO.println s!"{path}: refused, and it is right: {name}"; noticed := false
+      if wide.words == f.words || (read wide.words).isNone then IO.println s!"{path}: refused, and it is right: {name}"; noticed := false
     let mut tried := 0
     let mut others := 0
     for i in List.range words.length do

@@ -29,7 +29,7 @@ The file is a row of whole numbers of 32 bits, the smallest byte first. It is re
 
 | Part | What stands there |
 | --- | --- |
-| file | the version of this layout, which is 2, the list of all names of tables, for each of them the list of its fields that hold a person, the list of tables, the list of procedures that read a row, the list of [calculations](#calculations), the list of all their steps |
+| file | the version of this layout, which is 2, the list of all names of tables, for each of them the list of its fields that hold a person, the list of tables, the list of procedures that read a row, the list of [calculations](#calculations), the list of functions, the list of all their steps |
 | table | the place of its name, the list of its fields, the list of its facts, a list with the rights to read each field, a list with the rights to edit each field |
 | field or input | its name, 1 if it is `optional` and else 0, and then 0 with the shortest and longest length of a text, or 1 with the place of a table's name and a 0 |
 | fact | what it is, the place of a field, a name |
@@ -79,11 +79,14 @@ The engine never looks at a value. It says where in the file the list stands, an
 
 ### Calculations
 
-A procedure with `who: anyone` touches no table, so all it does is work something out. Each of these has a part of its own, and all steps of them and of the functions they call stand in one list at the end.
+A procedure with `who: anyone` touches no table, so all it does is work something out. The functions it calls have a list of their own, and all steps stand in one list at the end.
+
+Lean makes the steps from the [lines](#lines-of-a-calculation) and wants the same numbers. It doesn't look yet at whether the values in them fit, and what the engine does with the steps is tested and not proven so far.
 
 | Part | What stands there |
 | --- | --- |
-| calculation | its name, the text of `fails`, the list of what goes in with a name and a shape each, the shape of what comes out, the byte where its steps begin |
+| calculation | the text of `fails`, and then the same as for a function |
+| function | its name, the list of what goes in with a name and a shape each, the shape of what comes out, how many names it has, how many numbers its lines take, its lines, the byte where its steps begin |
 | shape | 1 if it is `optional` and else 0, and then what it is |
 | steps of one function | how many values go in, how many names it has with these, the steps |
 
@@ -99,6 +102,22 @@ The fields of a set stand in the order of their names, however the program write
 | 4 | a value of an `enum` | the list of their names |
 | 5 | a list | the fewest and the most items, and the shape of one |
 | 6 | a set of fields | a list of names with a shape each |
+
+#### Lines of a calculation
+
+A line is 0 with a name and its value, 1 with a condition and the list of lines below it, or 2 with the value that `return` gives. A value is one of these:
+
+| Number | What it is | What follows |
+| --- | --- | --- |
+| 0, 1, 2 | a fixed value, a fixed text, a name | its two halves, the text, which name |
+| 3 | made of one value | the number of its step, the value |
+| 4 | made of two values | the number of its step, both values. 24 puts two lists together |
+| 5 | one part of a list or a set | which one, the value |
+| 6 | a call | which function, the list of what goes in |
+| 7 | a list or a set | the list of its parts |
+| 8 | a value with a name for it | the name, its value, and the one that uses it |
+| 9 | a loop that keeps items | three names, the list, the list of conditions, what becomes of an item |
+| 10, 11 | a loop that adds up, and one that looks for an item | two names, the list, what is worked out for an item |
 
 #### Values
 

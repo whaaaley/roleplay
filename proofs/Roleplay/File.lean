@@ -1,5 +1,6 @@
 import Roleplay.Compiles
 import Roleplay.Only
+import Roleplay.Reckon
 
 /-! The file of a checked program: what it holds, how it is written as numbers, what is checked before an app is built, and what it means. The engine runs these numbers, and docs/file.md says the same in words. -/
 
@@ -79,12 +80,12 @@ structure File where
   people : List (List String)
   tables : List Table
   procedures : List Procedure
-  deriving DecidableEq, Repr
+  /-- procedures that touch no table, each with the text of `fails`, and the functions that are called -/
+  calculations : List (String × Reckon)
+  functions : List Reckon
+  deriving Repr
 
 /-! ## As numbers -/
-
-def many {α : Type} (one : α → List Nat) (all : List α) : List Nat := all.length :: all.flatMap one
-def word (s : String) : List Nat := many (fun c => [c.toNat]) s.toList
 
 def Kind.words (k : Kind) : List Nat :=
   (if k.optional then 1 else 0) :: match k.of with
@@ -144,10 +145,11 @@ def Procedure.words (p : Procedure) (tables : List Table) : List Nat :=
     | none => [])
 
 /-- The number a file begins with. It changes with each change of this layout. -/
-def version : Nat := 1
+def version : Nat := 2
 
-def File.words (f : File) : List Nat :=
+def File.front (f : File) : List Nat :=
   version :: (many word f.names ++ many (many word) f.people ++ many Table.words f.tables ++ many (·.words f.tables) f.procedures)
+def File.words (f : File) : List Nat := f.front ++ reckoned f.calculations f.functions f.front.length
 
 /-! ## What is checked -/
 
