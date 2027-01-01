@@ -17,7 +17,7 @@ All else is refused with the reason, such as "go: the engine doesn't know atMost
 
 - **Tables that no procedure reads** have only their name in the file, and which of their fields hold a person.
 - **The rights `add`, `remove` and `attach`** aren't in it, since no word in it could use them.
-- **Tests and tools** aren't in it. The `use` lines are for the glue, and that is [piece 11](pieces.md#piece-11-the-glue-for-one-procedure).
+- **Tests and tools** aren't in it. Those about every case can go to [a file of their own](#the-file-of-the-tests). The `use` lines are for the glue, and that is [piece 11](pieces.md#piece-11-the-glue-for-one-procedure).
 
 ## How it is laid out
 
@@ -76,6 +76,20 @@ The code says the same for the engine, with no name to look up. It begins with t
 | 0 | gives `NotFound` | nothing |
 
 The engine never looks at a value. It says where in the file the list stands, and the glue takes the values.
+
+### The file of the tests
+
+`roleplay build testdata/proven build/it.program build/it.tests` writes the tests about every case to a second file, for Lean. The engine has no use for them. It is laid out like the first one: its version, which is 1, and the list of tests.
+
+| Part | What stands there |
+| --- | --- |
+| test | 0, its title, the place of the procedure, the list of what each input gets, the list of its `expect` lines. Or 1, its title, and why it can't be written down yet |
+| line with `expect` | the list of the conditions of every `if` around it, and what it says |
+| value | 0 for `Nothing`, 1 with a text, 2 for `asker.id`, 3 with the name of a field of the row, 4 with the place of a value that `given` names |
+| condition | 0 for two equal values, 1 for the opposite of one, 2 for both of two, 3 for one of two |
+| what it says | 0 for an answer with these fields, each a name and a value, 1 `NotFound`, 2 `Refused`, 3 `Worked`, 4 not `Worked`, 5 for the stored row with these fields changed |
+
+[proof.md](proof.md#tests-about-every-case-proven) says what is done with it.
 
 ## What Lean checks
 

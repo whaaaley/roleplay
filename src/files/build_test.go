@@ -60,7 +60,7 @@ func built(t *testing.T, program string) ([]uint32, string) {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	if err := Build(&out, from, to); err != nil {
+	if err := Build(&out, from, to, ""); err != nil {
 		if _, err := os.Stat(to); err == nil {
 			t.Error("a program that is refused left a file")
 		}
@@ -250,7 +250,7 @@ func TestBuildRefusesARoleThatIsFoundInAnotherWay(t *testing.T) {
 				}
 			}
 			var out bytes.Buffer
-			err := Build(&out, copied, filepath.Join(copied, "program"))
+			err := Build(&out, copied, filepath.Join(copied, "program"), "")
 			if one.old == "" {
 				if err != nil {
 					t.Error(out.String(), err)

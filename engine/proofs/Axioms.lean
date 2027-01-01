@@ -9,3 +9,5 @@ import Engine
 #print axioms Engine.visitors_sign_in
 #print axioms Engine.starts_again_or_ends
 #print axioms Roleplay.File.read_is
+#print axioms Engine.said_proven_holds
+#print axioms Roleplay.File.readTests_is

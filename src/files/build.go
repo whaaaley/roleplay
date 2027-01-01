@@ -10,8 +10,8 @@ import (
 	"github.com/whaaaley/roleplay/src/program"
 )
 
-// Build checks the program at from and writes it to a file, as the engine runs it. It doesn't run its tests.
-func Build(out io.Writer, from, to string) error {
+// Build checks the program at from and writes it to a file, as the engine runs it. With tests, it writes those about every case to that file, for Lean to prove. It doesn't run any.
+func Build(out io.Writer, from, to, tests string) error {
 	paths, err := find(from)
 	if err != nil {
 		return err
@@ -32,14 +32,27 @@ func Build(out io.Writer, from, to string) error {
 	}
 	var tables []*program.Table
 	var procedures []*program.Procedure
+	var trials []program.Test
 	for _, file := range made {
 		tables = append(tables, file.Tables...)
 		procedures = append(procedures, file.Procedures...)
+		for _, step := range file.Tests {
+			if test, ours := step.(program.Test); ours {
+				trials = append(trials, test)
+			}
+		}
 	}
 	numbers, err := packed.Program(tables, procedures)
 	if err != nil {
 		return err
 	}
+	if err := write(to, numbers); err != nil || tests == "" {
+		return err
+	}
+	return write(tests, packed.Tests(procedures, trials))
+}
+
+func write(to string, numbers []uint32) error {
 	held, err := binary.Append(nil, binary.LittleEndian, numbers)
 	if err != nil {
 		return err

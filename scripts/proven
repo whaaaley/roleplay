@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Lets Lean prove the tests about every case in testdata/proven, and looks that it proves no wrong one.
+# Each of the wrong ones is the same program with one line changed: a mistake in the procedure, or a test that says too much.
+# Lean and Talos come from the watertight project next door.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ELAN_HOME=${ELAN_HOME:-$(realpath ../watertight)/.tools/elan}
+export ELAN_HOME
+lake() { nice -n 19 "$ELAN_HOME/bin/lake" "$@"; }
+out=$PWD/engine/build/proven
+mkdir -p "$out"
+owner="The owner changes the title, and nothing else"
+others="Nobody else changes anything"
+
+# build <name> <program> checks a program and adds its two files to those that Lean gets.
+files=()
+build() {
+  build/roleplay build "$2" "$out/$1.program" "$out/$1.tests"
+  files+=("$out/$1.program" "$out/$1.tests")
+}
+
+# wrong <name> <test that isn't proven any more> <sed script> changes the program in one way.
+names=()
+tests=()
+wrong() {
+  sed "$3" testdata/proven/bookmarks.roleplay > "$out/$1.roleplay"
+  ! cmp -s testdata/proven/bookmarks.roleplay "$out/$1.roleplay" || { echo "$1 changes nothing"; exit 1; }
+  build "$1" "$out/$1.roleplay"
+  names+=("$1")
+  tests+=("$2")
+}
+
+# says <name> <test> gives what was said about this test in this program.
+says() {
+  awk -v file="$out/$1.tests" -v test="  $2: " '/^[^ ]/ { in_it = $0 == file } in_it && index($0, test) == 1 { print substr($0, length(test) + 1) }' <<< "$said"
+}
+
+go build -o build/roleplay .
+# A test passes only when it is proven and when made-up cases reach each of its lines, since a statement about nothing can be proven too.
+build/roleplay test testdata/proven
+
+build right testdata/proven
+wrong title-into-address "$owner" 's/edit(title): owner/edit(title, url): owner/; s/found with { title: newTitle }/found with { url: newTitle }/; s/newTitle: Bookmark.title)/newTitle: text(1 to 512))/'
+wrong nothing-saved "$owner" '/^  save updated$/d; s/^  return updated pick/  return found pick/'
+wrong old-title-answered "$owner" 's/^  return updated pick/  return found pick/'
+wrong owner-may-not-edit "$owner" 's/edit(title): owner/edit(url): owner/'
+wrong everyone-sees-the-owner "$others" 's/^  if (asker.id != article.owner)$/  if (asker.id == article.owner)/'
+wrong title-stays "$owner" 's/^    expect read \(.*\) == article with .*/    expect read \1 == article/'
+wrong address-left-out "$owner" 's/, url: article.url }/, url: article.title }/'
+wrong said-of-everybody "$others" 's/^  if (asker.id != article.owner)$/  if (asker.id != article.owner || article.title != newTitle)/'
+wrong too-much-at-the-end "$others" 's/^    expect answer == NotFound$/    expect answer == Refused/'
+wrong not-known-yet "$others" 's/^  given article: Bookmark,/  given other: Bookmark, article: Bookmark,/; s/asker.id != article.owner/asker.id != other.owner/'
+
+cd engine/proofs
+lake build --quiet Engine.Tests
+said=$(lake env lean --run Prove.lean "${files[@]}")
+# The tests of one program say nothing about another.
+if lake env lean --run Prove.lean "$out/right.program" "$out/right.program" > /dev/null 2>&1; then echo "a program passes as its own tests"; exit 1; fi
+
+failed=0
+for test in "$owner" "$others"; do
+  found=$(says right "$test")
+  echo "$test: $found"
+  [[ $found = "proven for every case" ]] || failed=1
+done
+for i in "${!names[@]}"; do
+  found=$(says "${names[i]}" "${tests[i]}")
+  [[ $found = "tried with 500 cases, since "* ]] || { echo "${names[i]}: not noticed in \"${tests[i]}\", which is $found"; failed=1; }
+done
+[[ $failed = 0 ]] || { echo "$said"; exit 1; }
+echo "2 of 2 tests about every case are proven, and 0 need help. None of ${#names[@]} wrong ones is"

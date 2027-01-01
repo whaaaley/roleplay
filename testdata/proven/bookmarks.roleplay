@@ -1,0 +1,65 @@
+// bookmarks of one owner each, with two tests about every case that Lean proves, and one with rows for people to read
+
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+caller signedIn { knownUser }
+
+use login for knownUser
+use memory for read, save
+
+table Bookmark
+  owner: User
+  url: text(1 to 2048)
+  title: text(1 to 512)
+
+  can
+    read: owner
+    edit(title): owner
+
+procedure updateBookmark(id: Bookmark.id, newTitle: Bookmark.title)
+  fails: "Failed to save the bookmark."
+  only: edits Bookmark where { id }
+
+  const found = read Bookmark where { id } pick { id, title, url }
+  if (found == Nothing) return NotFound
+
+  const updated = found with { title: newTitle }
+  save updated
+  return updated pick { id, title, url }
+
+test "Only the owner changes the title"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const article = new Bookmark { owner: mia.id, url: "https://example.com", title: "Old" }
+  save article
+
+  expect someone asks updateBookmark(article.id, "New")
+    mia: Worked
+    dan: NotFound
+    visitor: SignedOut
+
+  expect read Bookmark where { id: article.id } == article with { title: "New" }
+
+test "The owner changes the title, and nothing else"
+  given article: Bookmark, asker: User, newTitle: Bookmark.title
+
+  const answer = asker asks updateBookmark(article.id, newTitle)
+
+  if (asker.id == article.owner)
+    expect answer == { id: article.id, title: newTitle, url: article.url }
+    expect read Bookmark where { id: article.id } == article with { title: newTitle }
+
+test "Nobody else changes anything"
+  given article: Bookmark, asker: User, newTitle: Bookmark.title
+
+  const answer = asker asks updateBookmark(article.id, newTitle)
+
+  if (asker.id != article.owner)
+    expect answer == NotFound
+    expect read Bookmark where { id: article.id } == article

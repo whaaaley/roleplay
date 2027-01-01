@@ -75,8 +75,8 @@ It is early, and nothing here is ready for a real app.
 
 - **Works:** a REPL, functions, lists, tables with rights, roles and secrets, programs in one file or several, writes that go through as one or not at all, and tests. A test can be about every case: it is tried with 500 made-up ones, and one that fails is shown as a small test of its own. It names each test that a right still needs, and each way to break the program that no test notices. Rows are kept in memory.
 - **Begun:** the engine, one small WebAssembly file that runs a program as data. So far it knows a procedure that reads one row, changes it and answers, and it runs here with Cloudflare's runtime and a local database.
-- **Not built yet:** proofs of tests about every case, calling on other code, and everything that puts a program online.
-- **Proven in Lean:** the rules for one table, and that the engine does what a program means, for every program it knows. The runner here is tested, not proven, and so is the glue around the engine.
+- **Not built yet:** calling on other code, and everything that puts a program online.
+- **Proven in Lean:** the rules for one table, and that the engine does what a program means, for every program it knows. A test about every case is proven too, without writing a proof, when it is about one procedure like that and asks for no role. The runner here is tested, not proven, and so is the glue around the engine.
 
 [docs/pieces.md](docs/pieces.md) has the order in which the rest gets built.
 
@@ -113,6 +113,7 @@ build/roleplay test testdata/roles   # runs the tests of a program in three file
 - `scripts/repl --test` checks the Go code.
 - `scripts/check` holds each example in `docs/` to the dictionary, and `scripts/tries` breaks the rules on purpose to see whether that notices.
 - `scripts/engine` checks the engine and its proofs. It needs Lean and the tools of [watertight](https://github.com/whaaaley/watertight) next door.
+- `scripts/proven` lets Lean prove the tests about every case in `testdata/proven`, and looks that it proves no wrong one.
 - `scripts/fuzz` makes up programs, entries and keys, and looks whether one of them crashes it or never ends.
 
 ## License

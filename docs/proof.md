@@ -71,10 +71,40 @@ What it takes, in this order:
 
 1. **`given` with a type in a test.** Decided on December 31, and in [tests.md](tests.md#about-every-case).
 2. **The meaning of every word in Lean.** The small part has a handful of them.
-3. **Something that finds the proofs.** A procedure has only a few ways through and no endless loop, so most should be found without help. For `updateBookmark` it took about twenty lines, by hand. Whether a solver finds them alone hasn't been tried.
+3. **Something that finds the proofs.** A procedure has only a few ways through and no endless loop, so most should be found without help. For `updateBookmark` it took about twenty lines, by hand. No solver is needed for this small part: [one check](#tests-about-every-case-proven) does it.
 4. **An engine that is proven,** once for every program. Otherwise the program on paper is proven, and not what runs. [structure.md](structure.md#the-engine) has it, decided on December 31.
 5. **The ground.** That D1 stores what it is told stays trusted, and is tested.
 6. **A look at the statements.** A proof can't know whether they say what somebody wants, or whether one is empty. A person reads them, and the compiler can break a program on purpose and see whether a proof notices.
+
+## Tests about every case, proven
+
+`scripts/proven` proves the two tests of this kind in `testdata/proven`, a table of bookmarks where each has only an owner. It needs no proof written for them:
+
+```
+The owner changes the title, and nothing else: proven for every case
+Nobody else changes anything: proven for every case
+```
+
+**How it goes.** `roleplay build <program> <to> <tests>` writes the program to one file, and its tests about every case to another. For each fact of the table, such as `owner`, it is true of who asks or it isn't. So there are only so many ways through the procedure. Lean goes through each of them with names in place of values, and looks whether each `expect` comes out. On a way where its `if` is false, it isn't looked at.
+
+**Why that is a proof.** `said_proven_holds` in `engine/proofs/Engine/Tests.lean` is proven once, for every program and every test: when this check says proven, the test holds whatever is stored, whoever is signed in, whatever the roles find and whatever `given` stands for. What the program does there is the same meaning that the engine is proven to keep to, in [file.md](file.md#what-is-proven).
+
+**What it finds.** Ten versions with one change each aren't proven: four mistakes in the procedure, such as the new title in the address, five tests that say too much, and one that can't be written down yet.
+
+**What it can't decide yet** stays tried with 500 cases, and the line says why:
+
+- a test with a second request, with another row than the one asked for, or about a name or any other field of who asks,
+- a condition with a role, such as `asker.id in editor(article.team)`, which comes with [piece 15](pieces.md),
+- an `expect` about anything but the whole answer or the whole row, or one that names the text of a `Refused`,
+- a table whose rights ask for more than 12 facts, since each more doubles the ways,
+- a test that rests on a type, such as that a title is never empty. The check knows no types.
+
+**What it takes for granted:**
+
+- **The step from the text to the two files,** as in file.md. What Lean read is exactly what stands in them, but only the compiler knows that it is what the test says.
+- **Lean's own compiler,** which runs the check. The theorem is about the check as it is written.
+- **A case that reaches it.** A statement about nothing can be proven. So `roleplay test` has to pass first, and it fails when no made-up case reaches an `expect`. `scripts/proven` runs it before.
+- **What the two sides of a case are.** Somebody is signed in, and the row they ask for is there. `madeAt` isn't in it.
 
 ## Hurdles, and what was made simpler
 

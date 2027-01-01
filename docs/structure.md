@@ -170,7 +170,7 @@ Each stands in a folder of its own in `src/`, and knows only those named in its 
 | words | | the table of words | tree |
 | reader | the text of a file, and a table of words | a tree, or a mistake with its line | tree |
 | program | | how a checked program looks: each name, type, limit and right is known, and each thing it wants from outside is named. | nothing |
-| packed | a checked program | the numbers of its [file](file.md), or what in it the engine doesn't know yet | program |
+| packed | a checked program | the numbers of its [file](file.md), or what in it the engine doesn't know yet, and its tests about every case for Lean | program |
 | checker | the trees of all files, and what the tools promise | a checked program, or mistakes | tree, program |
 | needed | a checked program | the tests it has to have, and which of them nothing has shown yet | program |
 | breaks | a checked program | small ways to break it, each with a way to mend it again | program, needed |

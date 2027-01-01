@@ -93,7 +93,7 @@ From here on there is the [engine](structure.md#the-engine): one WebAssembly fil
 ### Piece 10: tests about every case, proven
 
 - **Needs:** pieces 7 and 9.
-- **New:** Lean tries to prove each such test, from what the program's file means. It needs no look at WebAssembly. An `expect` that was proven helps with the next one.
+- **New:** Lean tries to prove each such test, from what the program's file means. It needs no look at WebAssembly. Written as one check that is proven once for all programs, so no test needs a proof of its own. A test it can't decide stays tried with 500 cases, and help from an `expect` that was proven before comes when one needs it: [proof.md](proof.md#tests-about-every-case-proven).
 - **Shown by:** a table of bookmarks with only an owner, without teams and roles, and two tests about every case for it: the owner changes the title and nothing else, and nobody else changes anything. Its rights need only the first of piece 9's four facts. The tests with roles, in tests.md and domain.md, come in piece 15. Each test says "proven for every case", or still "tried with 500 cases", and it is counted how many need help. Pieces 12 to 15 do the same with the tests of the words they add.
 
 ### Piece 11: the glue, for one procedure
