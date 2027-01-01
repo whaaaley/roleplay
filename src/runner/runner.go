@@ -124,9 +124,15 @@ func (r *Runner) Run(ctx context.Context, steps []program.Step) error {
 	return err
 }
 
-// Briefly leaves out what is only there to be read, such as a smaller case of the same mistake. hints are those of the test that it runs, or nil, and most is how much work it may take.
-func (r *Runner) Briefly(hints *Hints, most int) *Runner {
-	r.brief, r.hints, r.Most = true, hints, min(r.Most, most)
+// Aimed makes the cases of the only test it runs from these hints. With nil they come from the program as it is now.
+func (r *Runner) Aimed(hints *Hints) *Runner {
+	r.hints = hints
+	return r
+}
+
+// Briefly leaves out what is only there to be read, such as a smaller case of the same mistake. most is how much work it may take.
+func (r *Runner) Briefly(most int) *Runner {
+	r.brief, r.Most = true, min(r.Most, most)
 	return r
 }
 

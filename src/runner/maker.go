@@ -100,6 +100,9 @@ func spreads(tables []*program.Table, near, removed map[*program.Table]bool) {
 // made gives the case with this number. lacks is a table of which no row could be made.
 func (m *maker) made(at int) (one example, lacks string) {
 	c := &making{maker: m, Rand: rand.New(rand.NewPCG(m.seed, uint64(at))), under: map[*program.Table]bool{}}
+	// What the case before took is free again.
+	r := m.run
+	r.store, r.last, r.held, r.pending, r.kept = empty(), request{}, 0, 0, 0
 	c.example = example{store: empty(), gone: map[key]row{}}
 	for i, table := range m.tables {
 		count := c.IntN(4)
@@ -399,10 +402,17 @@ func (c *making) value(kind program.Type) any {
 	made := c.new(kind)
 	switch made.(type) {
 	case int64, string, moment:
-		c.used = append(c.used, made)
+		if len(c.used) < remembered {
+			c.used = append(c.used, made)
+		} else {
+			c.used[c.IntN(remembered)] = made
+		}
 	}
 	return made
 }
+
+// remembered is how many values of a case can be used in it again.
+const remembered = 200
 
 // again gives a value that stands somewhere already, if one fits.
 func (c *making) again(kind program.Type) any {
@@ -465,7 +475,9 @@ func (c *making) new(kind program.Type) any {
 	case program.Secret:
 		return c.secret(kind)
 	case program.List:
-		made := make([]any, kind.Low+c.Int64N(min(kind.High-kind.Low, 3)+1))
+		long := c.long(kind)
+		c.run.takes(long, 100)
+		made := make([]any, long)
 		for i := range made {
 			made[i] = c.value(kind.Of)
 		}
@@ -478,6 +490,22 @@ func (c *making) new(kind program.Type) any {
 		return made
 	}
 	return nothing{}
+}
+
+// longestList is how many items a list has at most in a case, unless it can't have fewer.
+const longestList = 100
+
+// long says how many items a list gets: mostly few, and now and then as many as the program names, or as there can be.
+func (c *making) long(kind program.List) int64 {
+	if most := min(kind.High, max(kind.Low, longestList)); c.IntN(3) == 0 {
+		all := []int64{most, kind.Low + c.Int64N(most-kind.Low+1)}
+		for _, one := range c.numbers {
+			all = append(all, one-1, one, one+1)
+		}
+		all = slices.DeleteFunc(all, func(one int64) bool { return one < kind.Low || one > most })
+		return all[c.IntN(len(all))]
+	}
+	return kind.Low + c.Int64N(min(kind.High-kind.Low, 3)+1)
 }
 
 // secret draws one for a new row, and as a given it is mostly one that is there.
@@ -545,6 +573,7 @@ func (c *making) text(kind program.Text) any {
 }
 
 func (c *making) letters(long int64) string {
+	c.run.takes(long, 1)
 	c.run.spend(int(long) / 10)
 	return strings.Repeat(string(rune('a'+c.IntN(5))), int(long))
 }

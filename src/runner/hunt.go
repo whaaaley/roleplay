@@ -189,20 +189,27 @@ func (r *Runner) shrinks(test program.Test, m *maker, one example, at int, err e
 	}
 	// Making it smaller is work of its own. When it runs out, the smallest case so far is taken.
 	r.left = r.Most
-	one = m.smaller(one, func(one example) bool {
-		var other Failed
-		if !errors.As(r.trial(test, one), &other) || other.limit || r.hunt.at != place {
-			return false
-		}
-		failed = other
-		return true
+	smallest := one
+	ends := r.trying(func() {
+		m.smaller(one, func(one example) bool {
+			var other Failed
+			if !errors.As(r.trial(test, one), &other) || other.limit || r.hunt.at != place {
+				return false
+			}
+			smallest, failed = one, other
+			return true
+		})
 	})
+	var ended Failed
+	if ends != nil && (!errors.As(ends, &ended) || !ended.limit) {
+		panic(ends)
+	}
+	one = smallest
 	// So is writing it down, and this case is known to need no more than that.
 	r.left = r.Most
 	r.hunt.shows = true
 	if err := r.trial(test, one); err != nil {
 		// Only an if can end it here. What stands above is written down all the same.
-		var ended Failed
 		if !errors.As(err, &ended) {
 			panic(err)
 		}

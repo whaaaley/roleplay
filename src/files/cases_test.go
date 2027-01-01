@@ -324,7 +324,13 @@ func TestShownCases(t *testing.T) {
 			if out, err := run(t, map[string]string{"x.roleplay": texts[0]}, "x.roleplay"); len(paths) == 1 && err != nil {
 				t.Fatalf("unbroken, it gives %v and\n%s", err, out)
 			}
-			count := 0
+			// noticed counts how many breaks each test about every case finds. The cases are those of the whole program.
+			noticed, hints := map[string]int{}, map[string]*runner.Hints{}
+			for _, test := range made[0].Tests {
+				if every(test) > 0 {
+					noticed[test.(program.Test).Title], hints[test.(program.Test).Title] = 0, runner.Hint(test.(program.Test))
+				}
+			}
 			for at, one := range slices.Concat(breaks.Of(parts(made))...) {
 				for _, test := range made[0].Tests {
 					if every(test) == 0 {
@@ -332,12 +338,12 @@ func TestShownCases(t *testing.T) {
 					}
 					mend := one.Put()
 					var failed runner.Failed
-					err := alone(t, test)
+					title := test.(program.Test).Title
+					err := alone(t, test, hints[title])
 					mend()
 					if !errors.As(err, &failed) || failed.Case == nil {
 						continue
 					}
-					count++
 					shown := strings.Join(failed.Case.Show(strings.Split(texts[0], "\n")), "\n") + "\n"
 					begins, _, _ := strings.Cut(texts[0], "\ntest ")
 					other := slices.Clone(texts)
@@ -349,17 +355,22 @@ func TestShownCases(t *testing.T) {
 					}
 					slices.Concat(breaks.Of(parts(again))...)[at].Put()
 					var replayed runner.Failed
-					if err := alone(t, again[0].Tests[0]); !errors.As(err, &replayed) || replayed.Cut() {
+					if err := alone(t, again[0].Tests[0], nil); !errors.As(err, &replayed) || replayed.Cut() {
 						t.Errorf("when %s, this is shown, and it ends with %v\n%s", one.Says, err, shown)
 						continue
 					}
 					if before, after := place(shownBy.ReplaceAllString(failed.Says, ""), texts[0]), place(replayed.Says, other[0]); before != after {
 						t.Errorf("when %s, it fails with\n%s\nand what is shown with\n%s\n%s", one.Says, before, after, shown)
+						continue
 					}
+					noticed[title]++
 				}
 			}
-			if count < 3 {
-				t.Errorf("only %d breaks were noticed", count)
+			for title, count := range noticed {
+				// No small break lets somebody find a row that isn't there.
+				if count == 0 && title != "A board that isn't there can't be found" {
+					t.Errorf("no break is noticed by %q", title)
+				}
 			}
 		})
 	}
@@ -595,13 +606,53 @@ test "T"
 	}
 }
 
-func alone(t *testing.T, test program.Step) (err error) {
+// TestListsOfEveryCase has givens that are lists: long ones, lists of lists, and some that don't fit into memory.
+func TestListsOfEveryCase(t *testing.T) {
+	long := "function long(xs: number(0 to 9)[0 to 9000000000]) gives number(0 to 9000000000)\n  return length(xs)\n\ntest \"T\"\n  given xs: number(0 to 9)"
+	for name, one := range map[string]struct{ program, want string }{
+		"a length named in the test": {long + "[0 to 10]\n\n  if (length(xs) >= 4)\n    expect long(xs) == length(xs)\n", "1 passed, 0 failed"},
+		"the longest there can be":   {long + "[0 to 40]\n\n  const all = long(xs)\n  expect all * 2 != 80\n", "line 8 isn't true: it is 80"},
+		"more than fits in":          {long + "[5000000000 to 9000000000]\n\n  expect long(xs) == 3\n", "more doesn't fit in"},
+		"nearly more than fits in":   {long + "[90000000 to 90000000]\n\n  expect long(xs) == 3\n", "more doesn't fit in"},
+		"lists in lists":             {long + "[1000000 to 1000000][1000000 to 1000000]\n\n  expect long(first(xs)) == 3\n", "more doesn't fit in"},
+		"a long list made smaller":   {long + "[3000 to 3000]\n\n  expect long(xs) == 3\n", "isn't true: it is 3000"},
+		"many beside each other":     {long + "[1000 to 1000][1000 to 1000]\n  given ys: number(0 to 9)[1000 to 1000][1000 to 1000]\n  given zs: number(0 to 9)[1000 to 1000][1000 to 1000]\n\n  expect long(first(xs)) == 3\n", "more doesn't fit in"},
+		"texts that don't fit in":    {"function size(words: text(0 to 1000000)[0 to 9000000000]) gives number(0 to 9000000000)\n  return length(words)\n\ntest \"T\"\n  given words: text(1000000 to 1000000)[200 to 200]\n\n  expect size(words) == 3\n", "more doesn't fit in"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got, _ := runs(t, map[string]string{"x.roleplay": one.program}, looks{}, "x.roleplay"); !strings.Contains(got, one.want) {
+				t.Errorf("it gives\n%s", got)
+			}
+		})
+	}
+	for _, kind := range []string{"number(0 to 9)[1 to 1][0 to 3]", "number(0 to 9)[0 to 2][1 to 3]", "number(0 to 9)[0 to 2][0 to 3][0 to 3]", "optional text(1 to 3)[0 to 3]", "{ a: number(0 to 9)[0 to 2], b: boolean }[0 to 3]", "{ a: optional text(1 to 3), b: number(2 to 3)[2 to 2][0 to 1] }"} {
+		t.Run(kind, func(t *testing.T) {
+			begins := "function same(one: " + kind + ", n: number(0 to 9)) gives number(0 to 9)\n  return n\n\n"
+			program := begins + "test \"T\"\n  given one: " + kind + ", n: number(0 to 9)\n\n  expect same(one, n) == 10 - 1\n"
+			for range 2 {
+				got, _ := runs(t, map[string]string{"x.roleplay": program}, looks{}, "x.roleplay")
+				if !strings.Contains(got, "isn't true: it is 0, and not 9") {
+					t.Fatalf("it gives\n%s\nfor\n%s", got, program)
+				}
+				_, shown, there := strings.Cut(got, "as small as it got:\n")
+				if !there {
+					break
+				}
+				shown, _, _ = strings.Cut(shown, "0 passed")
+				program = begins + strings.ReplaceAll(shown, "\n      ", "\n")[6:]
+			}
+		})
+	}
+}
+
+// alone runs one test with cases made from these hints, or from the program as it is now.
+func alone(t *testing.T, test program.Step, hints *runner.Hints) (err error) {
 	defer func() {
 		if caught := recover(); caught != nil {
 			err = fmt.Errorf("%v", caught)
 		}
 	}()
-	return runner.New(silent{}).Run(t.Context(), []program.Step{test})
+	return runner.New(silent{}).Aimed(hints).Run(t.Context(), []program.Step{test})
 }
 
 // asked gives a test that asks each of these, since a procedure needs one.

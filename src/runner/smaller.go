@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"iter"
 	"maps"
 	"slices"
 	"strings"
@@ -33,22 +34,28 @@ func (m *maker) smaller(one example, fails func(example) bool) example {
 		}
 		for _, at := range sorted(one.store) {
 			for _, field := range at.of.Fields {
-				for _, is := range m.plainer(field.Kind, one.store.rows[at].fields[field.Name]) {
+				for is := range m.plainer(field.Kind, one.store.rows[at].fields[field.Name]) {
 					if try(m.with(one, at, field.Name, is)) {
 						again = true
 						break
+					}
+					if left == 0 {
+						return one
 					}
 				}
 			}
 		}
 		for i, given := range m.test.Given {
-			for _, is := range m.plainer(given.Kind, one.given[i]) {
+			for is := range m.plainer(given.Kind, one.given[i]) {
 				other := one
 				other.given = slices.Clone(one.given)
 				other.given[i] = is
 				if try(other, true) {
 					again = true
 					break
+				}
+				if left == 0 {
+					return one
 				}
 			}
 		}
@@ -116,14 +123,18 @@ func (m *maker) with(e example, at key, name string, is any) (example, bool) {
 	return e, true
 }
 
-// plainer gives values that are easier to read than this one and fit as well, the plainest first.
-func (m *maker) plainer(kind program.Type, is any) []any {
-	var all []any
+// plainer gives values that are easier to read than this one and fit as well, the plainest first. Each is made only when it is asked for, since of a long list there can be very many.
+func (m *maker) plainer(kind program.Type, is any) iter.Seq[any] {
+	return func(yield func(any) bool) { m.plain(kind, is, yield) }
+}
+
+// plain hands them on, and says whether more are wanted.
+func (m *maker) plain(kind program.Type, is any, yield func(any) bool) bool {
 	if optional, ours := kind.(program.Optional); ours {
 		if (is == nothing{}) {
-			return nil
+			return true
 		}
-		return append([]any{nothing{}}, m.plainer(optional.Of, is)...)
+		return yield(nothing{}) && m.plain(optional.Of, is, yield)
 	}
 	switch is := is.(type) {
 	case int64:
@@ -132,8 +143,8 @@ func (m *maker) plainer(kind program.Type, is any) []any {
 			if one == is {
 				break
 			}
-			if within(limits, one) {
-				all = append(all, one)
+			if within(limits, one) && !yield(one) {
+				return false
 			}
 		}
 	case string:
@@ -143,41 +154,45 @@ func (m *maker) plainer(kind program.Type, is any) []any {
 			if one == is {
 				break
 			}
-			all = append(all, one)
+			if !yield(one) {
+				return false
+			}
 		}
 	case bool:
-		if is {
-			all = append(all, false)
-		}
+		return !is || yield(false)
 	case moment:
-		if is != m.now {
-			all = append(all, m.now)
-		}
+		return is == m.now || yield(m.now)
 	case list:
 		of := kind.(program.List)
-		if int64(len(is.items)) > of.Low {
-			all = append(all, m.run.listed(is.items[:of.Low]), m.run.listed(is.items[:len(is.items)-1]))
+		for _, long := range []int{int(of.Low), len(is.items) / 2, len(is.items) - 1} {
+			if long >= int(of.Low) && long < len(is.items) && !yield(m.run.listed(is.items[:long])) {
+				return false
+			}
 		}
 		for i, item := range is.items {
-			for _, one := range m.plainer(of.Of, item) {
+			for one := range m.plainer(of.Of, item) {
 				items := slices.Clone(is.items)
 				items[i] = one
-				all = append(all, m.run.listed(items))
+				if !yield(m.run.listed(items)) {
+					return false
+				}
 			}
 		}
 	case record:
 		of := kind.(program.Set)
 		for i, name := range of.Names {
-			for _, one := range m.plainer(of.Kinds[i], is.fields[name]) {
+			for one := range m.plainer(of.Kinds[i], is.fields[name]) {
 				other := record{names: is.names, fields: maps.Clone(is.fields)}
 				other.fields[name] = one
-				all = append(all, other)
+				if !yield(other) {
+					return false
+				}
 			}
 		}
 	case choice:
 		if first := (choice{is.of, is.of.Values[0]}); is != first {
-			all = append(all, first)
+			return yield(first)
 		}
 	}
-	return all
+	return true
 }

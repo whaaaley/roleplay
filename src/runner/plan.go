@@ -70,6 +70,11 @@ func (r *Runner) keeps(bytes int) {
 	r.kept += bytes
 }
 
+// takes counts so many parts of this size before they are made, and that can be more than any memory holds.
+func (r *Runner) takes(many, each int64) {
+	r.keeps(int(min(many, int64(r.Room)/each+1) * each))
+}
+
 func (r *Runner) together(steps []program.Step) {
 	r.planning = true
 	r.steps(steps)

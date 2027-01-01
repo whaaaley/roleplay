@@ -258,6 +258,7 @@ The two aren't the same, and the second is never called proven. Whoever wants on
 
 - `madeAt` is the time of the test in every row.
 - The id of a person is always that of somebody who is there. Any other id can also be one of a row that was never saved.
+- A list has at most 100 items, and a text at most 1000 characters, unless the type asks for more or the program has a longer text in it. Most are far shorter. So what happens only with a longer one isn't tried, and where an `expect` needs one, the message says that the cases missed it.
 - A test with rows can't name a time other than `now` yet. A case that needs one is printed with the time written out, so that a person can read it, but it doesn't compile.
 
 **The compiler can't see that a test asks too little.** It helps by breaking the program on purpose, in one small way at a time, and runs the tests again. It names each break that no test notices:

@@ -93,7 +93,7 @@ func (t *try) runs(ctx context.Context, left *int) (came int) {
 	if *left <= 0 {
 		return unclear
 	}
-	one := runner.New(silent{}).Briefly(t.hints, *left)
+	one := runner.New(silent{}).Aimed(t.hints).Briefly(*left)
 	defer func() {
 		*left -= one.Worked()
 		// A broken program can come to what the checker rules out, such as a field of Nothing. Then it is noticed as well.

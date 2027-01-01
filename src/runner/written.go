@@ -11,6 +11,7 @@ import (
 
 // writer writes a case down as a test with rows of its own.
 type writer struct {
+	run *Runner
 	*program.Test
 	example
 	lines []line
@@ -52,7 +53,7 @@ func (c *Case) Show(source []string) []string {
 
 // written puts a case and the lines that the test came to into a test of its own.
 func (r *Runner) written(test program.Test, one example) *Case {
-	w := &writer{Test: &test, example: one, now: r.now, called: map[key]string{}, under: map[key]bool{}}
+	w := &writer{run: r, Test: &test, example: one, now: r.now, called: map[key]string{}, under: map[key]bool{}}
 	w.add(`test "%s"`, test.Title)
 	trail := r.hunt.trail
 	// The time comes first, since the rows are made at it.
@@ -76,11 +77,7 @@ func (r *Runner) written(test program.Test, one example) *Case {
 		w.add("  save %s", name)
 	}
 	for i, given := range test.Given {
-		name := w.says(one.given[i])
-		if kind, ours := given.Kind.(program.List); ours && name == "[]" {
-			// Nothing else would say what could be in it.
-			name = "[" + w.says(w.sample(kind.Of)) + "] limit 0"
-		}
+		name := w.typed(one.given[i], given.Kind)
 		if name != given.Name {
 			w.add("  const %s = %s", given.Name, name)
 		}
@@ -110,6 +107,33 @@ func timed(step program.Step) bool {
 	return ours && !slices.ContainsFunc(several.Steps, func(one program.Step) bool { _, clock := one.(program.Clock); return !clock })
 }
 
+// typed writes a value of this type. Of an empty list nothing else would say what could be in it, so it is made from a longer one.
+func (w *writer) typed(is any, kind program.Type) string {
+	if optional, ours := kind.(program.Optional); ours && is != any(nothing{}) {
+		kind = optional.Of
+	}
+	switch kind := kind.(type) {
+	case program.List:
+		items := is.(list).items
+		if len(items) == 0 {
+			return "[" + w.typed(w.sample(kind.Of), kind.Of) + "] limit 0"
+		}
+		parts := make([]string, len(items))
+		for i, one := range items {
+			parts[i] = w.typed(one, kind.Of)
+		}
+		return "[" + strings.Join(parts, ", ") + "]"
+	case program.Set:
+		of := is.(record)
+		parts := make([]string, len(kind.Names))
+		for i, name := range kind.Names {
+			parts[i] = name + ": " + w.typed(of.fields[name], kind.Kinds[i])
+		}
+		return "{ " + strings.Join(parts, ", ") + " }"
+	}
+	return w.says(is)
+}
+
 // sample gives some value of this type.
 func (w *writer) sample(kind program.Type) any {
 	switch kind := kind.(type) {
@@ -129,6 +153,14 @@ func (w *writer) sample(kind program.Type) any {
 				return at
 			}
 		}
+	case program.List:
+		// Each item takes room as in a case, and where that isn't there, the case couldn't be tried either.
+		w.run.takes(kind.Low, 100)
+		items := make([]any, kind.Low)
+		for i := range items {
+			items[i] = w.sample(kind.Of)
+		}
+		return w.run.listed(items)
 	case program.Set:
 		made := record{names: kind.Names, fields: map[string]any{}}
 		for i, name := range kind.Names {
