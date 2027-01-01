@@ -18,6 +18,9 @@ def onSteps (one : Steps → Option Steps) (f : File) : File :=
 def onProcedure (one : Procedure → Procedure) (f : File) : File := { f with procedures := f.procedures.map one }
 def onTable (one : Roleplay.File.Table → Roleplay.File.Table) (f : File) : File := { f with tables := f.tables.map one }
 
+/-- 33 more fields, which all fit but for their number. -/
+def wide : List Column := (List.range 33).map fun i => { name := s!"more{i}", kind := { optional := false, of := .text 1 2 } }
+
 def breaks : List (String × (File → File)) := [
   ("a title gets the id", onSteps fun | .change row sets rest => some (.change row (sets.map fun s => (s.1, 0)) rest) | _ => none),
   ("the id is set", onSteps fun | .change row _ rest => some (.change row [(0, 0)] rest) | _ => none),
@@ -54,6 +57,10 @@ def breaks : List (String × (File → File)) := [
   ("a field has a character in its name that the database can't read", onTable fun t => { t with fields := t.fields.modify 1 fun c => { c with name := c.name.push (Char.ofNat 0) } }),
   ("a table has a quote in its name", fun f => { f with names := f.names ++ ["No\"te"], people := f.people ++ [[]] }),
   ("an input begins with a digit", onProcedure fun p => { p with takes := p.takes ++ [{ name := "1st", kind := { optional := false, of := .text 1 2 } }] }),
+  ("more is asked for than a save can compare", fun f => { f with
+      tables := f.tables.map fun t => { t with fields := t.fields ++ wide, read := t.read ++ wide.map fun _ => 1, edit := t.edit ++ wide.map fun _ => 0 }
+      procedures := f.procedures.map fun p => { p with pick := p.pick ++ (List.range 33).map (· + ((f.tables[p.table]?.map (·.fields.length)).getD 0)) } }),
+  ("a name is too long", onTable fun t => { t with fields := t.fields.modify 1 fun c => { c with name := String.ofList (List.replicate 65 'a') } }),
   ("two tables differ only in a capital", fun f => { f with names := f.names ++ ["useR"], people := f.people ++ [[]] }),
   ("a table has the name of the one with the requests", fun f => { f with names := f.names ++ ["Request"], people := f.people ++ [[]] }),
   ("a field holds a person only in one of two places", fun f => { f with people := f.people.map (· ++ ["other"]) }),

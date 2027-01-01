@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire, stripTypeScriptTypes } from 'node:module'
 import { after, before, beforeEach, test } from 'node:test'
+import { read, save } from '../hooks/database.ts'
 import { ask as askApp, start as startApp } from '../hooks/drive.ts'
 
 const here = (path: string) => new URL(path, import.meta.url)
@@ -525,4 +526,71 @@ test('a procedure with a long text in it is read, and a file that is too large i
   const hooks = { read: async () => ({ there: true, facts: 1, row: ['Old', null] }), save: async () => saved }
   assert.deepEqual(await askApp(app, hooks, {} as D1Database, 'readDraft', mia, { id: draft }, 'r'), { kind: 'Worked', fields: { reviewer: null, title: 'Old' } })
   assert.throws(() => startApp(module, longer(most + 1)), RangeError)
+})
+
+test('a save as wide as the check allows goes through, with the longest names', async () => {
+  const folder = new URL('../build/agree/wide/', import.meta.url)
+  rmSync(folder, { recursive: true, force: true })
+  mkdirSync(folder, { recursive: true })
+  for (const name of ['people', 'teams']) cpSync(here(`../../testdata/engine/bookmarks/${name}.roleplay`), new URL(`${name}.roleplay`, folder))
+  const named = (start: string, i: number) => `${start}${'x'.repeat(61)}${String(i).padStart(2, '0')}`
+  const all = Array.from({ length: 32 }, (_, i) => ({ text: named('t', i), team: named('g', i), next: named('g', (i + 1) % 32) }))
+  const table = named('W', 0)
+  // Each field has other rights, and each right asks for a role, which is the longest question there is.
+  writeFileSync(new URL('wide.roleplay', folder), `// a table as wide as it gets
+
+from teams take { Team, TeamMember, TeamRole, editor }
+
+table ${table}
+  owner: User
+${all.map(({ text, team }) => `  ${team}: optional Team\n  ${text}: text(1 to 9)`).join('\n')}
+
+  can
+${all.map(({ text, team, next }) => `    read(${text}): editor(${team})\n    edit(${text}): editor(${team}), editor(${next})`).join('\n')}
+
+procedure widen(id: ${table}.id, one: ${table}.${all[0].text})
+  fails: "Failed to widen it."
+  only: edits ${table} where { id }
+
+  const found = read ${table} where { id } pick { ${all.map(({ text }) => text).join(', ')} }
+  if (found == Nothing) return NotFound
+
+  save found with { ${all.map(({ text }) => `${text}: one`).join(', ')} }
+  return found pick { ${all.map(({ text }) => text).join(', ')} }
+
+test "Nobody finds what isn't there"
+  const mia = new User { name: "Mia" }
+  save mia
+  const design = new Team { owner: mia.id, name: "Design" }
+  save design
+  save new TeamMember { team: design.id, user: mia.id, role: TeamRole.editor }
+  const row = new ${table} { owner: mia.id, ${all.map(({ text }) => `${text}: "Old"`).join(', ')} }
+  save row
+
+  const answer = mia asks widen(row.id, "New")
+  expect answer == NotFound
+`)
+  const file = new URL('../build/wide.program', import.meta.url)
+  const came = spawnSync(here('../../build/roleplay').pathname, ['build', folder.pathname, file.pathname], { encoding: 'utf8' })
+  assert.equal(came.status, 0, came.stdout.slice(0, 2000) + came.stderr.slice(0, 2000))
+  const name = `w${table.slice(1)}`
+  const app = startApp(new WebAssembly.Module(readFileSync(here('../build/engine.wasm'))), new Uint8Array(readFileSync(file)).buffer)
+  const row = async () => await db.prepare(`SELECT * FROM ${name}`).first<Record<string, unknown>>()
+  await run(`CREATE TABLE ${name} (id INTEGER PRIMARY KEY, owner INTEGER NOT NULL, ${all.map(({ text, team }) => `${team} INTEGER, ${text} TEXT NOT NULL`).join(', ')})`)
+  try {
+    await run(`INSERT INTO ${name} (id, owner, ${all.flatMap(({ text, team }) => [team, text]).join(', ')}) VALUES (1, ${mia}, ${all.map(() => `${design}, 'Old'`).join(', ')})`)
+    const asks = (me: number, request: string) => askApp(app, { read, save }, db, 'widen', me, { id: 1, one: 'New' }, request)
+    assert.deepEqual(await asks(ben, 'wide 1'), { kind: 'NotFound' })
+    assert.deepEqual(await asks(ana, 'wide 2'), { kind: 'Worked', fields: Object.fromEntries(all.map(({ text }) => [text, 'Old'])) })
+    const now = (await row())!
+    for (const { text } of all) assert.equal(now[text], 'New')
+  } finally {
+    await run(`DROP TABLE ${name}`)
+  }
+})
+
+test('the database takes no trigger or table that only one connection would see', async () => {
+  for (const sql of ['CREATE TEMP TRIGGER more AFTER UPDATE ON draft BEGIN SELECT 1; END', 'CREATE TEMP TABLE draft (id INTEGER)', `ATTACH ':memory:' AS other`]) {
+    await assert.rejects(db.prepare(sql).run(), /not authorized|SQLITE_AUTH/, sql)
+  }
 })

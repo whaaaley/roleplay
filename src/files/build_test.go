@@ -3,6 +3,7 @@ package files
 import (
 	"bytes"
 	"encoding/binary"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -129,6 +130,8 @@ func TestBuildRefusesWhatTheEngineDoesNotKnow(t *testing.T) {
 		{"two fields that differ in a capital", "  title: text(1 to 256)\n", "  title: text(1 to 256)\n  titLe: optional text(1 to 256)\n", "a database can't tell Note.titLe from Note.title, so one of them needs another name"},
 		{"two tables that differ in a capital", "table Note\n", "table NOte\n  owner: User\n\n  can\n    read: owner\n\ntable Note\n", "a database can't tell Note from NOte, so one of them needs another name"},
 		{"a table named like the one of the requests", "table Note\n", "table Request\n  owner: User\n\n  can\n    read: owner\n\ntable Note\n", "a database can't tell Request from the table of the requests, so one of them needs another name"},
+		{"a table with too many fields", "  title: text(1 to 256)\n", "  title: text(1 to 256)\n" + fields(98), "Note has more than 99 fields, and a database takes no more with the id"},
+		{"a name that is too long", "table Note\n", "table " + "N" + strings.Repeat("o", 64) + "\n  owner: User\n\n  can\n    read: owner\n\ntable Note\n", "N" + strings.Repeat("o", 64) + " is longer than 64 letters, and a database could run out of room for it"},
 		{"a field that is set twice", "  save found with { title: newTitle }\n", "  const made = found with { title: newTitle }\n  save made with { title: newTitle }\n", "go: title is set twice on the way to one row, and the engine doesn't know that yet"},
 		{"a row in a field", "(id: Note.id, newTitle: Note.title)", "(id: Note.id, newTitle: Note.title, by: User.id)", "go: owner points to a row, and the engine can set only texts yet"},
 		{"a program that is too large", "fails: \"No.\"", "fails: \"" + strings.Repeat("x", 262144) + "\"", "and a file for the engine has 262144 at most"},
@@ -144,6 +147,45 @@ func TestBuildRefusesWhatTheEngineDoesNotKnow(t *testing.T) {
 			}
 			got, wrong := built(t, program)
 			if got != nil || !strings.Contains(wrong, one.says) {
+				t.Errorf("got %q, want %q", wrong, one.says)
+			}
+		})
+	}
+}
+
+// fields gives so many more for a table.
+func fields(count int) string {
+	var all strings.Builder
+	for i := range count {
+		fmt.Fprintf(&all, "  x%d: optional text(1 to 256)\n", i)
+	}
+	return all.String()
+}
+
+func TestBuildHoldsToWhatADatabaseTakes(t *testing.T) {
+	// wide is a program that picks and sets so many fields.
+	wide := func(picks, sets int) string {
+		picked, may, set := "id, title", "title", "title: newTitle"
+		for i := range picks - 2 {
+			picked += fmt.Sprintf(", x%d", i)
+		}
+		for i := range sets - 1 {
+			may += fmt.Sprintf(", x%d", i)
+			set += fmt.Sprintf(", x%d: newTitle", i)
+		}
+		return strings.NewReplacer("  title: text(1 to 256)\n", "  title: text(1 to 256)\n"+fields(40), "pick { id, title }", "pick { "+picked+" }", "edit(title)", "edit("+may+")", "{ title: newTitle }", "{ "+set+" }").Replace(tiny)
+	}
+	for _, one := range []struct {
+		name, program, says string
+	}{
+		{"as many as it takes", wide(32, 32), ""},
+		{"one more to read", wide(33, 32), "go: it picks 33 fields, and the engine takes 32 at most"},
+		{"one more to set", wide(32, 33), "go: it sets more than 32 fields, and the engine takes no more"},
+		{"as many fields as it takes", strings.Replace(tiny, "  title: text(1 to 256)\n", "  title: text(1 to 256)\n"+fields(97), 1), ""},
+	} {
+		t.Run(one.name, func(t *testing.T) {
+			got, wrong := built(t, one.program)
+			if (got == nil) != (one.says != "") || !strings.Contains(wrong, one.says) {
 				t.Errorf("got %q, want %q", wrong, one.says)
 			}
 		})

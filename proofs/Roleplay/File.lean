@@ -225,16 +225,23 @@ def Procedure.fits (names : List String) (tables : List Table) (p : Procedure) :
 /-- The database takes `title` and `Title` for the same name, so no two may differ only in that. -/
 def clear (names : List String) : Bool := distinct (names.map String.toLower)
 
-/-- A name begins with a letter, and letters and digits follow, as in the language. -/
+/-- How many fields all `with` set. -/
+def Steps.sets : Steps → Nat
+  | .guard rest => rest.sets
+  | .change _ sets rest => sets.length + rest.sets
+  | .save _ _ | .ret _ => 0
+
+/-- A name begins with a letter, and letters and digits follow, as in the language. A statement for the database has room for 64 of them. -/
 def spelled (name : String) : Bool :=
   let plain (c : Char) := ('a' ≤ c && c ≤ 'z') || ('A' ≤ c && c ≤ 'Z')
-  match name.toList with
+  name.length ≤ 64 && match name.toList with
   | [] => false
   | first :: more => plain first && more.all fun c => plain c || ('0' ≤ c && c ≤ '9')
 
-/-- The names can stand in a database, where `request` is the table of the glue. And where a table is here in full, it has the same fields with a person as the list of all tables says. -/
+/-- The names can stand in a database, where `request` is the table of the glue. And where a table is here in full, it has the same fields with a person as the list of all tables says. No table and no save is wider than the database takes. -/
 def File.agrees (f : File) : Bool :=
   f.names.all spelled && f.people.all (·.all spelled) && f.tables.all (·.fields.all (spelled ·.name)) &&
+  f.tables.all (·.fields.length ≤ 100) && f.procedures.all (fun p => p.pick.length ≤ 32 && p.steps.sets ≤ 32) &&
   f.procedures.all (fun p => spelled p.name && p.takes.all (spelled ·.name)) &&
   clear f.names && !(f.names.map String.toLower).contains "request" &&
   f.tables.all fun t => clear (t.fields.map (·.name)) &&

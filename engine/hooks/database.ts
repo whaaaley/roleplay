@@ -39,15 +39,26 @@ const asks = (file: File, table: Table, { of, field, name }: Fact): string => {
   return `EXISTS (SELECT 1 FROM ${to} x JOIN "teamMember" m ON m.team = x.id WHERE x.id = ${value} AND m.user = ?1 AND m.role COLLATE BINARY = '${name.replaceAll(`'`, `''`)}')`
 }
 
+// Puts a sign between all of them, halves in brackets. One behind the other, each would stand a step deeper, and D1 takes 100 steps.
+const joined = (all: string[], sign: string): string => {
+  if (all.length < 2) return all[0] ?? '0'
+  const half = Math.ceil(all.length / 2)
+  return `(${joined(all.slice(0, half), sign)} ${sign} ${joined(all.slice(half), sign)})`
+}
+
+// What is asked about the row with the id in ?2: one value for each field behind `pick`, and all facts in one number.
+const seen = (file: File, { table, pick }: Procedure): string => {
+  const fields = pick.map((field, i) => `r.${quoted(table.fields[field].name)} COLLATE BINARY AS f${i}`)
+  const facts = table.facts.map((fact, i) => `(${asks(file, table, fact)} << ${i})`)
+  return `SELECT ${[...fields, `${joined(facts, '|')} AS facts`].join(', ')} FROM ${called(table.name)} r WHERE r.id = ?2 AND ?1 = ?1`
+}
+
 // Promise: what it brings is what is stored, all of it from one moment.
 // Nothing is said here about a value of a wrong type, or a stranger would learn that the row is there. `held` looks at that, once the engine has let them in.
-export const read = async (db: D1Database, file: File, { table, pick }: Procedure, me: number, id: number): Promise<Found> => {
-  const fields = pick.map((field, i) => `r.${quoted(table.fields[field].name)} AS f${i}`)
-  const facts = table.facts.map((fact, i) => `(${asks(file, table, fact)} << ${i})`)
-  const row = await db.prepare(`SELECT ${[...fields, `${facts.join(' | ') || '0'} AS facts`].join(', ')} FROM ${called(table.name)} r WHERE r.id = ?2 AND ?1 = ?1`)
-    .bind(me, id).first<Record<string, Value>>()
+export const read = async (db: D1Database, file: File, procedure: Procedure, me: number, id: number): Promise<Found> => {
+  const row = await db.prepare(seen(file, procedure)).bind(me, id).first<Record<string, Value>>()
   if (row === null) return { there: false, facts: 0, row: [] }
-  return { there: true, facts: Number(row.facts), row: pick.map((_, i) => row[`f${i}`]) }
+  return { there: true, facts: Number(row.facts), row: procedure.pick.map((_, i) => row[`f${i}`]) }
 }
 
 // What was read, each value of the type that its field says.
@@ -72,13 +83,13 @@ const LOOK = `SELECT CASE WHEN (SELECT COUNT(*) FROM sqlite_master WHERE type = 
 // The second statement looks once more at the row. If something changed, it puts NULL into a column that takes none, and D1 undoes the whole batch.
 // The rights are asked again, and may hold for another reason than before. Each value behind `pick` is compared by itself, also one that is about to go. A field that is set and wasn't read isn't compared: who may change it can do so without having seen it. A column may take `a` and `A` for the same, and this doesn't.
 // `OR ABORT` stands above what a table says for a broken rule, such as to throw the other row out.
-export const save = async (db: D1Database, file: File, { table, pick }: Procedure, me: number, id: number, sets: [number, Value][], row: Value[], request: string): Promise<number> => {
-  const one = (rights: number): string => `(${table.facts.filter((_, i) => rights >>> i & 1).map((fact) => asks(file, table, fact)).join(' OR ') || '0'})`
-  const still = [
-    ...pick.map((field, i) => `r.${quoted(table.fields[field].name)} COLLATE BINARY IS ?${i + 4}`),
-    ...new Set([...pick.map((field) => table.read[field]), ...sets.map(([field]) => table.edit[field])].map(one)),
-  ]
-  const guard = db.prepare(`INSERT OR ABORT INTO request (number, holds) VALUES (?3, (SELECT 1 FROM ${called(table.name)} r WHERE r.id = ?2 AND ?1 = ?1 AND ${still.join(' AND ')}))`)
+export const save = async (db: D1Database, file: File, procedure: Procedure, me: number, id: number, sets: [number, Value][], row: Value[], request: string): Promise<number> => {
+  const { table, pick } = procedure
+  const same = pick.map((_, i) => `f${i} COLLATE BINARY IS ?${i + 4}`)
+  // One fact is enough for each right, and a right without any is nobody's.
+  const may = [...new Set([...pick.map((field) => table.read[field]), ...sets.map(([field]) => table.edit[field])])].map((rights) => `(facts & ${rights}) <> 0`)
+  // D1 takes 100 values in a statement. A file that passes the check has 32 fields here at most.
+  const guard = db.prepare(`INSERT OR ABORT INTO request (number, holds) VALUES (?3, (WITH seen AS MATERIALIZED (${seen(file, procedure)}) SELECT 1 FROM seen WHERE ${joined([...same, ...may], 'AND')}))`)
     .bind(me, id, request, ...row)
   const write = db.prepare(`UPDATE OR ABORT ${called(table.name)} SET ${sets.map(([field], i) => `${quoted(table.fields[field].name)} = ?${i + 2}`).join(', ')} WHERE id = ?1`)
     .bind(id, ...sets.map(([, value]) => value))

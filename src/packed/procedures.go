@@ -8,6 +8,8 @@ import (
 
 // procedure writes one: first its lines, as Lean reads them, and then the code for the engine.
 type procedure struct {
+	// sets counts the fields that all its with set.
+	sets int
 	*program.Procedure
 	of *table
 	// rows are the names that hold the row: first as it was read, and then one for each with.
@@ -48,6 +50,9 @@ func (f *file) procedure(from *program.Procedure) []uint32 {
 	table := f.table(find.Table)
 	p.of, p.rows = f.read[table], []row{{slot: slot}}
 	id := p.named(find.Where)
+	if len(find.Pick) > widest {
+		p.stop("it picks %d fields, and the engine takes %d at most", len(find.Pick), widest)
+	}
 	picks := make([]uint32, len(find.Pick))
 	for i, picked := range find.Pick {
 		picks[i] = p.field(picked)
@@ -172,6 +177,9 @@ func (p *procedure) looks(step program.If) {
 // with makes the next row. A save that has its own with is written the same way, and nothing can name that row.
 func (p *procedure) with(slot program.Slot, made program.With) {
 	from := p.row(made.Of)
+	if p.sets += len(made.Fields); p.sets > widest {
+		p.stop("it sets more than %d fields, and the engine takes no more", widest)
+	}
 	sets := make([][2]uint32, len(made.Fields))
 	for i, pair := range made.Fields {
 		field := p.field(program.Picked{Name: pair.Name})

@@ -16,6 +16,13 @@ const version = 1
 // largest is how many numbers a file has at most, which makes one megabyte. Lean and the glue hold it to the same.
 const largest = 262144
 
+// A database takes only so many values, names and columns in one statement. widest is how many fields a procedure can pick, and how many it can set, longest the letters of a name, and columns the fields of a table with its id.
+const (
+	widest  = 32
+	longest = 64
+	columns = 100
+)
+
 // Program gives the numbers of a program, or says what in it the engine doesn't know yet.
 func Program(tables []*program.Table, procedures []*program.Procedure) (numbers []uint32, err error) {
 	if len(procedures) == 0 {
@@ -48,6 +55,9 @@ func clear(tables []*program.Table) {
 	seen := map[string]string{"request": "the table of the requests"}
 	for _, table := range tables {
 		apart(seen, table.Name, table.Name)
+		if len(table.Fields) >= columns {
+			stop("%s has more than %d fields, and a database takes no more with the id", table.Name, columns-1)
+		}
 		fields := map[string]string{"id": table.Name + ".id"}
 		for _, field := range table.Fields {
 			apart(fields, field.Name, table.Name+"."+field.Name)
@@ -56,6 +66,9 @@ func clear(tables []*program.Table) {
 }
 
 func apart(seen map[string]string, name, whole string) {
+	if len(name) > longest {
+		stop("%s is longer than %d letters, and a database could run out of room for it", whole, longest)
+	}
 	small := strings.ToLower(name)
 	if other, taken := seen[small]; taken {
 		stop("a database can't tell %s from %s, so one of them needs another name", whole, other)

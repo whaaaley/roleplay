@@ -79,9 +79,21 @@ The engine never looks at a value. It says where in the file the list stands, an
 
 ## What Lean checks
 
-`proofs/Check.lean` reads the file, writes what it read once more, and wants the same numbers. So how it reads needs no trust: whatever it understood is exactly what stands there, and the code fits the lines. Then it looks whether each name and each place exists, each input fits the field it goes into, each right is about a fact of the table, each `team.owner` goes through a field that holds a person there, each role is one that the glue can find, nobody uses a row before it was held against `Nothing`, and each `save` is the row that `only` names. Two names of tables, or of fields in one table, have to differ in more than a capital, since the database takes `title` and `Title` for the same. Each name is a letter with letters and digits behind it, as in the language. No table can be called `Request`, since the glue has one with that name. No field can be set that a right rests on.
+`proofs/Check.lean` reads the file, writes what it read once more, and wants the same numbers. So how it reads needs no trust: whatever it understood is exactly what stands there, and the code fits the lines. Then it looks whether each name and each place exists, each input fits the field it goes into, each right is about a fact of the table, each `team.owner` goes through a field that holds a person there, each role is one that the glue can find, nobody uses a row before it was held against `Nothing`, and each `save` is the row that `only` names. Two names of tables, or of fields in one table, have to differ in more than a capital, since the database takes `title` and `Title` for the same. Each name is a letter with letters and digits behind it, as in the language. No table can be called `Request`, since the glue has one with that name.
 
-`proofs/Broken.lean` breaks the files of three programs in 39 ways each, and all of them are refused. It also changes each number by itself. What the engine runs stands in the file twice, as lines and as code, so none of these changes goes unnoticed there.
+It also holds a program to what D1 takes in one statement. `roleplay build` refuses the same, with the reason:
+
+| What | At most |
+| --- | --- |
+| fields of a table, with its `id` | 100 |
+| fields behind `pick` | 32 |
+| fields that all `with` of a procedure set | 32 |
+| facts of a table | 32 |
+| letters of a name | 64 |
+
+A test saves through a procedure that is at all of these limits but the first. What D1 says about the size of a row isn't checked: a row or a text of more than 2 MB can't be stored, and then the answer isn't known. No field can be set that a right rests on.
+
+`proofs/Broken.lean` breaks the files of three programs in 41 ways each, and all of them are refused. It also changes each number by itself. What the engine runs stands in the file twice, as lines and as code, so none of these changes goes unnoticed there.
 
 The names, types, limits and facts stand there once, and the glue uses them. About a quarter of the changed numbers make another program that is right as well, such as one about a table with another name. Lean can't know that it isn't the one that was meant. So `scripts/engine` builds each file once more from the program and compares the two, byte by byte. It does so for the four programs in `testdata/engine`.
 
@@ -105,7 +117,7 @@ It takes for granted:
 - **The hook that saves.** `StillSo` says that it compares each value behind `pick` exactly and asks for the rights again, also the one to change a field that wasn't read, and that this and the write happen as one step or not at all. D1 does that with a batch.
 - **Which fields hold a person.** For a table that a procedure reads, Lean compares both places that say it. Of all others only the list is in the file. So that `team.owner` is a person there is up to the compiler and the tables in the database.
 - **The tables in the database.** They have the names of the program with a small first letter, and columns with the names of the fields. Each `id` is a whole number and there only once, and so are `team` and `user` together in `teamMember`. A text stands in a column of type `TEXT`, and a row in one of type `INTEGER`, as a whole number from 0 to 2^53 - 1. Another type could turn the text "12" into a number. Nobody checks that yet. It comes with the [migrations](migrations.md).
-- **What a save could do besides.** The hook looks at the tables in the same step as each save, and nothing is saved where they could do more or less than the program says: if the table of the requests was made with any other text than `REQUEST` in `engine/hooks/database.ts`, if there is a trigger, if a foreign key has an `ON UPDATE` that changes the rows that point to it, or if a column is worked out from others. So nobody has to take these on trust.
+- **What a save could do besides.** The hook looks at the tables in the same step as each save, and nothing is saved where they could do more or less than the program says: if the table of the requests was made with any other text than `REQUEST` in `engine/hooks/database.ts`, if there is a trigger, if a foreign key has an `ON UPDATE` that changes the rows that point to it, or if a column is worked out from others. So nobody has to take these on trust. What only one connection would see, such as a temporary trigger, D1 doesn't take at all, and a test holds it to that. Another database has to do the same.
 - **The glue in `engine/hooks`.** It finds the code of a procedure, puts the file into the memory, and takes the values from the lists. `carryOut` in Lean says what it has to do with a decision, and a person has to compare the two. It also holds each input against its type.
 - **What the file `engine.wat` says is what runs,** as in the trial.
 
