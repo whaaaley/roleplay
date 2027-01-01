@@ -94,6 +94,7 @@ test "Only the owner and the editors of a list delete its to-dos"
   given asker: User, item: Todo
 
   const inside = read TodoList where { id: item.inside }
+  expect inside != Nothing
   const answer = asker asks deleteTodo(item.id)
 
   if (asker.id == inside.owner || asker.id in editor(inside.team))
@@ -106,6 +107,7 @@ test "Only the owner and the editors of a list delete its to-dos"
 test "Nobody outside a list changes its to-dos"
   given asker: User, item: Todo, finished: boolean
   const inside = read TodoList where { id: item.inside }
+  expect inside != Nothing
   const answer = asker asks finishTodo(item.id, finished)
 
   if (asker.id == inside.owner || asker.id in editor(inside.team))
