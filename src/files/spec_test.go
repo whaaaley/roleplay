@@ -101,13 +101,13 @@ func dictionary(t *testing.T) []string {
 	return found
 }
 
-// stands says for each word in which blocks it can stand, and whether it does so yet.
+// stands says for each word in which blocks it can stand, and whether it does so yet. Those that mean two things are open, and work all the same.
 func stands(lines []ruled) (places map[string][]string, built map[string]bool) {
 	places, built = map[string][]string{}, map[string]bool{}
 	for _, line := range lines {
 		for _, word := range line.names(0) {
 			places[word] = append(places[word], strings.Split(line.cells[2], ", ")...)
-			built[word] = built[word] || line.state() == "built"
+			built[word] = built[word] || line.state() == "built" || slices.Contains(unsettled, word)
 		}
 	}
 	return places, built
@@ -161,6 +161,9 @@ func TestSpecGivesEachWordOneMeaning(t *testing.T) {
 	for _, line := range slices.Concat(found["Word"], found["Name"]) {
 		for _, word := range line.names(0) {
 			means[word]++
+			if slices.Contains(unsettled, word) && line.state() != "open" {
+				t.Errorf("line %d: %s means two things, so each of them is open", line.line, word)
+			}
 		}
 	}
 	for _, word := range slices.Concat(known(), dictionary(t)) {
@@ -169,7 +172,7 @@ func TestSpecGivesEachWordOneMeaning(t *testing.T) {
 		}
 	}
 	for word, count := range means {
-		if count > 1 && !slices.Contains(unsettled, word) {
+		if count > 2 || count > 1 && !slices.Contains(unsettled, word) {
 			t.Errorf("%s has %d meanings. Give one of them another word", word, count)
 		}
 	}
