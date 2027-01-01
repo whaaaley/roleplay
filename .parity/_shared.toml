@@ -1,0 +1,12 @@
+version = 1
+include = [
+  ".hooks/**",
+  ".canon-shared/**",
+  ".canon/canon.toml",
+  "scripts/check",
+  ".gitattributes",
+  ".gitignore",
+  "motto.toml",
+  "LICENSE",
+]
+secrets = [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"]

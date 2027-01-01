@@ -1,0 +1,2 @@
+reference = "../cosplay"
+swaps = [{ from = "cosplay", to = "roleplay" }]

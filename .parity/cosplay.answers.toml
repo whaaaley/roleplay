@@ -1,0 +1,33 @@
+[files]
+[files.".gitignore"]
+
+[[files.".gitignore".2022af8a6fff]]
+why = "Lean and Cloudflare's runtime leave folders here that cosplay doesn't have"
+verdict = "project"
+behavior = "their files would show up as new in git"
+[files."scripts/check"]
+
+[[files."scripts/check".1af339de529b]]
+why = "No test here starts a program that could stay, and the engine has its own script, since its proofs take minutes"
+verdict = "project"
+behavior = "each test run would wait for Lean, or look for programs that never run"
+
+[[files."scripts/check".22ce710e9bbb]]
+why = "No test here starts a program that could stay, and the engine has its own script, since its proofs take minutes"
+verdict = "project"
+behavior = "each test run would wait for Lean, or look for programs that never run"
+
+[[files."scripts/check".5c882c39a0e2]]
+why = "build/ holds Go code of earlier trials that git ignores, so only main.go and src/ are looked at"
+verdict = "project"
+behavior = "lint would fail on files that are in no commit"
+
+[[files."scripts/check".6cb0fb5e821c]]
+why = "The README here has a picture of its code, and cosplay's has none"
+verdict = "project"
+behavior = "the picture could show other code than the text below it"
+
+[[files."scripts/check".c3fb6f5f7d41]]
+why = "roleplay has no releases yet, so its README has the badge of its checks and none of a release"
+verdict = "project"
+behavior = "the check would ask for a badge of a release that doesn't exist"

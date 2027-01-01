@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Runs one of roleplay's checks, named by the first argument. scripts/engine, scripts/core and scripts/proofs check what Lean proves.
+# Runs one of roleplay's checks, named by the first argument.
 lint() {
   # An assignment keeps gofmt's exit status, so a formatter error stops the script here.
   unformatted=$(gofmt -l main.go src)
