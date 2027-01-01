@@ -33,7 +33,11 @@ func Test(ctx context.Context, out io.Writer, paths []string) error {
 }
 
 // looks says what is looked for beside the tests: those that are missing, and breaks that none of them notices.
-type looks struct{ needs, breaks bool }
+type looks struct {
+	needs, breaks bool
+	// patience is how much work goes into all breaks of a program together, or 0 for what is usual.
+	patience int
+}
 
 func test(ctx context.Context, out io.Writer, paths []string, more looks) error {
 	// All paths are looked at first, so that a wrong one is known before anything runs.

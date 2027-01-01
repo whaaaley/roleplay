@@ -267,7 +267,7 @@ line 52: no test notices when this save is left out
 line 14: no test notices when everybody has the right to attach
 ```
 
-It leaves out a `save`, `saveOnce`, `remove` or `if`, or one field that a row sets. It takes a name away from a line under `can`, opens the line to everybody, or lets any value through where `to` names one. It leaves out what it can see to make no difference. Of the rest, some still don't matter: an editor's right to attach does nothing where only the owner may add. So this fails nothing, and a person looks at it. It only does this once all tests have passed and none is missing. For a big program there is a limit to how much it tries, and then it says how many breaks are left.
+It leaves out a `save`, `saveOnce`, `remove` or `if`, or one field that a row sets. It takes a name away from a line under `can`, opens the line to everybody, or lets any value through where `to` names one. It leaves out what it can see to make no difference. Of the rest, some still don't matter: an editor's right to attach does nothing where only the owner may add. So this fails nothing, and a person looks at it. It only does this once all tests have passed and none is missing. Each break meets the same cases as the program itself, so what changes comes from the break. There is a limit to the work it puts into this. A break that ran into it is named too, as one where nobody knows, and then it says how many more weren't tried.
 
 A test about every case doesn't count for [what is needed](#what-is-needed). Those cases need a test with rows, so that a person sees who gets what.
 

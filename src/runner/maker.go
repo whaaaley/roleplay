@@ -21,7 +21,11 @@ type (
 	}
 	// maker makes up cases for a test.
 	maker struct {
-		run  *Runner
+		run *Runner
+		*Hints
+	}
+	// Hints are what the cases of a test are made from. With the same ones, they are the same cases.
+	Hints struct {
 		test program.Test
 		seed uint64
 		now  moment
@@ -42,10 +46,11 @@ type (
 	}
 )
 
-func (r *Runner) maker(test program.Test) *maker {
+// Hint looks for what the cases of a test about every case are made from.
+func Hint(test program.Test) *Hints {
 	title := fnv.New64a()
 	title.Write([]byte(test.Title))
-	m := &maker{run: r, test: test, seed: title.Sum64(), now: clock}
+	m := &Hints{test: test, seed: title.Sum64(), now: clock}
 	// near are the tables that the test names, or something it asks, and removed those that can lose rows.
 	near, removed := map[*program.Table]bool{}, map[*program.Table]bool{}
 	program.Walk([]any{test.Steps, test.Given}, func(at any) bool {

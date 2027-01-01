@@ -69,6 +69,8 @@ type Runner struct {
 	hunt *hunt
 	// brief says that nobody reads how it failed.
 	brief bool
+	// hints are those of the only test that runs here, or nil.
+	hints *Hints
 	// Most is how much work one entry may take, and left what remains of it. loop is the line of the loop that runs.
 	Most, left, loop int
 	// Room is how many bytes all names and rows take at most, about.
@@ -96,6 +98,9 @@ type Failed struct {
 	limit bool
 }
 
+// Cut says that the work or the memory ran out, so that nothing is known about the program.
+func (f Failed) Cut() bool { return f.limit }
+
 func (f Failed) Error() string { return f.Says }
 
 func stop(says string, with ...any) { panic(Failed{Says: fmt.Sprintf(says, with...)}) }
@@ -119,9 +124,9 @@ func (r *Runner) Run(ctx context.Context, steps []program.Step) error {
 	return err
 }
 
-// Briefly leaves out what is only there to be read, such as a smaller case of the same mistake.
-func (r *Runner) Briefly() *Runner {
-	r.brief = true
+// Briefly leaves out what is only there to be read, such as a smaller case of the same mistake. hints are those of the test that it runs, or nil, and most is how much work it may take.
+func (r *Runner) Briefly(hints *Hints, most int) *Runner {
+	r.brief, r.hints, r.Most = true, hints, min(r.Most, most)
 	return r
 }
 

@@ -88,7 +88,10 @@ func (r *Runner) survives(work func()) (is bool) {
 // everyCase tries a test with cases that are made up, the same ones each time.
 func (r *Runner) everyCase(test program.Test) {
 	values, sizes, held, seen := r.values, r.sizes, r.held, r.seen
-	h, m := &hunt{reached: map[int]bool{}}, r.maker(test)
+	h, m := &hunt{reached: map[int]bool{}}, &maker{run: r, Hints: r.hints}
+	if m.Hints == nil {
+		m.Hints = Hint(test)
+	}
 	r.hunt, r.seen = h, nil
 	defer func() { r.values, r.sizes, r.held, r.seen, r.hunt = values, sizes, held, seen, nil }()
 	some, all := 0, map[int]bool{}

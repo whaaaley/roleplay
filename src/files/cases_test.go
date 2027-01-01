@@ -288,6 +288,16 @@ func TestDomain(t *testing.T) {
 	if err != nil || strings.Count(out.String(), "tried with 500 cases") != 5 || strings.Contains(out.String(), "no test shows") {
 		t.Errorf("it gives %v and\n%s", err, out.String())
 	}
+	// Only the owner adds a member, and whoever can't do that is refused, whatever else they may do. So these four make no difference here.
+	want := []string{
+		"line 14: no test notices when editor(id) has no right to attach",
+		"line 14: no test notices when everybody has the right to attach",
+		"line 26: no test notices when user has no right to read",
+		"line 26: no test notices when everybody has the right to read",
+	}
+	if got := regexp.MustCompile(`line \d+: (no test notices|nobody knows).*`).FindAllString(out.String(), -1); !slices.Equal(got, want) {
+		t.Errorf("these breaks are named\n%s", strings.Join(got, "\n"))
+	}
 }
 
 // TestShownCases breaks each program in every small way. When a test about every case notices, the case it shows has to compile, and to fail in the broken program as well.
@@ -346,6 +356,67 @@ func TestShownCases(t *testing.T) {
 				t.Errorf("only %d breaks were noticed", count)
 			}
 		})
+	}
+}
+
+// TestBreakOfAChecked opens a right that asks for a check which can fail. Somebody who didn't pass it has to be tried.
+func TestBreakOfAChecked(t *testing.T) {
+	got, err := runs(t, map[string]string{"x.roleplay": paying}, looks{breaks: true}, "x.roleplay")
+	if err != nil || !strings.Contains(got, "no test notices when everybody has the right to edit(words)") {
+		t.Errorf("nobody without paying asks, and it gives %v and\n%s", err, got)
+	}
+	more := paying + "\ntest \"Nobody writes without paying\"\n  given note: Note, asker: User\n  given !paid(asker)\n\n  const answer = asker asks write(note.id, \"b\")\n\n  expect answer == Refused\n"
+	got, err = runs(t, map[string]string{"x.roleplay": more}, looks{breaks: true}, "x.roleplay")
+	if err != nil || strings.Contains(got, "everybody has the right to edit(words)") {
+		t.Errorf("somebody without paying asks, and it gives %v and\n%s", err, got)
+	}
+}
+
+const paying = `use memory for read, save
+use login for knownUser, paid
+
+caller signedIn { knownUser }
+caller member { knownUser, paid }
+
+table Note
+  words: text(0 to 20)
+
+  can
+    read: anyone
+    edit(words): member
+
+procedure write(id: Note.id, newWords: Note.words)
+  fails: "Failed to save the note."
+  only: edits Note where { id }
+
+  const found = read Note where { id } pick { words }
+  if (found == Nothing) return NotFound
+  save found with { words: newWords }
+  return Done
+
+test "A member writes"
+  given note: Note, asker: User, newWords: Note.words
+
+  const answer = asker asks write(note.id, newWords)
+
+  expect answer == Done
+  expect read Note where { id: note.id } == note with { words: newWords }
+`
+
+// TestBreaksWithLittleWork lets the work run out in the middle of a break. Then it isn't called noticed or unnoticed.
+func TestBreaksWithLittleWork(t *testing.T) {
+	got, err := runs(t, map[string]string{"x.roleplay": paying}, looks{breaks: true, patience: 3000}, "x.roleplay")
+	if err != nil || !strings.Contains(got, "nobody knows whether a test notices when") || !strings.Contains(got, "more ways to break it weren't tried") || strings.Contains(got, "no test notices") {
+		t.Errorf("it gives %v and\n%s", err, got)
+	}
+}
+
+// TestBreaksKeepTheCases leaves out the only line that names a number. The cases stay those of the whole program, so that number is still among them.
+func TestBreaksKeepTheCases(t *testing.T) {
+	program := "function odd(n: number(0 to 1000000))\n  if (n == 777123) return 5\n  return n\n\ntest \"Never that one\"\n  given n: number(0 to 1000000)\n\n  expect odd(n) * 2 != 1554246\n"
+	got, err := runs(t, map[string]string{"x.roleplay": program}, looks{breaks: true}, "x.roleplay")
+	if err != nil || strings.Contains(got, "no test notices") {
+		t.Errorf("it gives %v and\n%s", err, got)
 	}
 }
 

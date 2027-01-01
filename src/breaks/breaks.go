@@ -74,7 +74,7 @@ func rights(right *program.Right, open bool) []Break {
 	}
 	what := needed.Written(right)
 	for at, who := range right.Who {
-		open = open && (len(who) > 1 || who[0].Caller == nil)
+		open = open && (len(who) > 1 || who[0].Caller == nil || len(who[0].Caller.Checks) > 0)
 		adds(swap(&right.Who, slices.Delete(slices.Clone(right.Who), at, at+1)), "%s has no right to %s", needed.People(who), what)
 	}
 	if open {
