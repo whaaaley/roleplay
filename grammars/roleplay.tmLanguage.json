@@ -89,7 +89,7 @@
     },
     "word": {
       "patterns": [
-        { "name": "keyword.control.rp", "match": "\\b(if|for|return|expect|given|together|always|can|gives|from|take|use|of)\\b" },
+        { "name": "keyword.control.rp", "match": "\\b(if|for|return|expect|given|always|can|gives|from|take|use|of)\\b" },
         { "name": "storage.type.rp", "match": "\\b(const|test|table|enum|caller|role|function|procedure|query)\\b" },
         { "name": "keyword.other.rp", "match": "\\b(read|list|stream|count|new|save|saveOnce|remove|where|with|pick|limit|newest|add|edit|sends|notify|copyFiles|asks|print)\\b" },
         { "name": "keyword.operator.word.rp", "match": "\\b(in|to|each)\\b" }

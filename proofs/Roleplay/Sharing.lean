@@ -38,10 +38,9 @@ if (saved.owner != me) return NotFound
 if (!every (person of friends, read friend where { owner: me, other: person } pick { id } != Nothing))
   return Refused "You can share only with your friends."
 
-together
-  for (receiver of friends)
-    saveOnce new share { bookmark: id, sender: me, receiver, message }
-  notify friends about { bookmark: id, title: saved.title, url: saved.url, message }
+for (receiver of friends)
+  saveOnce new share { bookmark: id, sender: me, receiver, message }
+notify friends { bookmark: id, title: saved.title, url: saved.url, message }
 return Done
 ``` -/
 def sendShare : Proc :=

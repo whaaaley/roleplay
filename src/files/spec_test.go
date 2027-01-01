@@ -341,7 +341,7 @@ const before = `table User
 caller signedIn { knownUser }
 
 use login for knownUser
-use memory for read, save, list, saveOnce, remove, together
+use memory for read, save, list, saveOnce, remove
 
 table Note
   owner: User
@@ -390,7 +390,7 @@ var pieces = map[string]string{
 	"expect": "expect one() == 1", "given": "given now = \"2030-02-01\"", "limit": "const x = [1, 2] limit 1", "newest": "const x = list Note newest limit 1 pick { title }",
 	"table": "table More\n  owner: User\n\n  can\n    read: owner", "procedure": "procedure more()\n  who: signedIn\n  fails: \"No.\"\n\n  return Done\n\ntest \"More\"\n  const mia = new User { name: \"Mia\" }\n  save mia\n  expect mia asks more() == Done",
 	"enum": "enum Kind { a, b }", "caller": "caller other { knownUser }", "can": "can\n  read: owner", "always": "always\n  size > 0",
-	"together": "together\n  save new Note { owner: me, title: \"a\" }", "const": "const x = 1", "save": "save new User { name: \"Ana\" }", "saveOnce": "saveOnce new Mark { owner: me, note: id }",
+	"const": "const x = 1", "save": "save new User { name: \"Ana\" }", "saveOnce": "saveOnce new Mark { owner: me, note: id }",
 	"remove": "remove note", "return": "if (1 == one()) return Done", "read": "const x = read Note where { id } pick { title }", "list": "const x = list Note limit 1 pick { title }", "count": "const x = count Note",
 	"new": "const x = new User { name: \"Ana\" }", "partOf": "note: partOf Note", "optional": "note: optional Note", "private": "note: private text(0 to 9)", "in": "const x = 1 in [1, 2]",
 	"edit": "only: edit Note where { id }", "add": "only: add Note where { owner: me }",

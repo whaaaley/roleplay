@@ -125,10 +125,9 @@ procedure acceptFriend(id: FriendRequest.id)
   if (request == Nothing) return NotFound
   if (request.receiver != me) return NotFound
 
-  together
-    saveOnce new Friend { owner: me, other: request.sender }
-    saveOnce new Friend { owner: request.sender, other: me }
-    remove request
+  saveOnce new Friend { owner: me, other: request.sender }
+  saveOnce new Friend { owner: request.sender, other: me }
+  remove request
   return Done
 
 procedure dropRequest(id: FriendRequest.id)
@@ -161,9 +160,8 @@ procedure removeFriend(person: User.id)
   if (mine == Nothing) return NotFound
   if (theirs == Nothing) return NotFound
 
-  together
-    remove mine
-    remove theirs
+  remove mine
+  remove theirs
   return Done
 ```
 
@@ -287,9 +285,8 @@ procedure createChat(name: Chat.name, open: Chat.open)
     add ChatMember where { user: me }
 
   const made = new Chat { owner: me, name, open }
-  together
-    save made
-    save new ChatMember { chat: made.id, user: me }
+  save made
+  save new ChatMember { chat: made.id, user: me }
   return made pick { id, name, open }
 
 procedure editChat(id: Chat.id, name: Chat.name, open: Chat.open)
@@ -341,9 +338,8 @@ procedure joinChat(id: Chat.id)
     save new ChatMember { chat: id, user: me }
     return Done
 
-  together
-    save new ChatMember { chat: id, user: me }
-    remove invitation
+  save new ChatMember { chat: id, user: me }
+  remove invitation
   return Done
 ```
 

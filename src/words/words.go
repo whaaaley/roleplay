@@ -44,7 +44,7 @@ func Table() []tree.Row {
 	for _, group := range [][]tree.Row{
 		rows(tree.Row{Takes: take(tree.AName), Under: tree.Something}, "table", "query", "procedure"),
 		rows(tree.Row{Takes: take(tree.AName)}, "enum", "caller", "notify"),
-		rows(tree.Row{Under: tree.Something}, "can", "always", "together"),
+		rows(tree.Row{Under: tree.Something}, "can", "always"),
 		rows(tree.Row{Takes: take(tree.AValue)}, "const", "save", "saveOnce", "return"),
 		rows(tree.Row{Stand: tree.Before, Takes: take(tree.AName)}, "read", "list", "stream", "count", "new", "partOf", "optional", "private", "address", "copyFiles", "in", "add", "edit", "remove", "sends"),
 		rows(tree.Row{Stand: tree.Before, Takes: take(tree.Literal)}, "Refused", "AlreadyDone"),

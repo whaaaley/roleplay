@@ -314,7 +314,7 @@ func (s *scope) write(line *tree.Node) program.Step {
 	if s.inside != nil {
 		*s.touches = true
 		if s.written && !s.planned {
-			fail(line, "a procedure writes once on each way through it. Several writes stand in a together")
+			fail(line, "a procedure writes once on each way through it. Several writes stand one right behind the other")
 		}
 		s.written = true
 		s.promised(line, verb, row.Of)
@@ -345,17 +345,34 @@ func (s *scope) stored(line *tree.Node, row program.Row) {
 	}
 }
 
-func (s *scope) together(line *tree.Node) program.Step {
-	if s.inside == nil {
-		fail(line, "together stands only in a procedure")
+// writing says whether a line writes, or is a for with a write in it.
+func writing(line *tree.Node) bool {
+	if line.Kind != tree.Phrase {
+		return false
 	}
-	if s.written {
-		fail(line, "a procedure writes once on each way through it. All its writes stand in one together")
+	return slices.Contains([]string{"save", "saveOnce", "remove"}, line.Word) || line.Word == "for" && slices.ContainsFunc(line.Block, writing)
+}
+
+// writes says how many of these lines are writes of a procedure that belong together. A single one is none.
+func (s *scope) writes(lines []*tree.Node) int {
+	if s.inside == nil || s.planned || s.written {
+		return 0
 	}
-	s.tooled(line, "together")
+	many := 0
+	for many < len(lines) && writing(lines[many]) {
+		many++
+	}
+	if many == 1 && lines[0].Word != "for" {
+		return 0
+	}
+	return many
+}
+
+// together reads several writes, of which all happen or none.
+func (s *scope) together(lines []*tree.Node) program.Step {
 	inner := s.block()
 	inner.planned = true
-	steps := inner.steps(line.Block, false)
+	steps := inner.steps(lines, false)
 	s.written = true
 	return program.Together{Steps: steps}
 }

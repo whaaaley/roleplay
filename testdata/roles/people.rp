@@ -1,6 +1,6 @@
 // who can sign in
 
-use memory for read, list, count, save, remove, together
+use memory for read, list, count, save, remove
 use login for knownUser
 
 caller signedIn { knownUser }

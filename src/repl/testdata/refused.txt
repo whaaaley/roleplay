@@ -49,12 +49,3 @@ procedure a(id: Note.id, title: Note.title)
 
 =     save found with { title: title }
 =     ^ only: has no edit Note
-procedure a()
-  fails: "No."
-  only: add Note where { owner: me }
-  for (n of 1 to 3)
-    save new Note { owner: me, title: "Milk" }
-  return Done
-
-=     for (n of 1 to 3)
-=     ^ writes in a for stand in a together, so that all of them happen or none

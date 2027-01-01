@@ -200,7 +200,7 @@ func TestThePlanCountsAsMemory(t *testing.T) {
 	s := start(t)
 	for _, entry := range []string{longest,
 		"procedure fill(body: text(0 to 50000))\n  fails: \"No.\"\n  only: add Page limit 3\n  const found = count Page where { body }\n" +
-			"  together\n    for (n of [1, 2, 3])\n      save new Page { body: body + asText(n) }\n  return Done",
+			"  for (n of [1, 2, 3])\n    save new Page { body: body + asText(n) }\n  return Done",
 	} {
 		if err := s.run(entry); err != nil {
 			t.Fatal(err)

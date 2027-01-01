@@ -132,10 +132,9 @@ procedure sendShare(id: Bookmark.id, friends: User.id[1 to 50], message: Share.m
   if (!every (person of friends, read Friend where { owner: me, other: person } pick { id } != Nothing))
     return Refused "You can share only with your friends."
 
-  together
-    for (receiver of friends)
-      saveOnce new Share { bookmark: id, sender: me, receiver, message }
-    notify friends { bookmark: id, title: saved.title, url: saved.url, message }
+  for (receiver of friends)
+    saveOnce new Share { bookmark: id, sender: me, receiver, message }
+  notify friends { bookmark: id, title: saved.title, url: saved.url, message }
   return Done
 
 procedure unshare(id: Share.id)
@@ -267,12 +266,11 @@ procedure keepShare(id: Share.id)
   const kept = new Bookmark { owner: me, url: page.url, key, title: page.title, archiveStatus: statusOf(archive.readable) }
   const files = copyFiles archive.files
 
-  together
-    save kept
-    save new Capture {
-      bookmark: kept.id, files, words: archive.words, author: archive.author,
-      site: archive.site, readable: archive.readable, bytes: archive.bytes
-    }
+  save kept
+  save new Capture {
+    bookmark: kept.id, files, words: archive.words, author: archive.author,
+    site: archive.site, readable: archive.readable, bytes: archive.bytes
+  }
   return { bookmark: kept.id }
 ```
 

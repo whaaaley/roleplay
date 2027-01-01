@@ -57,7 +57,7 @@ A program is a file from here on, and `roleplay test` runs its tests. The rows a
 ### Piece 5: writing
 
 - **Needs:** piece 4.
-- **Words:** `only`, `atMost`, `each`, `minute`, `hour`, `day`, `add`, `edit`, `remove`, `attach`, `unique`, `partOf`, `always`, `together`, `saveOnce`, `now`, `again`, `AlreadyDone`. `new`, `save` and `with` in a procedure, and what `optional` does when a row goes.
+- **Words:** `only`, `atMost`, `each`, `minute`, `hour`, `day`, `add`, `edit`, `remove`, `attach`, `unique`, `partOf`, `always`, `saveOnce`, `now`, `again`, `AlreadyDone`. `new`, `save` and `with` in a procedure, and what `optional` does when a row goes.
 - **Shown by:** `updateNote` and `takeSeats` with their tests. When something changes between the read and the write, nothing goes wrong. A write that `only` doesn't name is refused. So is a value that a right doesn't allow, a new row that fits two `add` lines only when they are mixed, and one request more than `atMost` says. A test sets the time with `given now = "2030-02-01"`. That is the first `given` that stands in for something from outside, and the ones in later pieces use the same way.
 
 ### Piece 6: several files, and roles
@@ -154,7 +154,7 @@ There will be two repositories: this one, with the language, the engine and the 
 
 - **New:** the [note](backend.md#screens-hear-of-changes) of each write, stored in the same moment. It has a number that goes up and names each table the write changed, by an update or a removal too. Screens are told from it, and streams use it later.
 
-- **Shown by:** `takeSeats` and an example with several writes in one `together`, the same from both. Something changes between the read and the write. The database breaks off in the middle, and nothing is stored. The same request comes twice, and writes once. For `atMost`, on D1: two requests with different numbers want the last place, and one gets it. The same number twice counts once, also when the first reply was lost. A batch that failed counts nothing. A `saveOnce` that finds its row there counts, with a new number. A request exactly 60 minutes old no longer counts, and one a moment younger does. One that writes and then answers `Refused` or `NotFound` counts. Two versions with different limits run at once, and the lower one holds for both, also for a request that starts again. If only the new one has a limit, a visitor without an account can't write through the old one. Each write leaves its note, or none when it is undone.
+- **Shown by:** `takeSeats` and an example with several writes, the same from both. Something changes between the read and the write. The database breaks off in the middle, and nothing is stored. The same request comes twice, and writes once. For `atMost`, on D1: two requests with different numbers want the last place, and one gets it. The same number twice counts once, also when the first reply was lost. A batch that failed counts nothing. A `saveOnce` that finds its row there counts, with a new number. A request exactly 60 minutes old no longer counts, and one a moment younger does. One that writes and then answers `Refused` or `NotFound` counts. Two versions with different limits run at once, and the lower one holds for both, also for a request that starts again. If only the new one has a limit, a visitor without an account can't write through the old one. Each write leaves its note, or none when it is undone.
 
   That is tried with an update, as in `takeSeats`, and with a removal that reaches a second table. No two notes have the same number, also when two write at once, and a later write never gets a lower one.
 
@@ -224,7 +224,7 @@ Until all are there, each has a small program of its own that uses no word of th
 
 - **Needs:** piece 15.
 - **Words:** `notify`, `sends`.
-- **Shown by:** a small program that shares a note with friends, with `saveOnce` and `notify` in one `together`. The rows and the note to send are stored together or not at all. If each row was there already, the message goes out all the same, as [backend.md](backend.md#the-shape-of-a-procedure) says. Sending comes after, is tried again when it fails, and may arrive twice.
+- **Shown by:** a small program that shares a note with friends, with `saveOnce` and `notify` one behind the other. The rows and the note to send are stored together or not at all. If each row was there already, the message goes out all the same, as [backend.md](backend.md#the-shape-of-a-procedure) says. Sending comes after, is tried again when it fails, and may arrive twice.
 
 ### Piece 22: other Workers
 

@@ -17,7 +17,7 @@ For every program in this small part, whatever it says:
 
 Lean can also run the small part. All six people from the first test in [tests.md](tests.md) get the answer that stands there, except that a visitor gets `NotFound`, since `SignedOut` isn't in it yet.
 
-**Not in it yet:** more than one table, `new`, `remove`, `together`, `list`, `for`, functions, `private`, two requests at once, and the types with their limits. Roles are only what they find, not how they look it up. Functions and limits have [a proof of their own](file.md#calculations-proven). Nothing here says that Cloudflare or the later engine do their part.
+**Not in it yet:** more than one table, `new`, `remove`, several writes, `list`, `for`, functions, `private`, two requests at once, and the types with their limits. Roles are only what they find, not how they look it up. Functions and limits have [a proof of their own](file.md#calculations-proven). Nothing here says that Cloudflare or the later engine do their part.
 
 ## When the program itself is proven
 

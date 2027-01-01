@@ -5,7 +5,7 @@ import { firsts, groups, lines, logical, oneSpace, parts, pieces, plain, quote, 
 
 export type Report = Readonly<{ wrong: string[]; used: Map<string, number>; examples: number }>
 
-const BLOCK_IN_BRACES = /^\s*(?:table|can|procedure|function|if|for|together|always|test|expect|query|offers|screen)\b.*\{$/m
+const BLOCK_IN_BRACES = /^\s*(?:table|can|procedure|function|if|for|always|test|expect|query|offers|screen)\b.*\{$/m
 const TAKES = /^from (\w+) take \{([^{}]*)\}/
 const TABLE = /(?<![.\w])(?:read|list|stream|count|new|partOf|add|edit|(?<=only: )remove) +(?!of\b)[a-z]\w*(?![\w:])/
 const RIGHT = /^    (?:read|add|edit|remove|attach)(?:\([^()]*\))?: .*\b[A-Z]/

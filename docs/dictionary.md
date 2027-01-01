@@ -55,7 +55,6 @@ A word gets in when three real procedures need it, except for the basics under N
 | `for` | Does its block once for each item of a list, in order. Behind use: for which words. |
 | `of` | Stands between the item and its list. |
 | `every` | True when the condition holds for each item. For an empty list too. |
-| `together` | The writes in the block all happen, or none. |
 | `in` | One of a list. In a test also one of the people with a role: `asker.id in editor(article.team)`. |
 
 ## Symbols

@@ -2571,7 +2571,7 @@ test "The titles"
 =   passed: The titles
 = 1 passed, 0 failed
 # always with a wrong name
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -2620,7 +2620,7 @@ test "It holds"
 =            ^ a line under always compares a field with another one or with a fixed value, such as taken <= seats
 = 0 passed, 1 failed
 # always with a name of the program
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -2669,7 +2669,7 @@ test "It holds"
 =              ^ a field of Seat or a fixed value has to stand here
 = 0 passed, 1 failed
 # always with math
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -2718,7 +2718,7 @@ test "It holds"
 =               ^ a line under always compares a field with another one or with a fixed value, such as taken <= seats
 = 0 passed, 1 failed
 # always with two that differ
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -2767,7 +2767,7 @@ test "It holds"
 =           ^ a number(1 to 20) can't be compared with a text(1 to 9)
 = 0 passed, 1 failed
 # always with a field and itself
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -2816,7 +2816,7 @@ test "It holds"
 =           ^ row is compared with itself
 = 0 passed, 1 failed
 # always with < on what has no order
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -2865,7 +2865,7 @@ test "It holds"
 =            ^ a Kind has no order, so < doesn't work with it
 = 0 passed, 1 failed
 # always with < on what could be Nothing
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -2914,7 +2914,7 @@ test "It holds"
 =            ^ paid could be Nothing. paid == Nothing || in front of it rules that out
 = 0 passed, 1 failed
 # always with == Nothing about another field
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -2963,7 +2963,7 @@ test "It holds"
 =                       ^ each field with == Nothing stands once in front, and again in the comparison
 = 0 passed, 1 failed
 # always with == Nothing on what is always there
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3012,7 +3012,7 @@ test "It holds"
 =                      ^ row is never Nothing
 = 0 passed, 1 failed
 # always with something else in front
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3061,7 +3061,7 @@ test "It holds"
 =           ^ in front of the comparison stands only a field with == Nothing, such as taken == Nothing || taken <= seats
 = 0 passed, 1 failed
 # always that a removal could break
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3110,7 +3110,7 @@ test "It holds"
 =            ^ room becomes Nothing when the row it points to goes, and then this could be false. room == Nothing || in front of it rules that out
 = 0 passed, 1 failed
 # always twice
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3162,7 +3162,7 @@ test "It holds"
 =     ^ always stands once in a table
 = 0 passed, 1 failed
 # always that a removal keeps
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3219,7 +3219,7 @@ test "It holds"
 =     request 1 adds Seat 1, and no expect looks at guest, kind, row, paid
 = 1 passed, 0 failed
 # always isn't true for a row of the test
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3271,7 +3271,7 @@ test "It holds"
 =     paid <= row isn't true for Seat 1, and its table says always
 = 0 passed, 1 failed
 # always isn't true for a row of the procedure
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3322,7 +3322,7 @@ test "It holds"
 =     go saves Seat 1, and there name != "B" isn't true
 = 0 passed, 1 failed
 # atMost below only
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3368,7 +3368,7 @@ test "It holds"
 =     ^ atMost: stands once, between fails: and only:
 = 0 passed, 1 failed
 # atMost without only
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3412,7 +3412,7 @@ test "It holds"
 =   ^ atMost: counts what is written, and without only: go writes nothing
 = 0 passed, 1 failed
 # atMost with zero
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3458,7 +3458,7 @@ test "It holds"
 =     ^ behind atMost: stands a number from 1 to 1000, each, and minute, hour or day, such as 20 each hour
 = 0 passed, 1 failed
 # atMost with too many
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3504,7 +3504,7 @@ test "It holds"
 =     ^ behind atMost: stands a number from 1 to 1000, each, and minute, hour or day, such as 20 each hour
 = 0 passed, 1 failed
 # atMost each week
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3550,7 +3550,7 @@ test "It holds"
 =     ^ behind atMost: stands a number from 1 to 1000, each, and minute, hour or day, such as 20 each hour
 = 0 passed, 1 failed
 # atMost without each
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3595,8 +3595,8 @@ test "It holds"
 =     atMost: 2
 =     ^ behind atMost: stands a number from 1 to 1000, each, and minute, hour or day, such as 20 each hour
 = 0 passed, 1 failed
-# Two writes without together
-use memory for read, list, count, save, saveOnce, remove, together
+# A step between two writes
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3632,17 +3632,18 @@ procedure go(name: Seat.name)
   only: add Seat
   
   save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  const row = 2
   save new Seat { owner: me, name: "B", kind: Kind.plain, row: 1 }
   return Done
 
 test "It holds"
   expect visitor asks go("A") == SignedOut
-=   line 37
+=   line 38
 =     save new Seat { owner: me, name: "B", kind: Kind.plain, row: 1 }
-=     ^ a procedure writes once on each way through it. Several writes stand in a together
+=     ^ a procedure writes once on each way through it. Several writes stand one right behind the other
 = 0 passed, 1 failed
-# A write in a for without together
-use memory for read, list, count, save, saveOnce, remove, together
+# A write in a for
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3682,13 +3683,18 @@ procedure go(name: Seat.name)
   return Done
 
 test "It holds"
-  expect visitor asks go("A") == SignedOut
-=   line 36
-=     for (n of [1, 2, 3])
-=     ^ writes in a for stand in a together, so that all of them happen or none
-= 0 passed, 1 failed
-# Two together
-use memory for read, list, count, save, saveOnce, remove, together
+  const mia = new User { name: "Mia" }
+  save mia
+  const answer = mia asks go("A")
+  expect answer == Done
+  expect count Seat where { owner: mia.id, kind: Kind.plain } == 3
+=   passed: It holds
+=     request 1 adds Seat 1, and no expect looks at guest, name, row, paid
+=     request 1 adds Seat 2, and no expect looks at guest, name, row, paid
+=     request 1 adds Seat 3, and no expect looks at guest, name, row, paid
+= 1 passed, 0 failed
+# A name in a for with a write
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3723,67 +3729,19 @@ procedure go(name: Seat.name)
   fails: "Failed to go."
   only: add Seat
   
-  together
-    save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
-  together
-    save new Seat { owner: me, name: "B", kind: Kind.plain, row: 1 }
-  return Done
-
-test "It holds"
-  expect visitor asks go("A") == SignedOut
-=   line 38
-=     together
-=     ^ a procedure writes once on each way through it. All its writes stand in one together
-= 0 passed, 1 failed
-# A name in a together
-use memory for read, list, count, save, saveOnce, remove, together
-use login for knownUser
-
-caller signedIn { knownUser }
-
-enum Kind { plain, best }
-
-table Room
-  owner: User
-  name: text(1 to 9)
-  can
-    read: owner
-    add: owner
-    attach: owner
-    remove: owner
-
-table Seat
-  owner: User
-  guest: optional User
-  name: text(1 to 9)
-  kind: Kind
-  row: number(1 to 20)
-  paid: optional number(0 to 20)
-  room: optional Room
-  unique(owner, name)
-  can
-    read: owner
-    add: owner
-    edit: owner
-    remove: owner
-
-procedure go(name: Seat.name)
-  fails: "Failed to go."
-  only: add Seat
-  
-  together
-    const seat = new Seat { owner: me, name, kind: Kind.plain, row: 1 }
+  for (n of [1, 2])
+    const seat = new Seat { owner: me, name, kind: Kind.plain, row: n }
     save seat
   return Done
 
 test "It holds"
   expect visitor asks go("A") == SignedOut
 =   line 37
-=       const seat = new Seat { owner: me, name, kind: Kind.plain, row: 1 }
-=       ^ a together holds only save, saveOnce, remove and a for over them. All else stands above it
+=       const seat = new Seat { owner: me, name, kind: Kind.plain, row: n }
+=       ^ between the writes of a procedure stands only a for over them. All else stands above the first one
 = 0 passed, 1 failed
-# A return in a for in a together
-use memory for read, list, count, save, saveOnce, remove, together
+# A return in a for with a write
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3818,68 +3776,19 @@ procedure go(name: Seat.name)
   fails: "Failed to go."
   only: add Seat
   
-  together
-    for (n of [1, 2, 3])
-      return Done
+  for (n of [1, 2, 3])
+    save new Seat { owner: me, name, kind: Kind.plain, row: n }
+    return Done
   return Done
 
 test "It holds"
   expect visitor asks go("A") == SignedOut
 =   line 38
-=         return Done
-=         ^ a together holds only save, saveOnce, remove and a for over them. All else stands above it
-= 0 passed, 1 failed
-# A together in a test
-use memory for read, list, count, save, saveOnce, remove, together
-use login for knownUser
-
-caller signedIn { knownUser }
-
-enum Kind { plain, best }
-
-table Room
-  owner: User
-  name: text(1 to 9)
-  can
-    read: owner
-    add: owner
-    attach: owner
-    remove: owner
-
-table Seat
-  owner: User
-  guest: optional User
-  name: text(1 to 9)
-  kind: Kind
-  row: number(1 to 20)
-  paid: optional number(0 to 20)
-  room: optional Room
-  unique(owner, name)
-  can
-    read: owner
-    add: owner
-    edit: owner
-    remove: owner
-
-procedure go(name: Seat.name)
-  fails: "Failed to go."
-  only: add Seat
-  
-  save new Seat { owner: me, name, kind: Kind.plain, row: 1 }
-  return Done
-
-test "It holds"
-  const mia = new User { name: "Mia" }
-  save mia
-  together
-    save new Seat { owner: mia, name: "A", kind: Kind.plain, row: 1 }
-  expect mia asks go("B") == Done
-=   line 42
-=     together
-=     ^ together stands only in a procedure
+=       return Done
+=       ^ between the writes of a procedure stands only a for over them. All else stands above the first one
 = 0 passed, 1 failed
 # saveOnce with a name
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3925,7 +3834,7 @@ test "It holds"
 =              ^ behind saveOnce stands new with its fields, and no name, since the row may not be the one that is stored
 = 0 passed, 1 failed
 # saveOnce without a unique
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -3970,7 +3879,7 @@ test "It holds"
 =     ^ saveOnce needs a table with exactly one unique, and Room has 0
 = 0 passed, 1 failed
 # A row from a list
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4006,19 +3915,18 @@ procedure go(name: Seat.name)
   only: remove Seat where { owner: me, name }
   
   const all = list Seat limit 3 pick { id }
-  together
-    for (seat of all.rows)
-      remove seat
+  for (seat of all.rows)
+    remove seat
   return Done
 
 test "It holds"
   expect visitor asks go("A") == SignedOut
-=   line 39
-=         remove seat
-=                ^ this row comes from a list, which may be old. read it again by its id
+=   line 38
+=       remove seat
+=              ^ this row comes from a list, which may be old. read it again by its id
 = 0 passed, 1 failed
 # edits without where
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4062,7 +3970,7 @@ test "It holds"
 =           ^ edit is about one row, so its where has the id or all fields of a unique
 = 0 passed, 1 failed
 # removes with a where for several
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4106,7 +4014,7 @@ test "It holds"
 =           ^ remove is about one row, so its where has the id or all fields of a unique
 = 0 passed, 1 failed
 # A for that makes more than only: says
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4141,9 +4049,8 @@ procedure go(name: Seat.name)
   fails: "Failed to go."
   only: add Seat limit 2
   
-  together
-    for (n of [1, 2, 3])
-      save new Seat { owner: me, name: asText(n), kind: Kind.plain, row: n }
+  for (n of [1, 2, 3])
+    save new Seat { owner: me, name: asText(n), kind: Kind.plain, row: n }
   return Done
 
 test "It holds"
@@ -4155,7 +4062,7 @@ test "It holds"
 =     go adds more of Seat than its only: promises
 = 0 passed, 1 failed
 # Two promises share the rows
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4192,9 +4099,8 @@ procedure go(name: Seat.name)
     add Seat where { owner: me, name }
     add Seat limit 2
   
-  together
-    for (n of [1, 2, 3])
-      save new Seat { owner: me, name: asText(n), kind: Kind.plain, row: n }
+  for (n of [1, 2, 3])
+    save new Seat { owner: me, name: asText(n), kind: Kind.plain, row: n }
   return Done
 
 test "It holds"
@@ -4207,8 +4113,8 @@ test "It holds"
 =     request 1 adds Seat 2, and no expect looks at owner, guest, name, kind, row, paid
 =     request 1 adds Seat 3, and no expect looks at owner, guest, name, kind, row, paid
 = 1 passed, 0 failed
-# The same row twice in a together
-use memory for read, list, count, save, saveOnce, remove, together
+# The same row twice among several writes
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4245,9 +4151,8 @@ procedure go(name: Seat.name)
   
   const seat = read Seat where { owner: me, name } pick { id }
   if (seat == Nothing) return NotFound
-  together
-    save seat with { row: 2 }
-    save seat with { row: 3 }
+  save seat with { row: 2 }
+  save seat with { row: 3 }
   return Done
 
 test "It holds"
@@ -4257,10 +4162,10 @@ test "It holds"
   save seat
   expect mia asks go("A") == Done
 =   failed: It holds
-=     line 48 isn't true: it is Failed "Failed to go.", and not Done
+=     line 47 isn't true: it is Failed "Failed to go.", and not Done
 = 0 passed, 1 failed
 # A saved row that goes with a removal
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4299,9 +4204,8 @@ procedure go(name: Seat.name)
   
   const seat = read Seat where { owner: me, name } pick { id }
   if (seat == Nothing) return NotFound
-  together
-    remove seat
-    save seat with { row: 3 }
+  remove seat
+  save seat with { row: 3 }
   return Done
 
 test "It holds"
@@ -4311,10 +4215,10 @@ test "It holds"
   save seat
   expect mia asks go("A") == Done
 =   failed: It holds
-=     line 50 isn't true: it is Failed "Failed to go.", and not Done
+=     line 49 isn't true: it is Failed "Failed to go.", and not Done
 = 0 passed, 1 failed
 # A row points to one made after it
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4352,9 +4256,8 @@ procedure go(name: Seat.name)
     add Room
   
   const room = new Room { owner: me, name }
-  together
-    save new Seat { owner: me, name, kind: Kind.plain, row: 1, room: room.id }
-    save room
+  save new Seat { owner: me, name, kind: Kind.plain, row: 1, room: room.id }
+  save room
   return Done
 
 test "It holds"
@@ -4368,7 +4271,7 @@ test "It holds"
 =     request 1 adds Seat 1, and no expect looks at owner, guest, name, kind, row, paid, room
 = 1 passed, 0 failed
 # again before a request
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4416,7 +4319,7 @@ test "It holds"
 =            ^ again sends the last request once more, and nobody has asked for anything yet
 = 0 passed, 1 failed
 # again after a refusal
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4464,7 +4367,7 @@ test "It holds"
 =   passed: It holds
 = 1 passed, 0 failed
 # again says that it is done
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4512,7 +4415,7 @@ test "It holds"
 =     request 1 adds Seat 1, and no expect looks at owner, guest, name, kind, row, paid
 = 1 passed, 0 failed
 # again needs an expect
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4562,7 +4465,7 @@ test "It holds"
 =                    ^ an expect has to compare the answer to this request with something known before it
 = 0 passed, 1 failed
 # AlreadyDone with something else
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4610,7 +4513,7 @@ test "It holds"
 =                                  ^ behind AlreadyDone stand the rows that were added, and this is the number 3
 = 0 passed, 1 failed
 # AlreadyDone in a procedure
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4655,7 +4558,7 @@ test "It holds"
 =            ^ the answer itself has to stand here: Done, NotFound or Refused
 = 0 passed, 1 failed
 # A change that no expect notices
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4708,7 +4611,7 @@ test "It holds"
 =     request 1 changes kind of Seat 1, and no expect notices that
 = 0 passed, 1 failed
 # Only the answer is looked at
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4760,7 +4663,7 @@ test "It holds"
 =     request 1 changes row of Seat 1, and no expect notices that
 = 0 passed, 1 failed
 # The row is only held against the answer
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4815,7 +4718,7 @@ test "It holds"
 =     request 1 changes row of Seat 1, and no expect notices that
 = 0 passed, 1 failed
 # The row is held against an answer that is known
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4869,7 +4772,7 @@ test "It holds"
 =   passed: It holds
 = 1 passed, 0 failed
 # The row is held against itself
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4924,7 +4827,7 @@ test "It holds"
 =     request 1 changes row of Seat 1, and no expect notices that
 = 0 passed, 1 failed
 # The row is only another one than before
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -4979,7 +4882,7 @@ test "It holds"
 =     request 1 changes row of Seat 1, and no expect notices that
 = 0 passed, 1 failed
 # What the next request changes
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -5034,7 +4937,7 @@ test "It holds"
 =     request 1 changes row of Seat 1, and no expect notices that
 = 0 passed, 1 failed
 # A removed row that no expect notices
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -5084,7 +4987,7 @@ test "It holds"
 =     request 1 removes Seat 1, and no expect notices that
 = 0 passed, 1 failed
 # A new row that no expect notices
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -5130,7 +5033,7 @@ test "It holds"
 =     request 1 adds Seat 1, and no expect notices that
 = 0 passed, 1 failed
 # An edit that leads out of the where
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -5180,7 +5083,7 @@ test "It holds"
 =   passed: It holds
 = 1 passed, 0 failed
 # An edit that leads into the where
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -5231,7 +5134,7 @@ test "It holds"
 =     go writes to Seat 1, and its only: doesn't promise that
 = 0 passed, 1 failed
 # An expect that only knows the limits of the field
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -5284,7 +5187,7 @@ test "It holds"
 =     request 1 changes row of Seat 1, and no expect notices that
 = 0 passed, 1 failed
 # An expect that held before the change too
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -5339,7 +5242,7 @@ test "It holds"
 =     request 1 changes row of Seat 1, and no expect notices that
 = 0 passed, 1 failed
 # Another field of the answer has the same value
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -5395,7 +5298,7 @@ test "It holds"
 =     request 1 changes row of Seat 1, and no expect notices that
 = 0 passed, 1 failed
 # The right field of the answer is known
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -5450,7 +5353,7 @@ test "It holds"
 =   passed: It holds
 = 1 passed, 0 failed
 # Two fields of the answer are held against each other
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -5506,7 +5409,7 @@ test "It holds"
 =     request 1 changes row of Seat 1, and no expect notices that
 = 0 passed, 1 failed
 # A field below what rules out Nothing
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }
@@ -5556,7 +5459,7 @@ test "It holds"
 =     request 1 adds Seat 1, and no expect looks at guest, paid
 = 1 passed, 0 failed
 # The answer is only not one wrong value
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 use login for knownUser
 
 caller signedIn { knownUser }

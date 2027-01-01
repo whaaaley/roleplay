@@ -7,7 +7,7 @@ table User
 caller signedIn { knownUser }
 
 use login for knownUser
-use memory for read, list, count, save, saveOnce, remove, together
+use memory for read, list, count, save, saveOnce, remove
 
 table List
   owner: User
@@ -46,10 +46,9 @@ procedure addList(title: List.title, items: Item.title[1 to 5])
     add Item limit 5
 
   const made = new List { owner: me, title }
-  together
-    save made
-    for (item of items)
-      save new Item { list: made.id, title: item }
+  save made
+  for (item of items)
+    save new Item { list: made.id, title: item }
   return made pick { id }
 
 procedure addStar(id: List.id)
@@ -68,9 +67,8 @@ procedure swapLists(old: List.id, title: List.title)
 
   const found = read List where { id: old } pick { id }
   if (found == Nothing) return NotFound
-  together
-    remove found
-    save new List { owner: me, title }
+  remove found
+  save new List { owner: me, title }
   return Done
 
 test "A list comes with its items, and once more with the same number changes nothing"

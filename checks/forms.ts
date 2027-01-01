@@ -1,7 +1,7 @@
 // The rules on how a line or a block is written. Each function says what is wrong with what it gets.
 import { firsts, groups, indent, lines, oneSpace, pieces, quote, whole, words } from './text.ts'
 
-const OPENS = /^(only:$|table|can|always|procedure|function|query|if|for|together|test|expect someone|screen|offers)(?:\b|$)/
+const OPENS = /^(only:$|table|can|always|procedure|function|query|if|for|test|expect someone|screen|offers)(?:\b|$)/
 
 // Blocks: two spaces further in, only after a line that opens one, and brackets that close in order.
 export const layout = (code: string): string[] => {

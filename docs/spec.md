@@ -97,7 +97,7 @@ A reason is never made up afterwards. Where none was written down, the line says
 
 | Rule | Reason | State |
 | --- | --- | --- |
-| It writes once on each way through, or in one `together` | The plan is ready before the database gets it, and rights are asked for that plan. [Backend](backend.md#writes) | built |
+| Its writes stand one right behind the other, and all of them happen or none | The plan is ready before the database gets it, and rights are asked for that plan. [Backend](backend.md#writes) | built |
 | After the write nothing stands that can fail | An answer about it is then true. [Backend](backend.md#the-shape-of-a-procedure) | built |
 | A `read` finds its row by `id` or by all fields of one `unique`, each with one value | So it is one row at most. [Backend](backend.md#nothing-and-fields-that-are-unique) | built |
 | A field in a `unique` can't be `optional` | So the fields of a `unique` always find one row at most. [Backend](backend.md#nothing-and-fields-that-are-unique) | built |
@@ -215,7 +215,6 @@ Each word has one meaning. A word that can stand in several blocks means the sam
 | `save` | Stores a row | procedure, test | The plan of a write has to say each row. [Backend](backend.md#writes) | built |
 | `saveOnce` | Stores a new row, unless one with the same unique fields is there | procedure | The same row can be asked for twice without an error. [Dictionary](dictionary.md#writing-and-the-rights-to) | built |
 | `remove` | Deletes a row and its parts, as a step, a right or a promise | procedure, test | The right to the row is enough for its parts. [Backend](backend.md#rows-that-point-to-rows) | built |
-| `together` | All writes in the block happen, or none | procedure | The whole of it is a plan before the database gets it. [Backend](backend.md#writes) | built |
 | `expect` | A condition that has to be true | test | It fits the words there were already. Given, when and then would add more | built |
 
 #### What goes to other places
@@ -351,7 +350,7 @@ Each block has its own words. A word that isn't named here can stand in it.
 
 | Block | Words | Reason | State |
 | --- | --- | --- | --- |
-| file | `const`, `if`, `return`, `save`, `saveOnce`, `remove`, `together`, `expect`, `given`, `notify`, `=` | A file can have any order, and steps go from top to bottom. [Domain](domain.md#names-that-are-free) | built |
+| file | `const`, `if`, `return`, `save`, `saveOnce`, `remove`, `expect`, `given`, `notify`, `=` | A file can have any order, and steps go from top to bottom. [Domain](domain.md#names-that-are-free) | built |
 | file | `read`, `list`, `count`, `stream`, `new`, `with`, `pick`, `where`, `limit`, `newest`, `of`, `in`, `each`, `address`, `copyFiles`, `asks`, `sends`, `Refused`, `AlreadyDone`, `to`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `\|\|`, `+`, `-`, `*`, `/`, `%` | They belong to a step or a type, and a file has none of its own. [Structure](structure.md#before-behind-and-between-values) | built |
 | file | `can`, `always`, `partOf`, `optional`, `private`, `gives`, `add`, `edit` | Each says something about the table, function or procedure around it. [Structure](structure.md#every-word) | built |
 
@@ -359,7 +358,7 @@ Each block has its own words. A word that isn't named here can stand in it.
 
 | Block | Words | Reason | State |
 | --- | --- | --- | --- |
-| table | `const`, `if`, `return`, `for`, `save`, `saveOnce`, `remove`, `together`, `notify`, `=`, `read`, `list`, `count`, `stream`, `new`, `with`, `pick`, `where`, `limit`, `newest`, `of`, `each`, `address`, `copyFiles`, `Refused`, `AlreadyDone`, `gives` | A table says who may do what with its rows. What happens stands in a procedure. [Backend](backend.md#what-it-is-for) | built |
+| table | `const`, `if`, `return`, `for`, `save`, `saveOnce`, `remove`, `notify`, `=`, `read`, `list`, `count`, `stream`, `new`, `with`, `pick`, `where`, `limit`, `newest`, `of`, `each`, `address`, `copyFiles`, `Refused`, `AlreadyDone`, `gives` | A table says who may do what with its rows. What happens stands in a procedure. [Backend](backend.md#what-it-is-for) | built |
 | table | `add`, `edit` | Here they only name a right, under `can` and with a colon behind them. As a promise they stand behind `only`. [Backend](backend.md#the-rights) | built |
 | table | `expect`, `given`, `asks`, `sends` | A table says what holds, and a test shows it. [Tests](tests.md) | built |
 | table | `in`, `+`, `*`, `/`, `%` | None found | open |
@@ -368,7 +367,7 @@ Each block has its own words. A word that isn't named here can stand in it.
 
 | Block | Words | Reason | State |
 | --- | --- | --- | --- |
-| role | `const`, `if`, `return`, `for`, `save`, `saveOnce`, `remove`, `together`, `notify`, `=`, `read`, `list`, `count`, `stream`, `new`, `with`, `pick`, `limit`, `newest`, `of`, `each`, `address`, `copyFiles`, `Refused`, `AlreadyDone`, `gives`, `add`, `edit` | A role is one lookup that asks for no rights, so it always ends. [Backend](backend.md#roles) | built |
+| role | `const`, `if`, `return`, `for`, `save`, `saveOnce`, `remove`, `notify`, `=`, `read`, `list`, `count`, `stream`, `new`, `with`, `pick`, `limit`, `newest`, `of`, `each`, `address`, `copyFiles`, `Refused`, `AlreadyDone`, `gives`, `add`, `edit` | A role is one lookup that asks for no rights, so it always ends. [Backend](backend.md#roles) | built |
 | role | `expect`, `given`, `asks`, `sends`, `can`, `always`, `partOf`, `optional`, `private` | A role only looks up people, in one line. [Backend](backend.md#roles) | built |
 | role | `in`, `to`, `<`, `<=`, `>`, `>=`, `\|\|`, `+`, `-`, `*`, `/`, `%` | None found | open |
 
@@ -386,7 +385,7 @@ Each block has its own words. A word that isn't named here can stand in it.
 
 | Block | Words | Reason | State |
 | --- | --- | --- | --- |
-| function | `read`, `list`, `count`, `stream`, `new`, `newest`, `save`, `saveOnce`, `remove`, `together`, `notify`, `address`, `copyFiles`, `add`, `edit`, `asks`, `sends` | It touches nothing outside, so the same input always gives the same. [Functions](functions.md) | built |
+| function | `read`, `list`, `count`, `stream`, `new`, `newest`, `save`, `saveOnce`, `remove`, `notify`, `address`, `copyFiles`, `add`, `edit`, `asks`, `sends` | It touches nothing outside, so the same input always gives the same. [Functions](functions.md) | built |
 | function | `can`, `always`, `partOf` | It reads and writes no table, so it has no rights to give. [Functions](functions.md) | built |
 | function | `private` | The mark sticks to what is made of a value by itself. [Functions](functions.md#private-values-and-secrets) | built |
 | function | `Refused`, `AlreadyDone` | It gives a value, and an answer is what a request gets. [Backend](backend.md#what-a-program-means) | built |
@@ -399,7 +398,6 @@ Each block has its own words. A word that isn't named here can stand in it.
 | --- | --- | --- | --- |
 | test | `return` | It ends a procedure with an answer, and nobody asked the test. [Backend](backend.md#promises-and-steps) | built |
 | test | `for` | None found | open |
-| test | `together` | Its rows are put in place one after the other and looked at once. [Tests](tests.md#what-a-test-may-do-that-a-procedure-cant) | built |
 | test | `saveOnce` | A test knows which rows are there | built |
 | test | `add`, `edit` | What a test does itself needs no promise. [Tests](tests.md#what-a-test-may-do-that-a-procedure-cant) | built |
 | test | `can`, `always`, `partOf`, `private`, `gives` | A test shows what the table and the function say. [Tests](tests.md) | built |
@@ -410,4 +408,4 @@ Each block has its own words. A word that isn't named here can stand in it.
 
 | Block | Words | Reason | State |
 | --- | --- | --- | --- |
-| query | `can`, `always`, `partOf`, `private`, `const`, `if`, `return`, `for`, `save`, `saveOnce`, `remove`, `together`, `expect`, `given`, `notify`, `about`, `log`, `=`, `read`, `list`, `count`, `stream`, `new`, `with`, `pick`, `where`, `limit`, `newest`, `of`, `in`, `each`, `address`, `copyFiles`, `add`, `edit`, `Refused`, `AlreadyDone`, `asks`, `sends`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `\|\|`, `+`, `*`, `/`, `%` | The search itself is written in the tool, so a query has no steps. [Backend](backend.md#promises-and-steps) | proposed |
+| query | `can`, `always`, `partOf`, `private`, `const`, `if`, `return`, `for`, `save`, `saveOnce`, `remove`, `expect`, `given`, `notify`, `=`, `read`, `list`, `count`, `stream`, `new`, `with`, `pick`, `where`, `limit`, `newest`, `of`, `in`, `each`, `address`, `copyFiles`, `add`, `edit`, `Refused`, `AlreadyDone`, `asks`, `sends`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `\|\|`, `+`, `*`, `/`, `%` | The search itself is written in the tool, so a query has no steps. [Backend](backend.md#promises-and-steps) | proposed |

@@ -107,7 +107,7 @@ type scope struct {
 	// rows stand.
 	trial *trial
 	over  bool
-	// written says that a write has already stood on this way, and planned that these lines stand in a together.
+	// written says that a write has already stood on this way, and planned that these lines are among several writes, of which all happen or none.
 	written, planned bool
 	// dead says that in the case of a function that is looked at nobody gets here.
 	dead bool
@@ -210,9 +210,15 @@ func (s *scope) block() *scope {
 
 func (s *scope) steps(lines []*tree.Node, top bool) []program.Step {
 	steps := make([]program.Step, 0, len(lines))
-	for i, line := range lines {
+	for i := 0; i < len(lines); i++ {
 		if s.dead {
 			break
+		}
+		line := lines[i]
+		if many := s.writes(lines[i:]); many > 0 {
+			steps = append(steps, s.together(lines[i:i+many]))
+			i += many - 1
+			continue
 		}
 		step := s.step(line, top)
 		if _, back := step.(program.Return); back && i < len(lines)-1 {
@@ -271,7 +277,7 @@ func (s *scope) step(line *tree.Node, top bool) program.Step {
 		fail(line, "a function has only const, if and return")
 	}
 	if s.planned && !slices.Contains([]string{"save", "saveOnce", "remove", "for"}, line.Word) {
-		fail(line, "a together holds only save, saveOnce, remove and a for over them. All else stands above it")
+		fail(line, "between the writes of a procedure stands only a for over them. All else stands above the first one")
 	}
 	switch line.Word {
 	case "if":
@@ -280,8 +286,6 @@ func (s *scope) step(line *tree.Node, top bool) program.Step {
 		return s.back(line)
 	case "save", "saveOnce", "remove":
 		return s.write(line)
-	case "together":
-		return s.together(line)
 	case "expect":
 		return s.expect(line)
 	case "given":
@@ -357,8 +361,5 @@ func (s *scope) loop(line *tree.Node) program.Step {
 	}
 	list, inside, slot, _, _ := s.going(head.Parts[0], "for")
 	steps := inside.steps(line.Block, false)
-	if s.inside != nil && !s.planned && inside.written != s.written {
-		fail(line, "writes in a for stand in a together, so that all of them happen or none")
-	}
 	return program.For{Slot: slot, In: list, Steps: steps, Line: line.Place.Line}
 }

@@ -48,7 +48,7 @@ procedure updateNote(id: Note.id, newTitle: Note.title, newBody: Note.body)
 
 ### Blocks
 
-- Blocks go by indentation, as in Python. No brace opens or closes one. A line that opens a block is followed by at least one line two spaces further in than its own beginning. These are the only ones that do: `table`, `can`, `always`, `procedure`, a `function` with a body, `query`, `only:` when several lines follow it, an `if` without its `return` on the same line, `for`, `together`, `test` and, in a test, `expect someone asks …`. After any other line the next one can't be further in. A line further out ends each block that began further in, and has to stand exactly where one of the open blocks stands.
+- Blocks go by indentation, as in Python. No brace opens or closes one. A line that opens a block is followed by at least one line two spaces further in than its own beginning. These are the only ones that do: `table`, `can`, `always`, `procedure`, a `function` with a body, `query`, `only:` when several lines follow it, an `if` without its `return` on the same line, `for`, `test` and, in a test, `expect someone asks …`. After any other line the next one can't be further in. A line further out ends each block that began further in, and has to stand exactly where one of the open blocks stands.
 
 - A line that ends inside open braces, parentheses or square brackets goes on in the next one, and both count as one line. How the parts after the first are indented means nothing. Empty lines and lines with only a comment mean nothing either. A tab doesn't compile.
 
@@ -65,7 +65,7 @@ procedure updateNote(id: Note.id, newTitle: Note.title, newBody: Note.body)
 
 - One promise stands behind `only:` on the same line. Two or more stand below it, each on its own line. Only one of the two compiles, so the same program always looks the same. Plain names stay on one line with commas, as in `read: owner, editor(team)` and `reads: Bookmark, Capture`.
 - A query says `gives` once for each thing that comes back, each on its own line: `gives bookmarks: number(0 to 1000000)`. It has no colon behind the word, as in a function. A query has no steps, so this can't be mistaken for one. A `return` is a step and ends the procedure, so there is never a second one below it.
-- A step begins with a word and no colon: `const`, `if`, `for`, `together`, `save`, `saveOnce`, `remove`, `notify`, `return`.
+- A step begins with a word and no colon: `const`, `if`, `for`, `save`, `saveOnce`, `remove`, `notify`, `return`.
 - A procedure begins with its head: `who`, `fails`, `atMost` and `only`, each once at most and in this order. `fails` is always there. Then comes the body, and none of these lines can stand in it.
 - `const` names a value. Nothing can be given a new value.
 - `if` always ends in a return, so there is no else. Every way through a procedure or function ends in a return, or it doesn't compile.
@@ -263,7 +263,9 @@ Behind it stands a number from 1 to 1000, then `each`, and `minute`, `hour` or `
 
 ### Who it counts, and while two versions run
 
-- **Who somebody is:** the user, however they came in, with a session or a token, also when they bring a link as well. Whoever sent a secret and isn't signed in is counted by the row their secret belongs to, so all who have the same link share one count. Nothing says which one it would be with two secrets, so a procedure with `atMost` that somebody without an account can use takes only one. Somebody with an account and a link has both counts, one signed in and one signed out. Whoever is neither can't be told from anybody else. So a procedure that lets such a visitor write doesn't compile with `atMost`.
+- **Who somebody is:** the user, however they came in, with a session or a token, also when they bring a link as well. Whoever sent a secret and isn't signed in is counted by the row their secret belongs to, so all who have the same link share one count.
+
+  Nothing says which one it would be with two secrets, so a procedure with `atMost` that somebody without an account can use takes only one. Somebody with an account and a link has both counts, one signed in and one signed out. Whoever is neither can't be told from anybody else. So a procedure that lets such a visitor write doesn't compile with `atMost`.
 - **While two versions run,** as in a [release without other tables](migrations.md#a-release-without-other-tables), a request has to keep to the `atMost` of both. The release writes these numbers beside each version under "serves", and both places that ask, before the first step and in the write, go by all that stand there and never by the version's own. If only one of the two versions has `atMost` for a procedure, that holds for both. The other one may still let in a visitor who is nobody, and then that visitor gets `SignedOut` as long as both run. A procedure keeps its count from one version to the next as long as it keeps its name.
 
 ### Going back, and several procedures
@@ -296,14 +298,14 @@ This is about where a value goes. It isn't about what can be guessed: a program 
 
 1. **Read and decide**, taking turns: `read`, `list`, `count`, a query, a `call`, `if`, `const`, functions.
 2. **Get ready:** `new`, `with`, `copyFiles`, `address`. The answer is complete here, file addresses included. If one can't be made, the procedure fails and nothing is written.
-3. **Write:** one write, or one `together`. On each way through at most once.
+3. **Write:** one write, or several right behind each other. They all happen, or none.
 4. **Return** what is ready.
 
 `const updated = found with { title: newTitle }` is the row as it will be, known before it is stored. So it can be returned after `save updated`, and after the write nothing stands that can fail.
 
 ### Writes
 
-- `save`, `saveOnce` and `remove` are writes. A `together` holds only these, `notify`, and a `for` over them. It gives nothing a name. `new` and `with` can stand right behind `save`. Whatever stands inside their braces is worked out before the first write, functions included, for a `for` with all its items. So the whole `together` is ready as a plan before the database gets it, and the rights are asked for that plan.
+- `save`, `saveOnce` and `remove` are writes. Between the first and the last one stand only others, `notify`, and a `for` over them. Nothing gets a name there. `new` and `with` can stand right behind `save`. Whatever stands inside their braces is worked out before the first write, functions included, for a `for` with all its items. So all the writes are ready as a plan before the database gets it, and the rights are asked for that plan.
 
 - A plan names each row at most once. If two of its writes are about the same row, the procedure fails before the write. All removals come last.
 
@@ -315,7 +317,7 @@ This is about where a value goes. It isn't about what can be guessed: a program 
 
 - Behind `saveOnce` stands `new` with its braces, never a name. So no answer can speak of a row that may not have been stored. Who needs the row reads it first, as `createLink` in [shares.md](shares.md) does.
 
-- `notify` stands only in a `together`. It is kept with the writes and sent afterwards. It goes out even when each `saveOnce` beside it found its row there already.
+- `notify` stands only right beside a write. It is kept with the writes and sent afterwards. It goes out even when each `saveOnce` beside it found its row there already.
 
 ### What can stand where
 
@@ -604,7 +606,7 @@ And a copy that no row names a day after it was made is deleted. It is named wit
 | | D1 | Postgres |
 | --- | --- | --- |
 | The number of a note | goes up, and is given inside the batch. D1 writes one batch after the other | has to follow the order in which transactions end, which takes a lock |
-| Writes in one `together` | one batch | one transaction, isolation level Serializable |
+| All writes of a request | one batch | one transaction, isolation level Serializable |
 | Two at once | the first statement of the batch checks everything read and every right | the same statement, first in the transaction |
 | Too large | doesn't compile when the longest list allowed would go over D1's limits, with all checks counted in | the same with its own limits |
 
@@ -647,12 +649,11 @@ There is no configuration file. The tools are named in the language:
 
 ```lang
 use drizzle for read, list, count, save, saveOnce, remove
-use d1 for together
 use r2 for address, copyFiles
 use login for knownUser, sameSite, tokenLimit, currentTerms, fullAccount, noToken
 ```
 
-To swap Drizzle, the first line changes. The tools for reading, writing and `together` have to work on the same database, or it doesn't compile. Every check in a `caller` needs a tool too. A tool names the contracts it keeps, and what a program needs beyond them doesn't compile.
+To swap Drizzle, the first line changes. The tools for reading and writing have to work on the same database, or it doesn't compile. Every check in a `caller` needs a tool too. A tool names the contracts it keeps, and what a program needs beyond them doesn't compile.
 
 A function without a body is written by hand: `function firstWord(name: User.name) gives text(0 to 200)`. So is every query. If it gives something that doesn't fit what it says, the procedure fails, and that is always before the write.
 

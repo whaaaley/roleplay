@@ -91,7 +91,7 @@ A word is no part of the reader. It is a row in one table, which says where the 
 | Name, `take` braces | `from` |
 | Name, `for` several names | `use` |
 | Text, block | `test` |
-| Block | `can`, `always`, `together` |
+| Block | `can`, `always` |
 | A label with a type, once for each thing | `gives` in a query |
 | A type | `gives` behind a function, on its first line |
 | Parentheses, block, or a single `return` on the same line | `if` |
