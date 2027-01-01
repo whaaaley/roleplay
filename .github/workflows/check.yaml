@@ -31,6 +31,11 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
       # Each commit a pull request or push brings must be one Conventional Commits line, as the commit-msg hook asks of each commit made here.
       # A branch is read from main on every push. A manual run brings none.
       - name: Commit messages
@@ -50,23 +55,23 @@ jobs:
             "$RUNNER_TEMP/motto" --file "$RUNNER_TEMP/message"
           done
 
-      - name: Go code
+      # The repository's own GitHub page holds its description, website and topics, read with the job's token.
+      - name: GitHub page
         if: ${{ !cancelled() }}
-        run: scripts/repl --test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/check github
 
-      # Each example in docs/ keeps to the dictionary, and the check notices when one doesn't.
-      - name: Examples in the docs
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: scripts/check lint
+
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: scripts/check test
+
+      - name: Canon rules
         if: ${{ !cancelled() }}
         run: |
-          scripts/check
-          scripts/tries
-
-      - name: Example programs
-        if: ${{ !cancelled() }}
-        run: |
-          go build -o build/roleplay .
-          build/roleplay test testdata/domain testdata/roles testdata/todo testdata/proven/*.roleplay testdata/engine/bookmarks testdata/engine/drafts testdata/engine/notes testdata/reading/*.roleplay testdata/writing/*.roleplay
-
-      - name: Picture in the README
-        if: ${{ !cancelled() }}
-        run: go run github.com/whaaaley/timbre@v0.2.3 check
+          GOBIN="$RUNNER_TEMP" go install github.com/whaaaley/canon@v0.11.5
+          PATH="$RUNNER_TEMP:$PATH" scripts/check decisions
