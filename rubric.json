@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "grammars": { "roleplay": "grammars/roleplay.tmLanguage.json" },
+  "pictures": [
+    {
+      "file": "assets/example.svg",
+      "title": "A note that only its owner can rename, in Roleplay",
+      "code": "README.md",
+      "language": "roleplay"
+    }
+  ]
+}

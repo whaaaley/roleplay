@@ -1,0 +1,115 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "roleplay",
+  "scopeName": "source.roleplay",
+  "fileTypes": ["roleplay"],
+  "patterns": [{ "include": "#all" }],
+  "repository": {
+    "all": {
+      "patterns": [
+        { "include": "#comment" },
+        { "include": "#text" },
+        { "include": "#heading" },
+        { "include": "#label" },
+        { "include": "#field" },
+        { "include": "#fixed" },
+        { "include": "#type" },
+        { "include": "#word" },
+        { "include": "#call" },
+        { "include": "#number" },
+        { "include": "#operator" },
+        { "include": "#punctuation" }
+      ]
+    },
+    "comment": {
+      "name": "comment.line.double-slash.roleplay",
+      "match": "//.*$"
+    },
+    "text": {
+      "name": "string.quoted.double.roleplay",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [{ "name": "constant.character.escape.roleplay", "match": "\\\\." }]
+    },
+    "heading": {
+      "patterns": [
+        {
+          "match": "^(table|enum|change)\\s+([A-Za-z]\\w*)",
+          "captures": {
+            "1": { "name": "storage.type.roleplay" },
+            "2": { "name": "entity.name.type.roleplay" }
+          }
+        },
+        {
+          "match": "^(procedure|function|query|role|caller)\\s+([A-Za-z]\\w*)",
+          "captures": {
+            "1": { "name": "storage.type.roleplay" },
+            "2": { "name": "entity.name.function.roleplay" }
+          }
+        },
+        { "name": "storage.type.roleplay", "match": "^test\\b" }
+      ]
+    },
+    "label": {
+      "patterns": [
+        {
+          "match": "^\\s+(fails|only|who|atMost|reads|loses|keeps)(:)",
+          "captures": {
+            "1": { "name": "keyword.other.roleplay" },
+            "2": { "name": "punctuation.separator.roleplay" }
+          }
+        },
+        { "name": "keyword.other.roleplay", "match": "^\\s+(read|add|edit|remove|attach)(?=(\\([^)]*\\))?:)" },
+        {
+          "match": "\\b([a-z]\\w*)(:)",
+          "captures": {
+            "1": { "name": "variable.other.property.roleplay" },
+            "2": { "name": "punctuation.separator.roleplay" }
+          }
+        }
+      ]
+    },
+    "field": {
+      "match": "(\\.)([a-z]\\w*)",
+      "captures": {
+        "1": { "name": "punctuation.accessor.roleplay" },
+        "2": { "name": "variable.other.property.roleplay" }
+      }
+    },
+    "fixed": {
+      "name": "constant.language.roleplay",
+      "match": "\\b(Nothing|true|false|me|now|newSecret|Done|NotFound|Refused|SignedOut|AlreadyDone|Worked|visitor|someone|nobody|again)\\b"
+    },
+    "type": {
+      "patterns": [
+        { "name": "storage.modifier.roleplay", "match": "\\b(partOf|optional|private|unique)\\b" },
+        { "name": "support.type.roleplay", "match": "\\b(text|number|boolean|time|secret|address)\\b" },
+        { "name": "entity.name.type.roleplay", "match": "\\b[A-Z]\\w*" }
+      ]
+    },
+    "word": {
+      "patterns": [
+        { "name": "keyword.control.roleplay", "match": "\\b(if|for|return|expect|given|together|always|can|gives|from|take|use|of)\\b" },
+        { "name": "storage.type.roleplay", "match": "\\b(const|test|table|enum|caller|role|function|procedure|query|change)\\b" },
+        { "name": "keyword.other.roleplay", "match": "\\b(read|list|stream|count|new|save|saveOnce|remove|where|with|pick|limit|newest|adds|edits|removes|sends|notify|about|log|copyFiles|asks|print)\\b" },
+        { "name": "keyword.operator.word.roleplay", "match": "\\b(in|to|each)\\b" }
+      ]
+    },
+    "call": {
+      "name": "entity.name.function.roleplay",
+      "match": "\\b[a-z]\\w*(?=\\s?\\()"
+    },
+    "number": {
+      "name": "constant.numeric.roleplay",
+      "match": "\\b\\d[\\d_]*\\b"
+    },
+    "operator": {
+      "name": "keyword.operator.roleplay",
+      "match": "==|!=|<=|>=|&&|\\|\\||[<>=!+*/%-]"
+    },
+    "punctuation": {
+      "name": "punctuation.roleplay",
+      "match": "[{}()\\[\\],]"
+    }
+  }
+}
