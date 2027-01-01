@@ -167,7 +167,8 @@ func expects(steps []program.Step) []int {
 
 // forgets frees what the case before took. What was there before the test stays, so it still counts.
 func (r *Runner) forgets() {
-	r.store, r.last, r.held, r.pending, r.kept = empty(), request{}, 0, 0, r.hunt.outside
+	r.values, r.sizes, r.store, r.last, r.back = map[program.Slot]any{}, map[program.Slot]int{}, empty(), request{}, nil
+	r.held, r.pending, r.kept = 0, 0, r.hunt.outside
 }
 
 // takes says how many bytes a case takes beside a copy of its store.
@@ -179,13 +180,22 @@ func (e example) takes() int {
 	return bytes
 }
 
+// gives says how many bytes its givens take. While it runs, they count with their names.
+func (e example) gives() int {
+	bytes := 0
+	for _, given := range e.given {
+		bytes += size(given)
+	}
+	return bytes
+}
+
 // trial runs the test with one case.
 func (r *Runner) trial(test program.Test, one example) error {
 	r.forgets()
 	clear(r.hunt.reached)
 	r.hunt.trail = nil
 	r.now, r.fails = clock, map[failing]bool{}
-	r.values, r.sizes, r.depth = map[program.Slot]any{}, map[program.Slot]int{}, 0
+	r.depth = 0
 	return r.trying(func() {
 		// The case stays for the next try and to be written down, whatever becomes of its rows here.
 		r.keeps(one.takes() + one.store.copies())
@@ -211,12 +221,10 @@ func (r *Runner) shrinks(test program.Test, m *maker, one example, at int, err e
 	// Making it smaller is work of its own. When it runs out, the smallest case so far is taken.
 	r.left = r.Most
 	smallest := one
-	// That one stays while others are tried.
+	// That one stays while others are tried, and so does the smallest so far.
 	outside := r.hunt.outside
-	r.hunt.outside += one.takes()
-	for _, given := range one.given {
-		r.hunt.outside += size(given)
-	}
+	first := outside + one.takes() + one.gives()
+	r.hunt.outside = first
 	ends := r.trying(func() {
 		m.smaller(one, func(one example) bool {
 			var other Failed
@@ -224,6 +232,7 @@ func (r *Runner) shrinks(test program.Test, m *maker, one example, at int, err e
 				return false
 			}
 			smallest, failed = one, other
+			r.hunt.outside = first + one.takes() + one.gives()
 			return true
 		})
 	})

@@ -407,6 +407,49 @@ func TestSmallerCasesNeedRoomBesideTheFirst(t *testing.T) {
 	}
 }
 
+// TestSmallerCasesCountTheSmallestSoFar makes a list shorter first, which there is room for. To change what is in it, the first list, the shorter one and the new one have to fit in together.
+func TestSmallerCasesCountTheSmallestSoFar(t *testing.T) {
+	for room, plain := range map[int]bool{380_000: false, 600_000: true} {
+		s := start(t)
+		if err := s.run("function long(xs: number(0 to 9)[0 to 10000]) gives number(0 to 10000)\n  return length(xs)"); err != nil {
+			t.Fatal(err)
+		}
+		r := s.runner
+		kind := program.List{Of: program.Number{High: 9}, Low: 1000, High: 2000}
+		test := program.Test{Title: "T", Given: []program.Parameter{{Name: "xs", Slot: 900, Kind: kind}}, Steps: []program.Step{program.Expect{Holds: program.FixedBoolean{}, Line: 1}}}
+		r.ctx, r.left, r.hunt = context.Background(), enough, &hunt{reached: map[int]bool{}, at: 1}
+		r.Room = room
+		items := make([]any, 2000)
+		for i := range items {
+			items[i] = int64(5)
+		}
+		err := r.trying(func() {
+			r.shrinks(test, &maker{run: r, Hints: Hint(test)}, example{store: empty(), given: []any{r.listed(items)}}, 0, Failed{Says: "no"})
+		})
+		failed, ours := err.(Failed)
+		if !ours || failed.Case == nil {
+			t.Fatalf("with room for %d bytes it gives %v", room, err)
+		}
+		shown := strings.Join(failed.Case.Show(nil), "\n")
+		if strings.Count(shown, ",") != 999 || strings.Contains(shown, "0, 0, 0") != plain {
+			t.Errorf("with room for %d bytes it shows %d items, %.100s", room, strings.Count(shown, ",")+1, shown)
+		}
+	}
+}
+
+// TestATryLetsGoOfItsNames looks at what is left of a try once its memory counts as free.
+func TestATryLetsGoOfItsNames(t *testing.T) {
+	r := New(silent{})
+	r.ctx, r.left, r.hunt = context.Background(), enough, &hunt{reached: map[int]bool{}}
+	if err := r.trial(program.Test{Steps: []program.Step{program.Const{Slot: 1, Is: program.FixedText{Is: strings.Repeat("a", 1000)}}}}, example{store: empty()}); err != nil || len(r.values) != 1 {
+		t.Fatalf("it gives %v, with %d names", err, len(r.values))
+	}
+	r.forgets()
+	if len(r.values) > 0 || len(r.sizes) > 0 || r.held > 0 {
+		t.Errorf("%d names stay, and count %d bytes", len(r.values), r.held)
+	}
+}
+
 // TestACopyOfACaseNeedsRoomFirst has a case whose rows fit once and not twice. That is noticed before they are copied.
 func TestACopyOfACaseNeedsRoomFirst(t *testing.T) {
 	r := New(silent{})
