@@ -97,7 +97,11 @@ procedure deleteBookmark(id: Bookmark.id)
 
   remove found
   return Done
+```
 
+### Teams and roles
+
+```lang
 procedure deleteTeam(id: Team.id)
   fails: "Failed to delete the team."
   only: removes Team where { id }

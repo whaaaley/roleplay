@@ -21,7 +21,9 @@ core:   writes one share for each behind them -> add these, and send these
 hooks:  stored, or: something had changed meanwhile, or: nobody can tell
 ```
 
-**One core can serve all requests.** The first trial guessed that each request would need a fresh memory. It doesn't. The proof is about any memory: what it held before makes no difference, apart from the list that was just written. And nothing waits between writing the list and reading the shares, so no other request gets in between. A test with a pause put there fails.
+**One core can serve all requests.** The first trial guessed that each request would need a fresh memory. It doesn't. The proof is about any memory: what it held before makes no difference, apart from the list that was just written.
+
+And nothing waits between writing the list and reading the shares, so no other request gets in between. A test with a pause put there fails.
 
 **The core decides every field of every share,** the sender and the bookmark too, and the hooks only carry them to the database.
 
@@ -31,14 +33,24 @@ hooks:  stored, or: something had changed meanwhile, or: nobody can tell
 
 **No SQL, no TypeScript and no database is in the proof.** `carryOut` stands for them. A second theorem says what `saved` gives back, as in the first trial.
 
+### What it takes for granted
+
 It takes for granted what the first trial does, and this:
 
 - **The hook for reading says what is stored:** whether the bookmark is there, whether the caller owns it, its title and address, whether the caller has a full account, and for each friend whether they are one.
+
 - **What is stored is what the columns say:** whole numbers from 1 on and smaller than 2^53 as ids, and texts as texts. SQLite lets other values in. For those the proof says nothing, and the tests hold what the hooks do: a broken id counts as nobody, and a broken title or address fails before anything is written.
+
 - **The hook for writing writes only if all of that is still so,** and then all shares and messages or none. Here one list of facts is enough for the read and the write: the program itself reads who owns the bookmark and each friendship, so all of it is compared, and the full account is asked again.
+
 - **The caller is who they say.** The number of the caller has to come from a sign-in that checks it. The Worker in the tests just takes it from the request, which is fine only there.
+
 - **The database gives each new share an id of its own,** and keeps every reference: no share, friendship or message for a person who isn't there. In the proof the ids simply come from outside.
+
 - **The list is clean.** Doubles are gone, and 1 to 50 are left. `shareDrive.ts` does that before the core is asked, so it is tested and not proven.
+
+### The glue, and a smaller model
+
 - **The glue in `shareDrive.ts` carries each number to its place.** It is longer than in the first trial, since it also writes the list and reads the shares at fixed places in the memory. `carryOut` and `friendIn` in Lean say the same thing, and a person has to compare them.
 - **The model is smaller than the language.** A visitor gets `NotFound` instead of `SignedOut`, how long a message is isn't checked, and a new share has no `madeAt`. A column of the table `User` stands for what the sign-in says about a full account.
 
@@ -58,11 +70,15 @@ Two reads that belong together go in one batch, which D1 runs as one. The write 
 | The title changes three times | failed, nothing written |
 | Something goes wrong between the shares and the messages | not known, and in fact neither is written |
 
+### What the tests found
+
 A bookmark whose title or address is broken fails for its owner once the core has said yes. Before that, its owner is refused as usual, such as over somebody who is no friend. Nobody else finds it, as if it weren't there. One whose owner is broken belongs to nobody, so nobody finds it.
 
 A message that is kept doesn't hang on the bookmark. It stays in the queue when the bookmark is replaced or removed.
 
-27 wrong versions were tried. The tests noticed 25 at first. One of the others showed that a test was missing, about whose friendship is checked, and it is there now. The last one was no mistake: it was the shared core from above. With a real pause in it, the tests notice that one too. A review then found three more mistakes in the hooks and none in the core. With what it added there are 29 wrong versions, and the tests notice all of them.
+27 wrong versions were tried. The tests noticed 25 at first. One of the others showed that a test was missing, about whose friendship is checked, and it is there now.
+
+The last one was no mistake: it was the shared core from above. With a real pause in it, the tests notice that one too. A review then found three more mistakes in the hooks and none in the core. With what it added there are 29 wrong versions, and the tests notice all of them.
 
 **Only half of `notify` is here.** The messages are stored together with the shares. Taking them from there, sending them, and trying again until they are out is not part of the trial.
 
@@ -78,11 +94,15 @@ A message that is kept doesn't hang on the bookmark. It stays in the queue when 
 Lines are counted without blank ones, with the ones that write the program out once more. The hooks here use a few lines of the first trial's.
 
 - **Each loop took one proof by induction,** and they look alike: one more item, then the rest. A compiler that always writes a loop the same way could write that proof too. That is a guess until it is tried.
+
 - **What a loop writes to the memory** took the most lines that a compiler could share: a write is read back, and everything else stays as it was.
+
 - **The rest is about `sendShare` itself:** who may do what, and that the plan in the memory is the plan of the program.
 
 ## What it says about the language
 
 - **The least number in `1 to 50` matters.** Rights are asked for each row that is added. With no friend in the list nothing would be added, so nobody would ask for the full account, and the answer would be `Done`. The proof needs the 1. That is right by the rules, and worth knowing for a list that may be empty.
+
 - **What the answer is when a list is too long** isn't said clearly enough in [backend.md](backend.md). The trial answers failed.
+
 - **Cleaning the input belongs into the core as well.** It is the same for each program, so the [engine](structure.md#the-engine) can do it, proven once.

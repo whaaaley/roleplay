@@ -248,14 +248,17 @@ test "Who deletes a to-do"
   const ana = new User { name: "Ana" }
   const dan = new User { name: "Dan" }
   const eva = new User { name: "Eva" }
+
   save mia
   save ana
   save dan
   save eva
+
   const design = new Team { owner: mia, name: "Design" }
   save design
   save new TeamMember { team: design, user: ana, role: TeamRole.editor }
   save new TeamMember { team: design, user: dan, role: TeamRole.reader }
+
   const chores = new TodoList { owner: mia, team: design, name: "Chores" }
   save chores
   const plants = new Todo { inside: chores, title: "Water the plants", finished: false }
@@ -387,6 +390,7 @@ test "Only the owner and the editors of a list add to it"
     const made = read Todo where { id: answer.id }
     expect made != Nothing
     expect made pick { inside, title, finished } == { inside: chores.id, title: title, finished: false }
+
   if (asker.id != chores.owner && !(asker.id in editor(chores.team)))
     expect answer != Worked
     expect list Todo == before

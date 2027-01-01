@@ -14,11 +14,19 @@ The second app for roleplay, after the [to-do app](todo.md). It is on paper only
 
 An account that isn't full, such as an anonymous one, can only see that it was asked or invited, and drop that. That holds for each request anew: an account that stops being full keeps its place in a chat, but can't use it until it is full again.
 
+### Leaving
+
 **Whoever leaves a chat sees nothing of it any more:** no messages, not even their own, no people, and not whom they had invited. Their messages stay for the others. If the chat is open, they see its name like everyone else.
 
 **The owner can't leave.** They can delete the chat. So each chat keeps somebody who can take people and messages out, as long as their account is full. Reading takes being in the chat, for the owner too. `createChat` puts them in and `removePerson` never takes them out. A table can't say that, so it is up to these two. If the row were missing all the same, the owner would read no messages and see no people, and could take none out until they join again.
 
-**An invitation belongs to the chat.** It stands until it is used, or until it is taken away: by who was invited, by the owner, or by who sent it, as long as they are in the chat. Owner and sender need a full account for that. It also stands when its sender has left, when the friendship is over, and when the chat gets closed. There is one for each person and chat: if somebody else has invited them already, a second invitation changes nothing. Joining uses it up, and nobody in the chat can be invited. So whoever is taken out of a closed chat can't come back by themselves. Somebody in the chat would have to invite them again.
+### Invitations
+
+**An invitation belongs to the chat.** It stands until it is used, or until it is taken away: by who was invited, by the owner, or by who sent it, as long as they are in the chat. Owner and sender need a full account for that.
+
+It also stands when its sender has left, when the friendship is over, and when the chat gets closed. There is one for each person and chat: if somebody else has invited them already, a second invitation changes nothing.
+
+Joining uses it up, and nobody in the chat can be invited. So whoever is taken out of a closed chat can't come back by themselves. Somebody in the chat would have to invite them again.
 
 Three things are chosen here: a chat is open or closed, as its owner says, anyone in it can invite, not only the owner, and [how often](backend.md#how-often) somebody can write, invite, ask to be a friend and make a chat. All of them can still change.
 
@@ -80,7 +88,11 @@ table Friend
     read: owner && member, other && member
     add: owner && askedBy(other) && member, other && askedBy(owner) && member
     remove: owner && member, other && member
+```
 
+### Asking and saying yes
+
+```lang
 procedure askFriend(handle: User.handle)
   fails: "Failed to send the request."
   atMost: 20 each hour
@@ -128,7 +140,11 @@ procedure dropRequest(id: FriendRequest.id)
 
   remove request
   return Done
+```
 
+### The list of friends
+
+```lang
 procedure listFriends()
   fails: "Failed to list your friends."
 
@@ -149,7 +165,11 @@ procedure removeFriend(person: User.id)
     remove mine
     remove theirs
   return Done
+```
 
+### The tests of friends
+
+```lang
 test "Only who was asked can make a friendship of it, and the request is used up"
   given asker: User, request: FriendRequest
 
@@ -254,7 +274,11 @@ table Message
     read: inChat(chat) && member
     add: author && inChat(chat) && member
     remove: chat.owner && member, author && inChat(chat) && member
+```
 
+### Making a chat
+
+```lang
 procedure createChat(name: Chat.name, open: Chat.open)
   fails: "Failed to make the chat."
   atMost: 10 each day
@@ -287,7 +311,11 @@ procedure deleteChat(id: Chat.id)
 
   remove found
   return Done
+```
 
+### Finding and joining one
+
+```lang
 procedure listMyChats()
   fails: "Failed to list your chats."
 
@@ -317,7 +345,11 @@ procedure joinChat(id: Chat.id)
     save new ChatMember { chat: id, user: me }
     remove invitation
   return Done
+```
 
+### The people in it
+
+```lang
 procedure listPeople(chat: Chat.id)
   fails: "Failed to list who is in the chat."
 
@@ -336,7 +368,11 @@ procedure removePerson(chat: Chat.id, user: User.id)
 
   remove found
   return Done
+```
 
+### Inviting a friend
+
+```lang
 procedure inviteFriend(chat: Chat.id, friend: User.id)
   fails: "Failed to invite your friend."
   atMost: 20 each hour
@@ -367,7 +403,11 @@ procedure dropInvite(id: Invite.id)
 
   remove found
   return Done
+```
 
+### Messages
+
+```lang
 procedure followMessages(chat: Chat.id)
   fails: "Failed to load the messages."
 
@@ -391,7 +431,11 @@ procedure deleteMessage(id: Message.id)
 
   remove found
   return Done
+```
 
+### Tests about messages
+
+```lang
 test "Nobody outside a chat reads its messages"
   given asker: User, room: Chat
 
@@ -415,7 +459,11 @@ test "Only who is in a chat writes in it, and in their own name"
   if (!(asker.id in inChat(room.id)))
     expect answer == Refused
     expect list Message == before
+```
 
+### Tests about joining
+
+```lang
 test "An open chat lets every full account in, and a closed one only its owner and who is invited"
   given asker: User, room: Chat
 
@@ -430,6 +478,7 @@ test "An open chat lets every full account in, and a closed one only its owner a
       expect answer == Done
       expect read ChatMember where { chat: room.id, user: asker.id } != Nothing
       expect read Invite where { chat: room.id, receiver: asker.id } == Nothing
+
     if (invitation != Nothing)
       expect answer == Done
       expect read ChatMember where { chat: room.id, user: asker.id } != Nothing
@@ -439,11 +488,16 @@ test "An open chat lets every full account in, and a closed one only its owner a
         expect answer == NotFound
         expect list ChatMember == people
         expect list Invite == invites
+
   if (inside != Nothing)
     expect answer == Done
     expect list ChatMember == people
     expect list Invite == invites
+```
 
+### Tests about inviting and the owner
+
+```lang
 test "Only who is in a chat invites, and only their friends"
   given asker: User, room: Chat, person: User
 
@@ -458,6 +512,7 @@ test "Only who is in a chat invites, and only their friends"
       expect read Invite where { chat: room.id, receiver: person.id } != Nothing
       if (standing != Nothing)
         expect list Invite == before
+
   if (inside != Nothing)
     if (asker.id in inChat(room.id))
       expect answer == Refused
@@ -476,7 +531,11 @@ test "Nobody takes the owner out, not even the owner"
   expect list ChatMember == before
   if (asker.id in inChat(room.id))
     expect answer == Refused
+```
 
+### A test about accounts that aren't full
+
+```lang
 test "An account that isn't full can use neither its place, its invitation nor its own chat"
   const mia = new User { name: "Mia", handle: "mia" }
   save mia
@@ -490,6 +549,7 @@ test "An account that isn't full can use neither its place, its invitation nor i
   save room
   save new ChatMember { chat: room.id, user: mia.id }
   save new ChatMember { chat: room.id, user: ana.id }
+
   save new Invite { chat: room.id, sender: mia.id, receiver: dan.id }
   save new Message { chat: room.id, author: ana.id, body: "Hello" }
   const own = new Chat { owner: ana.id, name: "Mine", open: false }
@@ -509,13 +569,19 @@ test "An account that isn't full can use neither its place, its invitation nor i
   expect invitation != Nothing
   const invites = dan asks listInvites()
   expect invites == { rows: [{ id: invitation.id, chat: { id: room.id, name: "Tea" }, sender: Nothing }], next: Nothing }
+
   const dropped = dan asks dropInvite(invitation.id)
   expect dropped == Done
   expect count Invite where { chat: room.id, receiver: dan.id } == 0
+```
 
+### A test from the invitation to leaving
+
+```lang
 test "A guest joins a closed chat, reads it, and sees nothing of it after leaving"
   const mia = new User { name: "Mia", handle: "mia" }
   save mia
+
   const ana = new User { name: "Ana", handle: "ana" }
   save ana
   const ben = new User { name: "Ben", handle: "ben" }
@@ -554,6 +620,8 @@ test "A guest joins a closed chat, reads it, and sees nothing of it after leavin
   expect back == NotFound
 ```
 
+### Leaving, and older messages
+
 Leaving a chat is `removePerson` with oneself. Older messages come with `after`, which [each list takes](backend.md#what-it-gives-back) without saying so. The tests are those about who gets in and who reads what. The compiler would ask for more: one for each other procedure, and [tests with rows](tests.md#what-is-needed).
 
 ## What the language lacks
@@ -562,13 +630,21 @@ Leaving a chat is `removePerson` with oneself. Older messages come with `after`,
 
 **2. News for one chat only.** A new message already reaches the others by itself, since [each write tells the open screens](backend.md#screens-hear-of-changes). But it tells every screen that shows any messages, so one message in one chat makes every open chat in the app ask again. Suggested: the note also keeps the value of the fields that the `where` compares. `followMessages` asks for `where { chat }`, so only the screens with this chat are told. A right hangs on other tables too: `inChat(chat)` looks into `ChatMember`. So a write there carries its `chat` as well, and for a row that goes or changes also the value it had before. Then whoever is taken out is told, and their screen empties. Where the compiler can't work out such a value, all are told, as today. It takes no new word either.
 
+### A stream
+
 **3. A stream.** Messages are streamed. People post by a normal request with `sendMessage`, and read with `followMessages`. [Streams](backend.md#streams) says how it works. For this chat it means:
 
 - The last 50 messages come first, and then each new one as it is stored. A deleted one goes away everywhere, also far up, and a new name shows up beside each message.
+
 - Whoever is taken out of the chat gets `NotFound`, their stream ends and the screen empties, also when nobody writes. The same goes for an account that stops being full. A screen that is offline does it when it comes back.
+
 - After a lost connection the last 50 come as they are now, and if more came meanwhile, the screen asks for more by itself until nothing is missing in between, up to 500. A message written and deleted meanwhile is never sent.
+
 - Scrolling back makes the stream longer, up to 500 messages, and all of them stay up to date. Still older ones come as pages from the same procedure, asked with `after`.
+
 - `use sse for stream` is the first way it travels, and `use webSocket for stream` the second.
+
+### Everyone but one
 
 **4. Everyone but one.** An owner can take somebody out of an open chat, and that person can come right back. A ban needs a right that says no: `!banned(chat)`. Today rights only add up, so one can read each line by itself, and a no would end that. Suggested: leave it out of the first version. An owner can close the chat first, and then nobody comes back without a new invitation.
 

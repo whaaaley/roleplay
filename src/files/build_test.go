@@ -254,18 +254,10 @@ table Note
 
 // The to-do app in the docs is part of the one that runs.
 func TestDocsShowTheToDoAppThatRuns(t *testing.T) {
-	docs, err := os.ReadFile(filepath.Join("..", "..", "docs", "todo.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	shown := strings.TrimSuffix(shownIn(t, "todo.md"), "\n")
 	runs, err := os.ReadFile(filepath.Join("..", "..", "testdata", "todo", "todos.roleplay"))
 	if err != nil {
 		t.Fatal(err)
-	}
-	_, shown, found := strings.Cut(string(docs), "```lang\n")
-	shown, _, ends := strings.Cut(shown, "\n```")
-	if !found || !ends {
-		t.Fatal("there is no example")
 	}
 	parts := regexp.MustCompile(`\n\n(\S)`).ReplaceAllString("\n\n"+shown, "\x00$1")
 	for _, part := range strings.Split(parts, "\x00")[1:] {

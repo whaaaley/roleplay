@@ -79,7 +79,9 @@ The engine never looks at a value. It says where in the file the list stands, an
 
 ### The file of the tests
 
-`roleplay build testdata/proven/bookmarks.roleplay build/it.program build/it.tests` writes the tests about every case to a second file, for Lean. The engine has no use for them. It is laid out like the first one: its version, which is 1, the whole first file as a list of numbers, and the list of tests. Lean takes the tests only together with that same file. `roleplay build` never writes one file over the other, or over the program's own text.
+`roleplay build testdata/proven/bookmarks.roleplay build/it.program build/it.tests` writes the tests about every case to a second file, for Lean. The engine has no use for them.
+
+It is laid out like the first one: its version, which is 1, the whole first file as a list of numbers, and the list of tests. Lean takes the tests only together with that same file. `roleplay build` never writes one file over the other, or over the program's own text.
 
 | Part | What stands there |
 | --- | --- |
@@ -93,13 +95,17 @@ The engine never looks at a value. It says where in the file the list stands, an
 
 ## What Lean checks
 
-`proofs/Check.lean` reads the file, writes what it read once more, and wants the same numbers. So how it reads needs no trust: whatever it understood is exactly what stands there, and the code fits the lines. Then it looks whether each name and each place exists, each input fits the field it goes into, each right is about a fact of the table, each `team.owner` goes through a field that holds a person there, each role is one that the glue can find, nobody uses a row before it was held against `Nothing`, and each `save` is the row that `only` names. Two names of tables, or of fields in one table, have to differ in more than a capital. Each name is a letter with letters and digits behind it, as in the language. No table can be called `Request`.
+`proofs/Check.lean` reads the file, writes what it read once more, and wants the same numbers. So how it reads needs no trust: whatever it understood is exactly what stands there, and the code fits the lines.
+
+Then it looks whether each name and each place exists, each input fits the field it goes into, each right is about a fact of the table, each `team.owner` goes through a field that holds a person there, each role is one that the glue can find, nobody uses a row before it was held against `Nothing`, and each `save` is the row that `only` names. Two names of tables, or of fields in one table, have to differ in more than a capital. Each name is a letter with letters and digits behind it, as in the language. No table can be called `Request`.
 
 These rules about names and the limits below belong to the file, and hold for every tool, also for rows in memory. They are about the shape of a program: its names, and how many fields, facts and values it has. So a program that passes has a shape that D1 takes, the strictest database we know so far:
 
 - **Names:** many databases take `title` and `Title` for the same.
 - **`Request`:** each tool has to keep the numbers of the requests in the same step as the save, and in most databases that is a table of its own.
 - **Limits:** a database takes only so many columns in a table and so many values in one statement.
+
+### Limits
 
 They promise no more than that. A tool that takes less has to say so itself and refuse the program, and a database may still turn down a single save, such as one with a row that is too big for it. `roleplay build` refuses what is above these limits, with the reason:
 
@@ -112,6 +118,8 @@ They promise no more than that. A tool that takes less has to say so itself and 
 | letters of a name | 64 |
 
 A test saves through a procedure that is at all of these limits but the first. How big a row gets isn't checked: D1 stores no row or text of more than 2 MB, and then the save fails and the answer isn't known. No field can be set that a right rests on.
+
+### Broken files
 
 `proofs/Broken.lean` breaks the files of three programs in 44 ways each, and all of them are refused. Where a limit is the reason, the same file passes with one less. It also changes each number by itself. What the engine runs stands in the file twice, as lines and as code, so none of these changes goes unnoticed there.
 
@@ -128,28 +136,52 @@ The statements stand in `engine/proofs/Engine/Theorems.lean`, and they are about
 - **`starts_again_or_ends`**: after a save, the engine says to answer, to start again, that it failed or that it isn't known, as in the [trial](trial.md#what-is-proven).
 - **`code_stands`**: the code of each procedure is in the file, so the first statement leaves none out.
 
+### What it takes for granted
+
 It takes for granted:
 
 - **The step from the text to the file.** If the compiler misunderstood a line, the file says it wrong, and all else is right about the wrong thing. The tests of the program find that only if the engine runs them too, as the next section shows for four programs.
+
 - **Who asks.** The caller is signed in, and the number that `begin` gets is the id of that person, the same one that the hooks get. 0 is a visitor. Signing in is the job of the glue, and none of that is built yet.
+
 - **The file in the memory.** It stands there from byte 0 on, whole and unchanged, and each of its bytes lies inside the memory and below 2^32. The glue makes the memory large enough, and the largest file is far below that.
+
 - **The hook that reads.** `Brings` says that it tells rightly whether the row is there and which facts hold. The values come from the same row at the same moment, which `carryOut` takes as given. Each has the type and the length its field says. The glue looks at that before it gives out or saves anything, and answers `Failed` if one doesn't.
+
+### What the hook that saves has to keep
+
 - **The hook that saves.** `StillSo` says that it compares each value behind `pick` exactly and asks for the rights again, also the one to change a field that wasn't read, and that this and the write happen as one step or not at all. D1 does that with a batch. It also takes the hook at its word when it says that nothing is stored: `CHANGED` starts again, and `FAILED` gives `Failed`. An error that the hook didn't expect says nothing about that, so the answer is that it isn't known.
 - **Which fields hold a person.** For a table that a procedure reads, Lean compares both places that say it. Of all others only the list is in the file. So that `team.owner` is a person there is up to the compiler and the tables in the database.
 - **The tables in the database.** They have the names of the program with a small first letter, and columns with the names of the fields. Each `id` is a whole number and there only once, and so are `team` and `user` together in `teamMember`. A text stands in a column of type `TEXT`, and a row in one of type `INTEGER`, as a whole number from 0 to 2^53 - 1. Another type could turn the text "12" into a number. Nobody checks that yet. It comes with the [migrations](migrations.md).
+
+### What else has to hold
+
 - **What a save could do besides.** The hook looks at the tables in the same step as each save, and nothing is saved where they could do more or less than the program says: if the table of the requests was made with any other text than `REQUEST` in the glue to D1, if there is a trigger, if a foreign key has an `ON UPDATE` that changes the rows that point to it, or if a column is worked out from others. So nobody has to take these on trust. What only one connection would see, such as a temporary trigger, D1 doesn't take at all, and a test holds it to that. Another database has to do the same.
+
 - **The driver in `engine/hooks`.** It finds the code of a procedure, puts the file into the memory, and takes the values from the lists. `carryOut` in Lean says what it has to do with a decision, and a person has to compare the two. It also holds each input against its type.
+
 - **What the file `engine.wat` says is what runs,** as in the trial.
 
 ## What the tests show
 
-`scripts/engine` runs four programs with rows in memory. [backstory](https://github.com/whaaaley/backstory) runs the same tests of whole requests and of the promises in Cloudflare's runtime, with the database D1 on this computer. To these it adds its own, about what only D1 can do wrong, such as a trigger. What looks at the driver alone runs only here: that nobody can change a file once it is started, how large it may be, and that a tool with a fault is noticed.
+`scripts/engine` runs four programs with rows in memory. [Backstory](https://github.com/whaaaley/backstory) runs the same tests of whole requests and of the promises in Cloudflare's runtime, with the database D1 on this computer.
+
+To these it adds its own, about what only D1 can do wrong, such as a trigger. What looks at the driver alone runs only here: that nobody can change a file once it is started, how large it may be, and that a tool with a fault is noticed.
 
 - **The tests of the trial** pass for `updateBookmark`, with one change: a visitor gets `SignedOut`, as the language says, and not `NotFound`.
-- **The runner and the engine agree.** 149 requests go through the engine: for bookmarks and drafts each way in which two people can own, belong, write and read, for a draft that is only read also without a row, for notes four pairs of texts for each of three people, and seven forms that no app needs for each of three people. What the engine answers, the id of the row included, and what the rows hold then is written down as tests in roleplay, and the runner has to pass them all.
+
+### The runner and the engine agree
+
+149 requests go through the engine.
+
+For bookmarks and drafts that is each way in which two people can own, belong, write and read, and a draft that is only read also without a row. For notes it is four pairs of texts for each of three people, and then seven forms that no app needs for each of three people.
+
+What the engine answers, the id of the row included, and what the rows hold then is written down as tests in roleplay, and the runner has to pass them all.
 
 - **A wrong value in the database** never comes out, such as a text that is too long. The glue looks at the values last, so the answer depends on who asks: `SignedOut` for a visitor, `NotFound` for who may not read the row, `Refused` for who may read it and not make the change, and `Failed` for all others.
 - **Forms no app needs** are in `testdata/engine/forms`, such as a `save` with `NotFound` behind it, which saves and then says `NotFound`. A `pick` gives the row its line names, whether that one was saved or not.
+
+### Texts, and request numbers
 
 `Refused` comes with its fixed text, and the runner gives the same. `Failed` comes with the text behind `fails`. The runner can't compare that text in a test, so the tests of the engine hold it against the program. None of the 149 requests fails. All of this is about four programs and their tables. They don't show that the glue is right for every program.
 
@@ -157,4 +189,6 @@ It takes for granted:
 
 ## How fast it is
 
-`scripts/engine --speed` measures it on this computer. One decision takes about 30 nanoseconds. A whole request without a database takes 4 to 5 microseconds. With the WebAssembly and the hooks that the trial had for this one procedure, it took 0.5 to 0.7 when both were measured on December 31. Most of that is the glue, which puts the lists together anew for each request. A request to a database takes many times as long, so the engine isn't too slow.
+`scripts/engine --speed` measures it on this computer. One decision takes about 30 nanoseconds. A whole request without a database takes 4 to 5 microseconds.
+
+With the WebAssembly and the hooks that the trial had for this one procedure, it took 0.5 to 0.7 when both were measured on December 31. Most of that is the glue, which puts the lists together anew for each request. A request to a database takes many times as long, so the engine isn't too slow.

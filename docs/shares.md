@@ -19,6 +19,7 @@ role self(u: User.id) from User where { id: u } take id
 role friendOf(u: User.id) from Friend where { other: u } take owner
 role sharer(u: User.id) from Share where { receiver: u } take sender
 role linkedTo(u: User.id) from ShareLink where { owner: u } take holder
+
 role receiver(b: Bookmark.id) from Share where { bookmark: b } && Friend where { owner: receiver, other: sender } != Nothing take receiver
 role linked(b: Bookmark.id) from ShareLink where { bookmark: b } take holder
 role reader(s: Share.id) from Share where { id: s } && Friend where { owner: receiver, other: sender } != Nothing take receiver
@@ -55,7 +56,11 @@ table Bookmark
     add: owner
     edit(title): owner
     remove: owner
+```
 
+### What hangs on a bookmark
+
+```lang
 table Capture
   bookmark: partOf Bookmark
   files: file[0 to 200]
@@ -101,11 +106,16 @@ table ShareLink
     remove: owner && session
 ```
 
+### What keeps strangers out
+
 Four things keep strangers out, for every procedure over these tables:
 
 - **`attach: owner`** on the bookmark. Only its owner can make a share or a link that points to it.
+
 - **`sender && friendOf(receiver) && member`** on the share. The sender is the caller, the receiver is a friend, and the caller has a full account.
+
 - **Nobody can add a friend.** That happens elsewhere, when a request is accepted, always in both directions and never with oneself. It isn't one of the 13 procedures, so here the right is missing. A friendship can't be made up.
+
 - **A link gives only what is public:** the page, its archive and the first name.
 
 ## Sending and taking back
@@ -186,7 +196,11 @@ procedure markShareRead(id: Share.id)
 
   save received with { readAt: now }
   return Done
+```
 
+### The shared archive
+
+```lang
 procedure readSharedArchive(id: Share.id)
   fails: "Failed to open the shared archive."
 
@@ -217,7 +231,11 @@ query myUsage()
   gives mostBookmarks: number(0 to 1000000)
   gives mostBytes: number(0 to 1000000000000)
   reads: Bookmark, Capture, User
+```
 
+### What `keepShare` stores
+
+```lang
 procedure keepShare(id: Share.id)
   fails: "Failed to save the shared bookmark to your library."
   only:
@@ -256,7 +274,11 @@ procedure keepShare(id: Share.id)
       site: archive.site, readable: archive.readable, bytes: archive.bytes
     }
   return { bookmark: kept.id }
+```
 
+### The function it uses
+
+```lang
 function statusOf(readable: Capture.readable)
   if (readable) return ArchiveStatus.ready
   return ArchiveStatus.partial
@@ -291,7 +313,11 @@ procedure createLink(id: Bookmark.id)
   const made = new ShareLink { bookmark: id, owner: me, token: newSecret }
   save made
   return made pick { url }
+```
 
+### Turning it off, and opening it
+
+```lang
 procedure deleteLink(id: Bookmark.id)
   fails: "Failed to turn the link off."
   only: removes ShareLink where { bookmark: id }

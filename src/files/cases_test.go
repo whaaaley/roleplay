@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -270,17 +271,34 @@ func TestBreaks(t *testing.T) {
 	}
 }
 
-// TestDomain runs the whole domain of docs/domain.md, which stands in testdata/domain as well.
-func TestDomain(t *testing.T) {
-	docs, err := os.ReadFile("../../docs/domain.md")
+// shownIn gives the file that a page shows. It may be cut by headings, and another file begins with a comment that names it.
+func shownIn(t *testing.T, page string) string {
+	t.Helper()
+	docs, err := os.ReadFile(filepath.Join("..", "..", "docs", page))
 	if err != nil {
 		t.Fatal(err)
 	}
+	var parts []string
+	for _, part := range regexp.MustCompile("(?ms)^```lang\n(.*?)^```").FindAllStringSubmatch(string(docs), -1) {
+		if len(parts) > 0 && strings.HasPrefix(part[1], "// ") {
+			break
+		}
+		parts = append(parts, part[1])
+	}
+	if len(parts) == 0 {
+		t.Fatalf("docs/%s shows no file", page)
+	}
+	return strings.Join(parts, "\n")
+}
+
+// TestDomain runs the whole domain of docs/domain.md, which stands in testdata/domain as well.
+func TestDomain(t *testing.T) {
+	shown := shownIn(t, "domain.md")
 	file, err := os.ReadFile("../../testdata/domain/teams.roleplay")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(docs), "```lang\n"+string(file)+"```\n") {
+	if shown != string(file) {
 		t.Error("docs/domain.md and testdata/domain/teams.roleplay aren't the same")
 	}
 	var out bytes.Buffer

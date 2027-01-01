@@ -34,7 +34,11 @@ table Todo
     add: inside.owner, editor(inside.team)
     edit(title, finished): inside.owner, editor(inside.team)
     remove: inside.owner, editor(inside.team)
+```
 
+## The lists
+
+```lang
 procedure listLists()
   fails: "Failed to list the lists."
 
@@ -77,7 +81,11 @@ procedure deleteList(id: TodoList.id)
 
   remove found
   return Done
+```
 
+## The to-dos
+
+```lang
 procedure listTodos(inside: TodoList.id)
   fails: "Failed to list the to-dos."
 
@@ -120,20 +128,27 @@ procedure deleteTodo(id: Todo.id)
 
   remove found
   return Done
+```
 
+## The tests
+
+```lang
 test "Who deletes a to-do"
   const mia = new User { name: "Mia" }
   const ana = new User { name: "Ana" }
   const dan = new User { name: "Dan" }
   const eva = new User { name: "Eva" }
+
   save mia
   save ana
   save dan
   save eva
+
   const design = new Team { owner: mia, name: "Design" }
   save design
   save new TeamMember { team: design, user: ana, role: TeamRole.editor }
   save new TeamMember { team: design, user: dan, role: TeamRole.reader }
+
   const chores = new TodoList { owner: mia, team: design, name: "Chores" }
   save chores
   const plants = new Todo { inside: chores, title: "Water the plants", finished: false }
@@ -159,7 +174,11 @@ test "A deleted list takes its to-dos with it"
   if (asker.id != chores.owner)
     expect answer != Done
     expect read TodoList where { id: chores.id } == chores
+```
 
+## Tests on who gets in
+
+```lang
 test "Nobody outside a list sees its to-dos"
   given asker: User, chores: TodoList
 
@@ -180,10 +199,15 @@ test "Only the owner and the editors of a list add to it"
     const made = read Todo where { id: answer.id }
     expect made != Nothing
     expect made pick { inside, title, finished } == { inside: chores.id, title: title, finished: false }
+
   if (asker.id != chores.owner && !(asker.id in editor(chores.team)))
     expect answer != Worked
     expect list Todo == before
+```
 
+## Tests on who deletes and changes
+
+```lang
 test "Only the owner and the editors of a list delete its to-dos"
   given asker: User, item: Todo
 
@@ -212,7 +236,11 @@ test "Nobody outside a list changes its to-dos"
     expect read Todo where { id: item.id } == item
 ```
 
-**The rights on a to-do come from the list it stands in.** `inside.owner` is a person one dot away, and `editor(inside.team)` takes the team of the list for the role. So a to-do stores no team of its own, and one that moves with its list to another team needs no change. Whoever is only in the old team can't see it from then on. When a team is deleted, its lists and their to-dos stay, with no team. They are their owner's alone then, like any list without one. [One dot](backend.md#who-may-do-what) is as far as a right looks.
+## What stands out
+
+**The rights on a to-do come from the list it stands in.** `inside.owner` is a person one dot away, and `editor(inside.team)` takes the team of the list for the role. So a to-do stores no team of its own, and one that moves with its list to another team needs no change.
+
+Whoever is only in the old team can't see it from then on. When a team is deleted, its lists and their to-dos stay, with no team. They are their owner's alone then, like any list without one. [One dot](backend.md#who-may-do-what) is as far as a right looks.
 
 **`roleplay test` names two breaks that no test notices:** when everybody may attach to a list, and when everybody may add a to-do. Each alone changes nothing, since whoever adds a to-do needs both rights, and the same people have them.
 

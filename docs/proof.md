@@ -51,6 +51,8 @@ test "Nobody else changes a bookmark"
 
 [tests.md](tests.md#about-every-case) has a third one, about who is refused and who doesn't find it.
 
+### What came out
+
 So no second word is needed. A test with a typed `given`, such as `given asker: User`, is about every case, and one that makes its rows is about these rows. `proofs/Roleplay/Given.lean` does that with all three:
 
 - **Tried:** Lean makes 500 bookmarks, people and titles. In 237 of them the person may edit, and the first test looks. In the other 263 the second and the third do, and 70 of these people are refused while 193 don't find it. Each of its four `expect` lines is reached: by 59, 167, 11 and 26 of them. The right program passes all three. Both lines with `expect` in the first two tests stand under one `if`, so each case that reaches one reaches the other.
@@ -61,19 +63,30 @@ Counting what is reached is worth it. The first made-up cases held nobody who co
 
 The first form of this test looked only when the answer was `Worked`. The review showed that a program which refuses every editor passed it. That is why a test now says who has to succeed.
 
+### What this model leaves out
+
 **What this model leaves out:** it has one table, so a user is only a number and a role a list of numbers. That each of them is a row, and each title fits its length, isn't in it. `compiles` in Lean looks at names inside the procedure, and a second check, `namesFields`, whether the table has the fields.
 
-A test about every case is useful before anything can find proofs. The compiler has to say which of the two it did, and in how many cases the test looked at something. A statement about nothing is true, and can be proven. So a proof isn't enough: a test passes only when some made-up case also reaches each of its `expect` lines.
+A test about every case is useful before anything can find proofs. The compiler has to say which of the two it did, and in how many cases the test looked at something. A statement about nothing is true, and can be proven.
+
+So a proof isn't enough: a test passes only when some made-up case also reaches each of its `expect` lines.
 
 Rattle, which came out in December 2026, does the same with `requires` and `ensures` at each function, and doesn't build until they are proven. Its statements are written in a language of their own, called AnTT. Ours would be written in the language itself.
+
+### What it takes
 
 What it takes, in this order:
 
 1. **`given` with a type in a test.** Decided on December 31, and in [tests.md](tests.md#about-every-case).
+
 2. **The meaning of every word in Lean.** The small part has a handful of them.
+
 3. **Something that finds the proofs.** A procedure has only a few ways through and no endless loop, so most should be found without help. For `updateBookmark` it took about twenty lines, by hand. No solver is needed for this small part: [one check](#tests-about-every-case-proven) does it.
+
 4. **An engine that is proven,** once for every program. Otherwise the program on paper is proven, and not what runs. [structure.md](structure.md#the-engine) has it, decided on December 31.
+
 5. **The ground.** That D1 stores what it is told stays trusted, and is tested.
+
 6. **A look at the statements.** A proof can't know whether they say what somebody wants, or whether one is empty. A person reads them, and the compiler can break a program on purpose and see whether a proof notices.
 
 ## Tests about every case, proven
@@ -86,11 +99,15 @@ Nobody else changes anything: proven for every case
 Every other bookmark stays as it was: tried with 500 cases, 140 of them reached an expect, and not proven, since line 72 looks at a row that isn't the one asked for, and the proofs don't know that yet
 ```
 
+### How it goes
+
 **How it goes.** `roleplay build <program> <to> <tests>` writes the program to one file, and its tests about every case to another, behind a copy of the first. So no test can be held against another program. For each fact of the table, such as `owner`, it is true of who asks or it isn't. So there are only so many ways through the procedure. Lean goes through each of them with names in place of values, and looks whether each `expect` comes out. On a way where its `if` is false, it isn't looked at.
 
 **Why that is a proof.** `said_proven_holds` in `engine/proofs/Engine/Tests.lean` is proven once, for every program and every test: when this check says proven, each `expect` comes out wherever its conditions are true, whatever is stored, whoever is signed in, whatever the roles find and whatever `given` stands for. What the program does there is the same meaning that the engine is proven to keep to, in [file.md](file.md#what-is-proven).
 
 **Two have to agree.** Lean says nothing about whether a condition is ever true, and a statement about nothing can be proven. So a test is called proven for every case only when Lean proves it and `roleplay test` passes it too, which fails when no made-up case reaches an `expect`. Both look at the same copy of the program, and a new test or file in `testdata/proven` is counted by itself. `Prove.lean` has only the first half, and says "proven wherever its conditions hold".
+
+### What it finds, and what it can't decide
 
 **What it finds.** Ten versions with one change each aren't called proven: four mistakes in the procedure, such as the new title in the address, five tests that say too much, and one whose condition is never true. Lean doesn't prove the first nine, and `roleplay test` fails all ten.
 
@@ -105,7 +122,9 @@ Every other bookmark stays as it was: tried with 500 cases, 140 of them reached 
 **What it takes for granted:**
 
 - **The step from the text to the two files,** as in file.md. What Lean read is exactly what stands in them, but only the compiler knows that it is what the test says.
+
 - **Lean's own compiler,** which runs the check. The theorem is about the check as it is written.
+
 - **What the two sides of a case are.** Somebody is signed in, and the row they ask for is there. `madeAt` isn't in it.
 
 ## Hurdles, and what was made simpler
@@ -122,6 +141,8 @@ const updated = found with { title: newTitle }
 save updated
 return updated pick { id, title, url }
 ```
+
+### Conditions, writes and answers
 
 **2. `if (saved == Nothing || saved.owner != me)` needed a rule of its own.** The right side was only allowed because the left one had ruled something out, so the compiler would have had to follow what is known through each `&&`, `||` and `!`. Now `== Nothing` always stands alone in its `if`, and nothing has to be followed. It cost one line more in eleven places of [shares.md](shares.md).
 

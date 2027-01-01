@@ -76,13 +76,15 @@ A test fails when a request changed something that no `expect` notices.
 
 **It is early**, and nothing here is ready for a real app. [docs/pieces.md](docs/pieces.md) has the order in which the rest gets built.
 
-- **Works:** a REPL, functions, lists, tables with rights, roles and secrets, programs in several files, writes that go through as one or not at all, and tests. Rows are kept in memory.
-- **Begun:** the engine, one small WebAssembly file that runs a program as data. So far it knows a procedure that reads one row, changes it and answers.
-- **Not built yet:** calling on other code, and everything that puts a program online.
-
 ## Background
 
 Much of a back end is about who may see and change what, and that is where a mistake hurts most. In most languages each place that reads or writes has to remember those rules. Here they stand once, and what no rule allows can't be done.
+
+### What works so far
+
+- **Works:** a REPL, functions, lists, tables with rights, roles and secrets, programs in several files, writes that go through as one or not at all, and tests. Rows are kept in memory.
+- **Begun:** the engine, one small WebAssembly file that runs a program as data. So far it knows a procedure that reads one row, changes it and answers.
+- **Not built yet:** calling on other code, and everything that puts a program online.
 
 ### What tests show
 

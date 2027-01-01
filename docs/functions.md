@@ -22,13 +22,19 @@ function largest(numbers: number(0 to 100)[0 to 50]) gives number(0 to 100)
 
 In a function one can use its parameters, `const`, `if`, `return`, fixed values, the values of an `enum`, other functions, and the words of this page. Not `now`, `me`, `newSecret`, nor anything of the layer. Who needs the time in it hands it over: `isOld(found.madeAt, now)`.
 
+## Private values and secrets
+
 `private` sticks to all that is made from a value, whatever makes it: `+`, `length`, `start`, `asText`, `sum`, a function, or a list in which one item has the mark. Only a comparison has none, such as `name == ""`: its yes or no could be guessed from the way an `if` went as well. A `private` yes or no that is handed on, also with `!`, `&&` or `||`, keeps it. `length(memo)` is as private as the memo. Only leaving a field out, with `pick`, leaves the mark of that field behind.
 
 A secret is no text, so none of these takes one. It can get a name, stand in a set or a list, be compared with `==` and `!=`, and go into the `where` of a `read`. Whatever holds one never goes out.
 
+## Lists with a mark of their own
+
 A list can have a mark of its own, for which items are in it and how many. A `where` gives the list the marks of everything it compares: of each field, and of each value the field is compared with, also behind `in`. The marks the list had before stay. So `length(names where { name: person.name })` is as private as `person.name`, and `length(notes where { hidden: true })` is as private as `hidden`. `pick`, `limit`, `each`, `first`, `rest` and `+` keep that mark, whatever fields are left out. `every` and `sum` over such a list are private too. It goes for a `read`, a `list` and a `count` from the database as well, for the `limit` of a list, and for each item that a `for` takes from such a list.
 
 A secret belongs to one row, so only the `where` of a `read` compares it. The one behind a `list`, a `count` or a list that is there already doesn't compile with a secret in it, except in a test.
+
+## Going out
 
 **Going out.** A private value goes out only where the `return` names it. A name in the braces of the `return` does that, as in `return { memo: found.memo }`, and so does a `pick` there. For a list it names which items are in it and how many, so `return { few }` may give out a list that was picked by a private field. What is private further in has to be named as well: with `const all = { few }`, `return all` doesn't compile, and `return all pick { few }` does. A set that is private as a whole, such as what a private field points to or what a function made of a private value, is named field by field: `return found pick { box { title } }`, and not `pick { box }`.
 
@@ -49,6 +55,8 @@ What binds tighter comes first. In one line it goes from left to right, so `8 / 
 
 One can misread `a + b limit 3`, so a `+` beside one of the words from the first line needs parentheses: `(a + b) limit 3` gives at most 3 items, and `a + (b limit 3)` up to 3 more than a. Without them it doesn't compile. Comparisons don't need any, as in `read Note where { id } pick { id } == Nothing`.
 
+### Comparing, and limits
+
 **`==` and `!=` never convert.** Both sides have the same type, and their limits may differ. `1 == "1"` doesn't compile. `Nothing` can be compared with whatever may be nothing, and `[]` with a list. Two rows or two sets of fields are the same when all their fields are. That is only used in tests, and other lists can only be compared there too.
 
 - **The compiler works out the limits of each result.** A price up to 1,000,000 times an amount up to 100 is a number up to 100,000,000. If a result, also one in between, could go past what a number can hold, it doesn't compile.
@@ -60,7 +68,9 @@ One can misread `a + b limit 3`, so a `+` beside one of the words from the first
 - A number is no text. `asText(amount)` makes one of it, as in `"You have " + asText(amount) + " notes."` It writes the digits, with a `-` in front below zero, and neither commas nor zeros in front.
 - `length(name)` counts the code points. `start(name, 1)` gives the first ones, or the whole text where it is shorter, and `start(name, 0)` an empty text. The count can't be below zero, by its limits.
 
-Looking for something inside a text isn't part of the language. Two real cases from an app that imports bookmarks stay functions by hand. The first gives a path up to its last slash, with the slash, and an empty text where there is none. The second cuts the spaces at both ends of a tag and puts a hyphen for each gap between its words, so `sour  dough` becomes `sour-dough`. It can come out empty, and the procedure that calls it looks at that before it saves:
+Looking for something inside a text isn't part of the language. Two real cases from an app that imports bookmarks stay functions by hand. The first gives a path up to its last slash, with the slash, and an empty text where there is none.
+
+The second cuts the spaces at both ends of a tag and puts a hyphen for each gap between its words, so `sour  dough` becomes `sour-dough`. It can come out empty, and the procedure that calls it looks at that before it saves:
 
 ```lang
 function upToLastSlash(path: text(1 to 2048)) gives text(0 to 2048)
@@ -91,14 +101,21 @@ procedure lookAtNewestShares()
 | both together, the least and the most | `a + b` | two lists whose items have the same type. Their limits may differ |
 | one less | `rest(items)` | a list that isn't empty |
 
+### What works on every list
+
 - `with` changes fields of one set, as in `each (item of items, item with { price: item.price / 10 })`. It adds none, and what is set can have other limits than before.
 - All of them keep the order. `[a, b]` is a list, and `length` counts the items.
 - **Limits get wide enough for both.** `number(0 to 10)` in one list and `number(10 to 20)` in the other make a list of `number(0 to 20)`. The same goes for `[a, b]`.
 - `[]` takes its type from the other side or from where it goes, as in `[] + items`. Where nothing says what would be in it, as in `const none = []`, it doesn't compile.
 - `items == []` asks whether a list is empty. Outside of tests nothing else can be compared with a list. After `if (items == []) return 0` the compiler knows that there is at least one. The same goes for a field, such as `found.rows`, and for one that is `Nothing` at times: after `if (note.above == Nothing) return NotFound` it is there.
+
+### Looking at the items
+
 - `first(items)` is the first item, and `rest(items)` all but the first. Both compile only where the list can't be empty.
 - `sum (item of items, …)` adds up what is worked out for each item, and `every` asks whether something holds for each. An empty sum is 0. The most items there can be, times the largest and times the smallest value of one, have to fit into a number. Then no sum on the way can go past it either, whatever the order.
 - Pages belong to the database. `newest`, `rows`, `next` and a `limit` that must be there go with a `list` in a procedure or query. In a test a `list` may leave out the `limit`, and is then [a plain list of all rows](tests.md#about-every-case). A list made here goes out inside an answer, as `examples` above, and has no `next`.
+
+### Rows stay rows
 
 **Rows stay rows.** A list from the database can go through `where`, `limit`, `first`, `rest` and a name, and each item is still the row it was. It has the fields the `list` named behind `pick`, whose rights were asked there, and no others can be used. More isn't possible with a row: it can't be put into another list with `+` or `[ ]`, can't be the result of `each`, and can't be handed to a function. `pick` makes sets of fields of it first, and those are plain values. In a `pick` on a list that is here already, no other row can be opened, and not on one of its rows either: `first(recent.rows) pick { sender { name } }` doesn't compile. Who wants the sender opens it behind the `list` itself, where the database reads both in the same moment. As before, no row goes out in an answer, and one from a list has to be read again before it is changed.
 
@@ -112,6 +129,8 @@ It compiles when the compiler sees that it ends. Between its own parameter and w
 `largest` hands on the rest each time, and stops at the empty list. If it handed on `numbers`, or had no `if`, it wouldn't compile. Functions can't call each other in a circle.
 
 A function that calls itself says behind `gives` what comes back, since that can't be worked out from itself. The compiler takes it as given for the inner call and has to show it for the outer one. `largest` gives at most 100, because the first number and the other one both are.
+
+### What it can't see
 
 **What it can't see.** Some functions end and have limits, and the compiler can't show it by itself. The product of all numbers from 1 to n is one:
 
@@ -149,6 +168,9 @@ test "No number is larger than the largest"
 The first is about these numbers, the second about every list. Both work as in [tests.md](tests.md), with these differences:
 
 - **It holds only** `const`, `expect`, `if`, and `given` with a type. There are no rows, no requests, no tools and no time, since a function knows none of them. In a test with fixed values an `if` has to hold, as [elsewhere](tests.md). No condition has a `true` or `false` of its own, as in `if (true)` or `… || true`, since it would be settled before the test runs. Comparing with one is fine: `isOld(then, later) == true`.
+
 - **At least one `expect` compares what a function gives** with something that didn't come from a function: a fixed value, a `given` or one worked out from them. Each `expect` has to be reached. The comparison stands in the `expect` itself, alone or with `&&`, `||`, `!`, `every`, or in front of `==`, `!=` and `in`. One inside a list or behind a name doesn't count, so such a test is refused, and is written plainly instead.
+
 - **It stands in the file of the function,** like every test.
+
 - **A function by hand** runs for real in a test with fixed values. A test about every case can't use one, since nothing is known of it but its type.

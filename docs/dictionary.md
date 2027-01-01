@@ -6,6 +6,8 @@ A word gets in when three real procedures need it, except for the basics under N
 
 ## The language
 
+### Tables, roles and callers
+
 | Word | What it means |
 | --- | --- |
 | `table` | What is stored, with its fields. Every row also has an `id` and a `madeAt`, which nobody sets. |
@@ -17,6 +19,11 @@ A word gets in when three real procedures need it, except for the basics under N
 | `enum` | A list of the values something can have. |
 | `use` | Names the tool that does the work of some words. |
 | `where` | Which rows: a field and its value for each condition, in braces. All have to hold. Behind `read`, `list` and `count` the caller has to be allowed to read the fields it compares. In a role or behind `only` no right is asked for. |
+
+### Procedures, functions and queries
+
+| Word | What it means |
+| --- | --- |
 | `procedure` | What a caller can ask for. Each one is a route. |
 | `function` | A calculation. It reads and writes nothing, and always ends. Without a body it is written by hand. |
 | `query` | A search written by hand in a plug, used by its name. It can't write. |
@@ -26,6 +33,11 @@ A word gets in when three real procedures need it, except for the basics under N
 | `reads` | Which tables a query looks at. |
 | `change` | How an old row becomes one of the new table, when a table is different from the last release. Gets the old row and gives the new one, or `Nothing` if the row goes. |
 | `keeps` | In a `change`: which of several rows stays when they are the same now in a `unique`. Always `newest`. |
+
+### What a procedure promises
+
+| Word | What it means |
+| --- | --- |
 | `only` | What the procedure does to the database at most, one line for each promise. Has to be proven, or it doesn't compile. Without it, nothing is written. |
 | `adds` | Behind only: at most this many new rows of a table. |
 | `edits` | Behind only: at most these rows are changed. |
@@ -35,6 +47,11 @@ A word gets in when three real procedures need it, except for the basics under N
 | `minute` | The last 60 seconds, behind `atMost`. |
 | `hour` | The last 60 minutes, behind `atMost`. |
 | `day` | The last 24 hours, behind `atMost`. |
+
+### Steps and values
+
+| Word | What it means |
+| --- | --- |
 | `const` | Gives a value a name. It never changes. |
 | `new` | Makes a row with its id, and doesn't store it yet. |
 | `with` | A copy of a row with other values in some fields. |
@@ -85,6 +102,11 @@ Each contract says what the proofs may rely on. Each plug is tested against it.
 | `newest` | Ordered by madeAt, latest first, and with the same time by id, highest first. |
 | `limit` | At most this many. Behind `stream` it is how many of the latest rows one step has. Behind `list` the answer says whether there are more, and from where to go on. Outside of tests a `list` without it doesn't compile. |
 | `count` | How many rows a list would have, without its limit. May miss a change of the last moment. |
+
+### Writing, and the rights to
+
+| Word | Contract |
+| --- | --- |
 | `save` | Stores a row made by new or with. Of a changed row only the changed fields. |
 | `saveOnce` | Stores a new row, but where one with the same unique fields is there, nothing happens. The rights are asked either way, and the new row has no name to be used by. Only for a table with exactly one `unique`. |
 | `to` | Stands between the smallest and the largest. In a right: between a field and the one value it may be set to. |
@@ -92,6 +114,11 @@ Each contract says what the proofs may rely on. Each plug is tested against it.
 | `add` | The right to save a new row. In parentheses: only with these values. |
 | `edit` | The right to change the fields behind it in parentheses, to any value or only to the one behind `to`. |
 | `attach` | The right to make another row point to this one. |
+
+### Everything else outside
+
+| Word | Contract |
+| --- | --- |
 | `notify` | Sends these users a message about the fields named. Kept with the write and tried until it is out, so it may arrive twice. The plug may send less, never to anyone else. |
 | `about` | Stands before the fields a message is made of. |
 | `log` | Writes to our log. May get lost. |
@@ -110,7 +137,7 @@ A list of ids that comes in as a parameter is counted first and then holds each 
 
 | Word | What it means |
 | --- | --- |
-| `text` | Text with a shortest and a longest length, counted in Unicode code points. Spaces at both ends are cut off as it comes in: the 25 characters Unicode 17 calls White_Space, and no others. Half a surrogate pair is no text, and neither is one with the character U+0000, which Postgres can't store. Nothing else is changed, so two are equal when each code point is. |
+| `text` | Text with a shortest and a longest length, counted in Unicode code points. Spaces at both ends are cut off as it comes in. |
 | `number` | A whole number with a smallest and a largest. Both lie within 9007199254740991 above or below zero, since JavaScript holds each whole number exactly up to there. A sum that could get larger than its place doesn't compile. |
 | `boolean` | True or false. |
 | `time` | A moment, to the millisecond. |
@@ -120,6 +147,17 @@ A list of ids that comes in as a parameter is counted first and then holds each 
 | `unique` | No two rows have the same in these fields together. |
 | `private` | It can't be logged or sent in a message, and only goes out where a return names it. Sticks to what is made from it. |
 | `secret` | A text no other row has, and that is never given to anyone. Whoever sends it is a `holder` of the row and can read the row by it. Doesn't count as a `unique` for saveOnce. A table has one at most, and a row keeps its own. |
+
+### What a text is
+
+The spaces that are cut off at both ends are the 25 characters Unicode 17 calls White_Space, and no others. Nothing else is changed, so two texts are equal when each code point is.
+
+Half a surrogate pair is no text, and neither is one with the character U+0000, which Postgres can't store.
+
+### Values that are always there
+
+| Word | What it means |
+| --- | --- |
 | `holder` | Whoever sent the secret of a row with this request, whether or not they have an account |
 | `User` | The table of everyone with an account. |
 | `me` | The caller, if they are signedIn. |
@@ -130,6 +168,11 @@ A list of ids that comes in as a parameter is counted first and then holds each 
 | `Nothing` | No value. It has to be ruled out before use, by a comparison that stands alone. |
 | `true` | Yes. |
 | `false` | No. |
+
+### Answers
+
+| Word | What it means |
+| --- | --- |
 | `Done` | It worked, and there is nothing to give back. |
 | `NotFound` | It isn't there, or you may not see it. The caller can't tell which. |
 | `Refused` | Not allowed, with the reason for the user. |
