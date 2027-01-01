@@ -87,7 +87,7 @@ func (s *scope) describes(line *tree.Node, made *program.Procedure) {
 		return
 	}
 	if line.Word != "only" {
-		fail(line, "%s: doesn't work yet", line.Word)
+		fail(line, "above its steps a procedure has only who:, fails:, atMost: and only:, and %s: is none of them", line.Word)
 	}
 	if made.Only != nil || made.Fails == "" {
 		fail(line, "only: stands once, below fails:")
