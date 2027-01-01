@@ -12,11 +12,6 @@ why = "No test here starts a program that could stay, and the engine has its own
 verdict = "project"
 behavior = "each test run would wait for Lean, or look for programs that never run"
 
-[[files."scripts/check".22ce710e9bbb]]
-why = "No test here starts a program that could stay, and the engine has its own script, since its proofs take minutes"
-verdict = "project"
-behavior = "each test run would wait for Lean, or look for programs that never run"
-
 [[files."scripts/check".5c882c39a0e2]]
 why = "build/ holds Go code of earlier trials that git ignores, so only main.go and src/ are looked at"
 verdict = "project"
@@ -26,6 +21,11 @@ behavior = "lint would fail on files that are in no commit"
 why = "The README here has a picture of its code, and cosplay's has none"
 verdict = "project"
 behavior = "the picture could show other code than the text below it"
+
+[[files."scripts/check".b0d4ae630938]]
+why = "No test here leaves a program running, the engine's slow proofs have a script of their own, and the language's examples are run as well"
+verdict = "project"
+behavior = "the test would look for programs that never stay, and the examples in docs/ and testdata/ would go unchecked"
 
 [[files."scripts/check".c3fb6f5f7d41]]
 why = "roleplay has no releases yet, so its README has the badge of its checks and none of a release"
