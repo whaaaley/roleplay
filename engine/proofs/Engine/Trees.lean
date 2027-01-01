@@ -42,7 +42,7 @@ structure Stood (g : Ground) (fs : List Reckon) (begins : List Nat) : Prop where
   there : ∀ i r, fs[i]? = some r → At g (begins.getD i 0) (r.code begins)
   few : ∀ r ∈ fs, r.names ≤ 2 ^ 20
 
-theorem Comes.set {g : Ground} {n : Nat} {s t : Now} {next place : Nat} {w : Worth} {p q : Places} (c : Comes g n s next place w q t) (room : s.frame + 8 * n + 8 ≤ place) : Set_ g t q :=
+theorem Comes.set {g : Ground} {n : Nat} {s t : Now} {next place : Nat} {w : Worth} {q : Places} (c : Comes g n s next place w q t) (room : s.frame + 8 * n + 8 ≤ place) : Set_ g t q :=
   ⟨c.gives.did.fine, by rw [c.many, c.gives.top, c.gives.did.frame]; omega, c.held⟩
 
 theorem Rests.set {g : Ground} {n : Nat} {s t : Now} {next : Nat} {q : Places} (c : Rests g n s next q t) (room : s.frame + 8 * n + 8 ≤ s.top) : Set_ g t q :=
