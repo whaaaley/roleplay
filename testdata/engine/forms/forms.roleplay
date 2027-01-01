@@ -15,6 +15,7 @@ table Draft
   owner: User
   writer: optional User
   title: text(1 to 256)
+  kind: optional text(1 to 20)
 
   can
     read: owner
@@ -58,6 +59,14 @@ procedure givesTheId(id: Draft.id, one: Draft.title, two: Draft.title)
   if (found == Nothing) return NotFound
 
   return found pick { id }
+
+procedure givesTheKind(id: Draft.id, one: Draft.title, two: Draft.title)
+  fails: "Failed."
+
+  const found = read Draft where { id } pick { kind }
+  if (found == Nothing) return NotFound
+
+  return found pick { kind }
 
 procedure neverLooks(one: Draft.title, id: Draft.id, two: Draft.title)
   fails: "Failed."
@@ -123,6 +132,21 @@ test "givesTheId is for the owner"
 
   const answer = mia asks givesTheId(draft.id, "One", "Two")
   expect answer == { id: draft.id }
+  expect read Draft where { id: draft.id } == draft
+
+test "givesTheKind is for the owner"
+  const mia = new User { name: "Mia" }
+  save mia
+  const dan = new User { name: "Dan" }
+  save dan
+  const draft = new Draft { owner: mia.id, writer: dan.id, title: "Old", kind: "Odd" }
+  save draft
+
+  const other = dan asks givesTheKind(draft.id, "One", "Two")
+  expect other == NotFound
+
+  const answer = mia asks givesTheKind(draft.id, "One", "Two")
+  expect answer == { kind: "Odd" }
   expect read Draft where { id: draft.id } == draft
 
 test "neverLooks is for the owner"
