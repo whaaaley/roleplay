@@ -1,4 +1,4 @@
-// bookmarks of one owner each, with two tests about every case that Lean proves, and one with rows for people to read
+// bookmarks of one owner each, with two tests about every case that Lean proves, one that it can't decide yet, and one with rows for people to read
 
 table User
   name: text(1 to 50)
@@ -63,3 +63,11 @@ test "Nobody else changes anything"
   if (asker.id != article.owner)
     expect answer == NotFound
     expect read Bookmark where { id: article.id } == article
+
+test "Every other bookmark stays as it was"
+  given article: Bookmark, other: Bookmark, asker: User, newTitle: Bookmark.title
+
+  const answer = asker asks updateBookmark(article.id, newTitle)
+
+  if (other.id != article.id)
+    expect read Bookmark where { id: other.id } == other

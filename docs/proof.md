@@ -78,18 +78,21 @@ What it takes, in this order:
 
 ## Tests about every case, proven
 
-`scripts/proven` proves the two tests of this kind in `testdata/proven`, a table of bookmarks where each has only an owner. It needs no proof written for them:
+`scripts/proven` says how far each of the three tests of this kind in `testdata/proven` got. It is a table of bookmarks where each has only an owner. Nobody wrote a proof for them:
 
 ```
 The owner changes the title, and nothing else: proven for every case
 Nobody else changes anything: proven for every case
+Every other bookmark stays as it was: tried with 500 cases, 140 of them reached an expect, and not proven, since line 72 looks at a row that isn't the one asked for, and the proofs don't know that yet
 ```
 
-**How it goes.** `roleplay build <program> <to> <tests>` writes the program to one file, and its tests about every case to another. For each fact of the table, such as `owner`, it is true of who asks or it isn't. So there are only so many ways through the procedure. Lean goes through each of them with names in place of values, and looks whether each `expect` comes out. On a way where its `if` is false, it isn't looked at.
+**How it goes.** `roleplay build <program> <to> <tests>` writes the program to one file, and its tests about every case to another, behind a copy of the first. So no test can be held against another program. For each fact of the table, such as `owner`, it is true of who asks or it isn't. So there are only so many ways through the procedure. Lean goes through each of them with names in place of values, and looks whether each `expect` comes out. On a way where its `if` is false, it isn't looked at.
 
-**Why that is a proof.** `said_proven_holds` in `engine/proofs/Engine/Tests.lean` is proven once, for every program and every test: when this check says proven, the test holds whatever is stored, whoever is signed in, whatever the roles find and whatever `given` stands for. What the program does there is the same meaning that the engine is proven to keep to, in [file.md](file.md#what-is-proven).
+**Why that is a proof.** `said_proven_holds` in `engine/proofs/Engine/Tests.lean` is proven once, for every program and every test: when this check says proven, each `expect` comes out wherever its conditions are true, whatever is stored, whoever is signed in, whatever the roles find and whatever `given` stands for. What the program does there is the same meaning that the engine is proven to keep to, in [file.md](file.md#what-is-proven).
 
-**What it finds.** Ten versions with one change each aren't proven: four mistakes in the procedure, such as the new title in the address, five tests that say too much, and one that can't be written down yet.
+**Two have to agree.** Lean says nothing about whether a condition is ever true, and a statement about nothing can be proven. So a test is called proven for every case only when Lean proves it and `roleplay test` passes it too, which fails when no made-up case reaches an `expect`. `Prove.lean` has only the first half, and says "proven wherever its conditions hold".
+
+**What it finds.** Ten versions with one change each aren't called proven: four mistakes in the procedure, such as the new title in the address, five tests that say too much, and one whose condition is never true. Lean doesn't prove the first nine, and `roleplay test` fails all ten.
 
 **What it can't decide yet** stays tried with 500 cases, and the line says why:
 
@@ -103,7 +106,6 @@ Nobody else changes anything: proven for every case
 
 - **The step from the text to the two files,** as in file.md. What Lean read is exactly what stands in them, but only the compiler knows that it is what the test says.
 - **Lean's own compiler,** which runs the check. The theorem is about the check as it is written.
-- **A case that reaches it.** A statement about nothing can be proven. So `roleplay test` has to pass first, and it fails when no made-up case reaches an `expect`. `scripts/proven` runs it before.
 - **What the two sides of a case are.** Somebody is signed in, and the row they ask for is there. `madeAt` isn't in it.
 
 ## Hurdles, and what was made simpler

@@ -21,8 +21,18 @@ test "The owner changes the title"
     expect read Note where { id: note.id } == note with { title: newTitle }
 `
 
-// tried builds a program and gives what the file of its tests holds.
+// tried builds a program and gives what the file of its tests holds behind the program itself.
 func tried(t *testing.T, program string) []uint32 {
+	t.Helper()
+	all, of := pair(t, program)
+	if want := slices.Concat([]uint32{1, uint32(len(of))}, of); !slices.Equal(all[:len(want)], want) {
+		t.Fatal("the tests don't begin with their program")
+	}
+	return append([]uint32{1}, all[len(of)+2:]...)
+}
+
+// pair gives the numbers of both files.
+func pair(t *testing.T, program string) (tests, of []uint32) {
 	t.Helper()
 	folder := t.TempDir()
 	from, to := filepath.Join(folder, "notes.roleplay"), filepath.Join(folder, "tests")
@@ -33,15 +43,57 @@ func tried(t *testing.T, program string) []uint32 {
 	if err := Build(&out, from, filepath.Join(folder, "program"), to); err != nil {
 		t.Fatal(out.String(), err)
 	}
-	held, err := os.ReadFile(to)
+	return held(t, to), held(t, filepath.Join(folder, "program"))
+}
+
+func held(t *testing.T, path string) []uint32 {
+	t.Helper()
+	from, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	all := make([]uint32, len(held)/4)
-	if _, err := binary.Decode(held, binary.LittleEndian, all); err != nil {
+	all := make([]uint32, len(from)/4)
+	if _, err := binary.Decode(from, binary.LittleEndian, all); err != nil {
 		t.Fatal(err)
 	}
 	return all
+}
+
+// Two files at one place would leave only the second, and a file over the program would lose what somebody wrote.
+func TestBuildRefusesToWriteOneFileOverAnother(t *testing.T) {
+	folder := t.TempDir()
+	in := func(name string) string { return filepath.Join(folder, name) }
+	for path, text := range map[string]string{"notes.roleplay": tiny + everyNote, "program": "as it was"} {
+		if err := os.WriteFile(in(path), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for link, to := range map[string]string{"link": "program", "ahead": "later", "here": "."} {
+		if err := os.Symlink(to, in(link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, one := range []struct{ name, to, tests string }{
+		{"the same path", in("program"), in("program")},
+		{"written otherwise", in("program"), folder + "/./program"},
+		{"a link to it", in("program"), in("link")},
+		{"a link to one that isn't there yet", in("later"), in("ahead")},
+		{"through a linked folder", in("later"), in("here/later")},
+		{"the program over its text", in("notes.roleplay"), ""},
+		{"the tests over its text", in("other"), in("notes.roleplay")},
+	} {
+		t.Run(one.name, func(t *testing.T) {
+			var out bytes.Buffer
+			if err := Build(&out, in("notes.roleplay"), one.to, one.tests); err == nil || !strings.Contains(err.Error(), "the same file") {
+				t.Errorf("got %v", err)
+			}
+			for path, text := range map[string]string{"notes.roleplay": tiny + everyNote, "program": "as it was"} {
+				if held, err := os.ReadFile(in(path)); err != nil || string(held) != text {
+					t.Errorf("%s was changed", path)
+				}
+			}
+		})
+	}
 }
 
 func TestBuildWritesTestsAboutEveryCase(t *testing.T) {

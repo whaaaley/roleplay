@@ -113,7 +113,7 @@ build/roleplay test testdata/roles   # runs the tests of a program in three file
 - `scripts/repl --test` checks the Go code.
 - `scripts/check` holds each example in `docs/` to the dictionary, and `scripts/tries` breaks the rules on purpose to see whether that notices.
 - `scripts/engine` checks the engine and its proofs. It needs Lean and the tools of [watertight](https://github.com/whaaaley/watertight) next door.
-- `scripts/proven` lets Lean prove the tests about every case in `testdata/proven`, and looks that it proves no wrong one.
+- `scripts/proven` says which tests about every case in `testdata/proven` are proven, and looks that no wrong one is called that.
 - `scripts/fuzz` makes up programs, entries and keys, and looks whether one of them crashes it or never ends.
 
 ## License

@@ -34,15 +34,15 @@ const (
 	expectStored
 )
 
-// Tests gives the numbers of all tests about every case. One that can't be written down yet stands there with the reason.
-func Tests(procedures []*program.Procedure, tests []program.Test) []uint32 {
+// Tests gives the numbers of all tests about every case, behind those of the program they belong to. One that can't be written down yet stands there with the reason.
+func Tests(of []uint32, procedures []*program.Procedure, tests []program.Test) []uint32 {
 	var every []program.Test
 	for _, test := range tests {
 		if test.Given != nil {
 			every = append(every, test)
 		}
 	}
-	return append([]uint32{testsVersion}, many(every, func(test program.Test) []uint32 { return trial(procedures, test) })...)
+	return slices.Concat([]uint32{testsVersion}, each(of), many(every, func(test program.Test) []uint32 { return trial(procedures, test) }))
 }
 
 func trial(procedures []*program.Procedure, test program.Test) (numbers []uint32) {

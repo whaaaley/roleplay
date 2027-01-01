@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"slices"
 
 	"github.com/whaaaley/roleplay/src/packed"
 	"github.com/whaaaley/roleplay/src/program"
@@ -14,6 +16,9 @@ import (
 func Build(out io.Writer, from, to, tests string) error {
 	paths, err := find(from)
 	if err != nil {
+		return err
+	}
+	if err := distinct(paths, to, tests); err != nil {
 		return err
 	}
 	texts, err := load(paths)
@@ -49,7 +54,55 @@ func Build(out io.Writer, from, to, tests string) error {
 	if err := write(to, numbers); err != nil || tests == "" {
 		return err
 	}
-	return write(tests, packed.Tests(procedures, trials))
+	return write(tests, packed.Tests(numbers, procedures, trials))
+}
+
+// distinct refuses to write over the program's own text, or both files to one place.
+func distinct(paths []string, to, tests string) error {
+	places := slices.Clone(paths)
+	for _, path := range []string{to, tests} {
+		if path == "" {
+			continue
+		}
+		for _, other := range places {
+			if same(path, other) {
+				return fmt.Errorf("%s is the same file as %s, and nothing was written", path, other)
+			}
+		}
+		places = append(places, path)
+	}
+	return nil
+}
+
+// same says whether two paths lead to one file, also when it isn't there yet.
+func same(one, other string) bool {
+	first, err := os.Stat(one)
+	if second, wrong := os.Stat(other); err == nil && wrong == nil {
+		return os.SameFile(first, second)
+	}
+	return ends(one) == ends(other)
+}
+
+// ends follows links to where a file will be. Forty of them are more than a system follows.
+func ends(path string) string {
+	for range 40 {
+		to, err := os.Readlink(path)
+		if err != nil {
+			break
+		}
+		if !filepath.IsAbs(to) {
+			to = filepath.Join(filepath.Dir(path), to)
+		}
+		path = to
+	}
+	folder := filepath.Dir(path)
+	if real, err := filepath.EvalSymlinks(folder); err == nil {
+		folder = real
+	}
+	if whole, err := filepath.Abs(folder); err == nil {
+		folder = whole
+	}
+	return filepath.Join(folder, filepath.Base(path))
 }
 
 func write(to string, numbers []uint32) error {

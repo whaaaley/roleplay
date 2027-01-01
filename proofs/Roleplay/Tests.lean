@@ -90,7 +90,7 @@ def Test.holds (test : Test) (p : Procedure) (t : Table) : Prop :=
 
 /-! ## As numbers
 
-The tests stand in a file of their own beside the one of the program, since the engine has no use for them. -/
+The tests stand in a file of their own beside the one of the program, since the engine has no use for them. It begins with the whole file of that program, so that no test can be held against another one. -/
 
 /-- A test about every case, or why the compiler can't write it down yet. -/
 inductive Trial where
@@ -128,7 +128,7 @@ def Trial.words : Trial → List Nat
 /-- The number a file of tests begins with. -/
 def testsVersion : Nat := 1
 
-def trialWords (all : List Trial) : List Nat := testsVersion :: many Trial.words all
+def trialWords (program : List Nat) (all : List Trial) : List Nat := testsVersion :: (many (fun n => [n]) program ++ many Trial.words all)
 
 namespace Reader
 
@@ -172,14 +172,14 @@ def trial : Reader Trial := do
 
 end Reader
 
-/-- The tests that these numbers are. Written down once more they have to be the same numbers again. -/
-def readTests (words : List Nat) : Option (List Trial) := do
-  let (all, _) ← (do let _ ← Reader.next; Reader.many Reader.trial : Reader (List Trial)).run words
-  if trialWords all = words then some all else none
+/-- The tests that these numbers are, if they belong to this program. Written down once more, behind the program, they have to be the same numbers again. -/
+def readTests (program words : List Nat) : Option (List Trial) := do
+  let (all, _) ← (do let _ ← Reader.next; let _ ← Reader.many Reader.next; Reader.many Reader.trial : Reader (List Trial)).run words
+  if trialWords program all = words then some all else none
 
-theorem readTests_is {words : List Nat} {all : List Trial} (h : readTests words = some all) : trialWords all = words := by
+theorem readTests_is {program words : List Nat} {all : List Trial} (h : readTests program words = some all) : trialWords program all = words := by
   unfold readTests at h
-  cases r : (do let _ ← Reader.next; Reader.many Reader.trial : Reader (List Trial)).run words with
+  cases r : (do let _ ← Reader.next; let _ ← Reader.many Reader.next; Reader.many Reader.trial : Reader (List Trial)).run words with
   | none => simp [r] at h
   | some found => simp only [r, Option.bind_eq_bind, Option.bind_some] at h; split at h <;> simp_all
 

@@ -80,7 +80,7 @@ This is the first point where one sees whether the language is good to work with
 
 ## With the engine, and online
 
-From here on there is the [engine](structure.md#the-engine): one WebAssembly file that runs every program as data, and is proven once for all of them. Each piece teaches it some words and widens its proof. There will be three repositories, and these pieces fill them.
+From here on there is the [engine](structure.md#the-engine): one WebAssembly file that runs every program as data, and is proven once for all of them. Each piece teaches it some words and widens its proof. There will be two repositories: this one, with the language, the engine and the interface of the hooks, and a second one with all the glue, a folder for each platform.
 
 ### Piece 9: the engine, and its proof
 
@@ -99,7 +99,7 @@ From here on there is the [engine](structure.md#the-engine): one WebAssembly fil
 ### Piece 11: the glue, for one procedure
 
 - **Needs:** piece 9.
-- **New:** in roleplay-cloudflare, Drizzle on D1, tRPC, Zod and Better Auth behind the interface for tools. Each promise used so far gets its tests.
+- **New:** in the repository of the glue, Drizzle on D1, tRPC, Zod and Better Auth behind the interface for tools. Each promise used so far gets its tests.
 - **Shown by:** somebody registers, signs in and changes the title of a bookmark by a request, in Cloudflare's runtime on this computer.
 
 ### Piece 12: functions and lists, in the engine
