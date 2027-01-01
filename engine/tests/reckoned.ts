@@ -115,6 +115,29 @@ const holes = async () => {
   for (const wrong of [withHole, borrowed, new Array(3), [7, undefined, 8], [7, null, 8]]) assert.equal((await asks(wrong)).kind, 'Failed', JSON.stringify(wrong))
 }
 
+// What an object takes from another one behind it was never in the request.
+const borrowed = async () => {
+  const app = start(engine(), built('functions'))
+  const asks = (name: string, given: Record<string, unknown>) => ask(app, hooks, name, 0, given, 'r')
+  const behind = (own: object, from: object) => Object.assign(Object.create(from), own) as Record<string, unknown>
+  assert.equal((await asks('greet', { given: 'Mia', family: 'B' })).kind, 'Worked')
+  assert.equal((await asks('greet', behind({ given: 'Mia' }, { family: 'B' }))).kind, 'Failed')
+  const inside = { b: 'q', c: false }
+  assert.equal((await asks('pairsUp', { one: { a: 1, inside }, maybe: null })).kind, 'Worked')
+  assert.equal((await asks('pairsUp', { one: behind({ inside }, { a: 1 }), maybe: null })).kind, 'Failed')
+  assert.equal((await asks('pairsUp', { one: { a: 1, inside: behind({ c: false }, { b: 'q' }) }, maybe: null })).kind, 'Failed')
+
+  // A procedure with a table says so before it reads anything.
+  const notes = start(engine(), built('notes'))
+  let read = 0
+  const counts: Hooks = { ...hooks, read: () => { read++; throw new Error('nothing stands here') } }
+  const saves = (given: Record<string, unknown>) => ask(notes, counts, 'updateNote', 1, given, 'r')
+  await saves({ id: 1, newTitle: 'New', newBody: 'More' })
+  assert.equal(read, 1)
+  for (const wrong of [behind({ id: 1, newTitle: 'New' }, { newBody: 'More' }), behind({ newTitle: 'New', newBody: 'More' }, { id: 1 })]) assert.equal((await saves(wrong)).kind, 'Failed')
+  assert.equal(read, 1, 'it read a row for a request that lacks something')
+}
+
 // With too little of it, a calculation ends without a result, and never with a wrong one or a trap. With enough it gives what it always does.
 const runsOut = async () => {
   const bytes = built('functions')
@@ -154,5 +177,6 @@ export const reckoned: [string, () => Promise<void>][] = [
   ['and on each example of a function or a list that the runner takes', agrees('examples', '../build/examples/', (name, { n }) => /^tries\d+Deep$/.test(name) && Number(n) > DEEPEST)],
   ['an input that its type doesn\'t allow is refused before it is worked with', broken],
   ['a list with a hole in it is refused, and shows nothing of an earlier request', holes],
+  ['what an input takes from an object behind it counts for nothing', borrowed],
   ['a calculation that runs out of room or time has no result, and never a wrong one', runsOut],
 ]
