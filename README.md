@@ -119,6 +119,7 @@ A test about every case is proven too, without writing a proof, when it is about
 
 To write a program:
 
+- [Specification](docs/spec.md): each rule in one line, with its reason
 - [The language](docs/backend.md): what its words mean and what gets proven
 - [Dictionary](docs/dictionary.md): every word, with its contract
 - [Functions](docs/functions.md): numbers, texts, lists and functions that call themselves
@@ -192,7 +193,7 @@ The first four need Go and Node. The others need the tools of [watertight](https
 
 ## Code style
 
-- A word of the language is added to `src/words` and to `docs/dictionary.md` in the same commit. A test looks for it there.
+- A word of the language is added to `src/words`, `docs/dictionary.md` and `docs/spec.md` in the same commit. Tests look for it there, and for one meaning.
 - A new module gets the folder name cosplay has for it, where there is one.
 - Nothing in `src/` or `engine/` names a database, a login or a platform. That is glue, and stands in backstory.
 

@@ -21,3 +21,17 @@ uses = [
 ]
 
 [keys]
+
+# The form of docs/spec.md. Whether a reason is true is for a person, and whether each word has a line for src/files/spec_test.go.
+[patterns.spec-lines]
+regex = '\A(?:\n|[^|\n][^\n]*\n|\| ---[^\n]*\n|\|[^\n]* \| [^|\n]{4,} \| (?:built|proposed|open|State) \|\n)*\z'
+hits = ["# A\n\n| Rule | Reason | State |\n| --- | --- | --- |\n| No tab | None found | open |\n"]
+misses = ["| No tab | Tabs differ | sure |\n", "| No tab |  | built |\n", "| No tab | built |\n"]
+
+[[rule]]
+title = "Each rule of the language has a reason and a state"
+paths = ["docs/spec.md"]
+claims = [{ op = "matches", pattern = "spec-lines" }]
+why = """
+A rule without a reason can't be weighed when somebody wants to change it. Where none was written down, the line says "None found" and is open.
+"""

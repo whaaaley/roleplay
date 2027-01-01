@@ -15,6 +15,10 @@ func TestDictionary(t *testing.T) {
 	}
 	listed := map[string]bool{}
 	for _, page := range pages {
+		// The specification names each word too, and says less of it.
+		if filepath.Base(page) == "spec.md" {
+			continue
+		}
 		text, err := os.ReadFile(page)
 		if err != nil {
 			t.Fatal(err)

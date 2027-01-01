@@ -6158,3 +6158,38 @@ test "One"
 =     only: edits Note
 =     ^ only: stands only in a procedure, above its first step
 = 0 passed, 1 failed
+# Limits of two fields, a right that needs both, and a value that may be missing
+table User
+  name: text(1 to 50)
+
+  can
+    read: signedIn
+
+caller signedIn { knownUser }
+
+use login for knownUser
+
+table Booking
+  owner: User
+  seats: number(1 to 20)
+  taken: number(0 to 20)
+
+  always
+    taken < 20
+    seats > 0
+
+  can
+    read: owner && signedIn
+
+function or(size: optional number(0 to 9), other: number(0 to 9))
+  if (size == Nothing) return other
+  return size
+
+test "The other one comes out where there is none"
+  given size: optional number(0 to 9), other: number(0 to 9)
+
+  if (size == Nothing)
+    expect or(size, other) == other
+=   passed: The other one comes out where there is none
+=     tried with 500 cases, 168 of them reached an expect
+= 1 passed, 0 failed

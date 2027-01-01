@@ -159,7 +159,8 @@ const ofKinds = (code: string, known: Known): string[] => {
 
 // Checks the pages by their names, such as backend.md.
 export const check = (pages: Map<string, string>): Report => {
-  const text = [...pages.values()].join('\n')
+  // docs/spec.md names each word once more, with its reason. What a word means stands in the other pages.
+  const text = [...pages].filter(([page]) => page !== 'spec.md').map(([, held]) => held).join('\n')
   const listed = firsts(text, /^\| `([^`]+)` \| (?!\w+ \|)/gm)
   const wrong = listed.filter((word) => !/^[A-Za-z]+$/.test(word)).map((word) => `docs/: ${quote(word)} isn't one word`)
   wrong.push(...listed.filter((word, at) => listed.indexOf(word) !== at).map((word) => `docs/: ${quote(word)} stands there twice`))
