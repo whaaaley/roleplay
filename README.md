@@ -1,5 +1,10 @@
 <h1 align="center">roleplay</h1>
 
+<p align="center">
+  <a href="https://github.com/whaaaley/roleplay/actions/workflows/check.yaml"><img src="https://github.com/whaaaley/roleplay/actions/workflows/check.yaml/badge.svg?branch=main" alt="Check"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-blue" alt="License: MIT"></a>
+</p>
+
 **Stay in character.**
 
 Roleplay is a domain-specific language for back ends, made to be easy to verify formally.
