@@ -17,7 +17,7 @@ def one (program tests : String) : IO Unit := do
     | .test test => match Engine.Test.said f test with
       | .proven => IO.println s!"  {test.title}: proven wherever its conditions hold"
       | .unsure expect => IO.println s!"  {test.title}: not proven, since its expect number {expect} doesn't follow"
-      | .manyFacts => IO.println s!"  {test.title}: not proven, since its table asks for more than {most} facts"
+      | .manyFacts => IO.println s!"  {test.title}: not proven, since its table asks for more than {Engine.most} facts"
       | .wrong => throw (.userError s!"{tests}: {test.title} isn't about this program")
 
 def main (arguments : List String) : IO UInt32 := do

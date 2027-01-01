@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the engine: four programs become files that Lean accepts, broken ones of three of them it refuses, the proofs hold for every program, and all run with rows in memory, where the runner gives the same answers.
+# Checks the engine: programs become files that Lean accepts, broken ones it refuses, as it does the functions that the checker refuses, the proofs hold for every program, and all run with rows in memory, where the runner gives the same answers.
 # `scripts/engine --file` does only the first. `scripts/engine --speed` measures one decision.
 # `scripts/engine --build` makes only what a tool for a real database needs for its tests, without Lean.
 # Lean, Talos and the WebAssembly tools come from the watertight project next door, or from the folder WATERTIGHT.
@@ -27,10 +27,14 @@ file() {
   build/roleplay build "testdata/engine/$forms" "engine/build/$forms.program"
   build/roleplay test "testdata/engine/$functions"
   build/roleplay build "testdata/engine/$functions" "engine/build/$functions.program"
+  # Each example of a function or a list that the runner takes, as a program.
+  node --no-warnings engine/tests/examples.ts
+  build/roleplay test engine/build/examples
   cd proofs
   lake build --quiet --wfail
-  lake env lean --run Check.lean "${files[@]}" "../engine/build/$forms.program" "../engine/build/$functions.program"
+  lake env lean --run Check.lean "${files[@]}" "../engine/build/$forms.program" "../engine/build/$functions.program" ../engine/build/examples.program
   lake env lean --run Broken.lean "${files[@]}"
+  lake env lean --run Refused.lean "../engine/build/$functions.program"
   cd ..
   # Lean can't know that a file is the one of this program, so it is built once more and compared.
   for name in "${programs[@]}" "$forms" "$functions"; do
@@ -49,7 +53,7 @@ wasm() {
 run() {
   wasm engine/engine.wat engine/build/engine.wasm
   nice -n 19 node --test --no-warnings --test-reporter=dot engine/tests/run.ts
-  echo "the tests of four programs pass in the engine, and the runner gives the same answers"
+  echo "the tests of each program pass in the engine, and the runner gives the same answers"
 }
 
 prove() {

@@ -47,12 +47,12 @@ const roleplay = (...words: string[]) => spawnSync(here('../../build/roleplay').
 const given = (takes: readonly Field[], roll: (below: number) => number) => Object.fromEntries(takes.map(({ name, shape }) => [name, invent(roll, shape)]))
 
 // Each procedure of a program, asked with made-up inputs.
-const agrees = (program: string, cases = CASES) => async () => {
+const agrees = (program: string, from = `../../testdata/engine/${program}/`, mayStop = 0) => async () => {
   const app = start(engine(), built(program))
   const folder = here(`../build/agree/${program}/`)
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(folder, { recursive: true })
-  const source = here(`../../testdata/engine/${program}/`)
+  const source = here(from)
   cpSync(source, folder, { recursive: true })
   let asked = 0
   for (const file of readdirSync(source)) {
@@ -62,7 +62,7 @@ const agrees = (program: string, cases = CASES) => async () => {
       const one = app.file.reckon(name)
       assert.ok(one, `${name} is no calculation in the file`)
       const roll = dice(name.length)
-      for (let i = 0; i < cases; i++) {
+      for (let i = 0; i < CASES; i++) {
         const inputs = given(one.takes, roll)
         const answer = await ask(app, hooks, name, 0, inputs, 'r')
         assert.equal(answer.kind, 'Worked', `${name} with ${JSON.stringify(inputs)}`)
@@ -74,7 +74,12 @@ const agrees = (program: string, cases = CASES) => async () => {
     writeFileSync(new URL(file, folder), `${text}\n${wrote.join('\n')}`)
   }
   const { status, stdout, stderr } = roleplay('test', folder.pathname)
-  assert.equal(status, 0, `${stdout}${stderr}`.split('\n').filter((line) => !line.startsWith('  passed')).slice(0, 40).join('\n'))
+  const said = `${stdout}${stderr}`.split('\n').filter((line) => !line.startsWith('  passed'))
+  // The runner stops a function that calls itself more than 10000 times, and the engine goes on as long as it has room.
+  const stopped = said.filter((line, i) => line.endsWith('so it was stopped') && said[i - 1].startsWith('  failed: ')).length
+  const failed = said.filter((line) => line.startsWith('  failed: ')).length
+  assert.ok(status === 0 || (failed > 0 && failed === stopped), said.slice(0, 40).join('\n'))
+  assert.ok(stopped <= mayStop, `${stopped} were stopped`)
   assert.ok(asked > 0, 'nothing was asked')
 }
 
@@ -124,6 +129,7 @@ const runsOut = async () => {
 
 export const reckoned: [string, () => Promise<void>][] = [
   ['the runner and the engine agree on functions, numbers, texts and lists', agrees('functions')],
+  ['and on each example of a function or a list that the runner takes', agrees('examples', '../build/examples/', CASES)],
   ['an input that its type doesn\'t allow is refused before it is worked with', broken],
   ['a calculation that runs out of room or time has no result, and never a wrong one', runsOut],
 ]

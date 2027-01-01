@@ -220,7 +220,7 @@ theorem one_call {itself by_ : Nat} {r : Reckon} (before : ∀ i < itself, ∀ q
   obtain ⟨w, ⟨N, e⟩, hw⟩ := good_lines c r.lines _ _ (right s mem) _ (begins_fine all)
   refine ⟨w, Ends.step N fun n hn => ?_, hw⟩
   have := e n hn; dsimp only at this
-  simp only [Reckon.worth, this, long, names, and_self, ite_true, Option.bind_eq_bind, Option.bind_some]
+  simp only [Reckon.worth, long, names, and_self, ite_true, Option.bind_eq_bind]
   rw [← long, this]; rfl
 
 theorem every_call {itself by_ : Nat} {r : Reckon} (before : ∀ i < itself, ∀ q, functions[i]? = some q → Works functions q) (here : itself < functions.length → functions[itself]? = some r)

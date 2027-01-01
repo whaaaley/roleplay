@@ -1,6 +1,6 @@
 import Roleplay.Worth
 
-/-! Whether the values of a calculation fit: which limits each value has, whether what is done with it always works, and whether a function that calls itself gets to an end. It does the same as src/checker, on what stands in the file. `Fitting.lean` proves what this is good for. -/
+/-! Whether the values of a calculation fit: which limits each value has, whether what is done with it always works, and whether a function that calls itself gets to an end. It does the same as src/checker, on what stands in the file. `Accepts.lean` proves what this is good for. -/
 
 namespace Roleplay.File
 

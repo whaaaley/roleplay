@@ -42,7 +42,7 @@ def facts (count : Nat) : File → File :=
   onTable fun t => { t with facts := t.facts ++ List.replicate (count - t.facts.length) (t.facts.headD (.holds 1)) }
 
 /-- The limits, each at the most that it allows. All of these have to pass, or the mistakes with one more would be refused for another reason. -/
-def allowed : List (String × (File → File)) := [
+def atMost : List (String × (File → File)) := [
   ("100 fields in a table", grown 100 0 0), ("32 fields are picked", grown 60 32 0), ("32 fields are set", grown 60 0 32), ("a name of 64 letters", called 64), ("32 facts", facts 32)]
 
 def breaks : List (String × (File → File)) := [
@@ -101,7 +101,7 @@ def main (arguments : List String) : IO UInt32 := do
       let broken := one f
       if broken.words == f.words then IO.println s!"{path}: this changes nothing: {name}"; noticed := false
       if (read broken.words).isSome then IO.println s!"{path}: not noticed: {name}"; noticed := false
-    for (name, one) in allowed do
+    for (name, one) in atMost do
       let wide := one f
       if wide.words == f.words || (read wide.words).isNone then IO.println s!"{path}: refused, and it is right: {name}"; noticed := false
     let mut tried := 0
