@@ -24,7 +24,9 @@ type (
 		failed bool
 		// ended says that working out a condition failed, so that nothing below it is known.
 		ended bool
-		trail []program.Step
+		// outside is how many bytes are taken by what was there before the test.
+		outside int
+		trail   []program.Step
 	}
 	// Case is a made-up case, as a test with rows of its own.
 	Case struct{ lines []line }
@@ -116,7 +118,7 @@ func (r *Runner) survives(work func()) (is bool) {
 // everyCase tries a test with cases that are made up, the same ones each time.
 func (r *Runner) everyCase(test program.Test) {
 	values, sizes, held, seen := r.values, r.sizes, r.held, r.seen
-	h, m := &hunt{reached: map[int]bool{}}, &maker{run: r, Hints: r.hints}
+	h, m := &hunt{reached: map[int]bool{}, outside: r.held + r.pending + r.kept}, &maker{run: r, Hints: r.hints}
 	if m.Hints == nil {
 		m.Hints = Hint(test)
 	}
@@ -163,12 +165,18 @@ func expects(steps []program.Step) []int {
 	return made
 }
 
+// forgets frees what the case before took. What was there before the test stays, so it still counts.
+func (r *Runner) forgets() {
+	r.store, r.last, r.held, r.pending, r.kept = empty(), request{}, 0, 0, r.hunt.outside
+}
+
 // trial runs the test with one case.
 func (r *Runner) trial(test program.Test, one example) error {
+	r.forgets()
 	clear(r.hunt.reached)
 	r.hunt.trail = nil
 	r.store, r.now, r.last, r.fails = one.store.copy(), clock, request{}, map[failing]bool{}
-	r.values, r.sizes, r.held, r.pending, r.kept, r.depth = map[program.Slot]any{}, map[program.Slot]int{}, 0, 0, 0, 0
+	r.values, r.sizes, r.depth = map[program.Slot]any{}, map[program.Slot]int{}, 0
 	return r.trying(func() {
 		for i, given := range test.Given {
 			r.name(given.Slot, one.given[i])
@@ -214,8 +222,16 @@ func (r *Runner) shrinks(test program.Test, m *maker, one example, at int, err e
 			panic(err)
 		}
 	}
-	says := fmt.Sprintf("failed: %s\n  %s\n  case %d of %d shows it, here as small as it got:", test.Title, failed.Says, at+1, Cases)
-	panic(Failed{Says: says, Case: r.written(test, one)})
+	says := fmt.Sprintf("failed: %s\n  %s\n  case %d of %d shows it, ", test.Title, failed.Says, at+1, Cases)
+	r.left = r.Most
+	var made *Case
+	if err := r.trying(func() { made = r.written(test, one) }); err != nil {
+		if !errors.As(err, &ended) || !ended.limit {
+			panic(err)
+		}
+		panic(Failed{Says: says + "and is too large to be written down"})
+	}
+	panic(Failed{Says: says + "here as small as it got:", Case: made})
 }
 
 // tested gives the requests that the expects among these steps hold against something known.

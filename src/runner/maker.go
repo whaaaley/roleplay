@@ -100,9 +100,7 @@ func spreads(tables []*program.Table, near, removed map[*program.Table]bool) {
 // made gives the case with this number. lacks is a table of which no row could be made.
 func (m *maker) made(at int) (one example, lacks string) {
 	c := &making{maker: m, Rand: rand.New(rand.NewPCG(m.seed, uint64(at))), under: map[*program.Table]bool{}}
-	// What the case before took is free again.
-	r := m.run
-	r.store, r.last, r.held, r.pending, r.kept = empty(), request{}, 0, 0, 0
+	m.run.forgets()
 	c.example = example{store: empty(), gone: map[key]row{}}
 	for i, table := range m.tables {
 		count := c.IntN(4)

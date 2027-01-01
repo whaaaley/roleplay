@@ -645,6 +645,23 @@ func TestListsOfEveryCase(t *testing.T) {
 	}
 }
 
+// TestCaseTooLargeToWrite finds a mistake with an empty list, whose items would be too long to write one down. What is wrong is said all the same.
+func TestCaseTooLargeToWrite(t *testing.T) {
+	found := 0
+	for i := range 20 {
+		program := "function many(xs: number(0 to 9)[2000000 to 2000000][0 to 3]) gives number(0 to 3)\n  return length(xs)\n\ntest \"T" + strconv.Itoa(i) + "\"\n  given xs: number(0 to 9)[2000000 to 2000000][0 to 3]\n\n  expect many(xs) == 3\n"
+		got, _ := runs(t, map[string]string{"x.roleplay": program}, looks{}, "x.roleplay")
+		if strings.Contains(got, "line 7 isn't true: it is 0, and not 3\n    case 1 of 500 shows it, and is too large to be written down") {
+			found++
+		} else if !strings.Contains(got, "more doesn't fit in") {
+			t.Errorf("it gives\n%s", got)
+		}
+	}
+	if found == 0 {
+		t.Error("no first case has an empty list")
+	}
+}
+
 // alone runs one test with cases made from these hints, or from the program as it is now.
 func alone(t *testing.T, test program.Step, hints *runner.Hints) (err error) {
 	defer func() {

@@ -349,6 +349,23 @@ func TestACopyWithoutRowsNeedsRoomToo(t *testing.T) {
 	}
 }
 
+// TestCasesLeaveRoomForWhatIsHeld tries cases while a long text already has a name. What it takes isn't free for them.
+func TestCasesLeaveRoomForWhatIsHeld(t *testing.T) {
+	s := start(t)
+	for _, entry := range []string{"function long(xs: number(0 to 9)[0 to 10000]) gives number(0 to 10000)\n  return length(xs)", `const held = "` + strings.Repeat("a", 500_000) + `"`} {
+		if err := s.run(entry); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.runner.Room = s.runner.held + 300_000
+	for many, fits := range map[string]bool{"1000": true, "3500": false, "5000": false} {
+		err := s.run("test \"T\"\n  given xs: number(0 to 9)[" + many + " to " + many + "]\n\n  expect long(xs) != 1")
+		if fits && err != nil || !fits && (err == nil || !strings.Contains(err.Error(), "more doesn't fit in")) {
+			t.Errorf("a list of %s gives %v", many, err)
+		}
+	}
+}
+
 // tight says whether the error is about too little memory or too much work.
 func tight(err error) bool {
 	failed, ours := err.(Failed)
