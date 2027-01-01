@@ -73,10 +73,11 @@ theorem slice_inj {n k x y : Nat} (sn : n < 2 ^ 32) (sk : k < 2 ^ 32) (sx : x < 
   rw [slice_toNat sx sn, slice_toNat sy sk] at this
   omega
 
-/-- It looks at no letter when both are one and the same, or when one has more letters. -/
+/-- It looks at no letter when both are one and the same, or when one has more letters. So one of them may also be `Nothing`, which looks like a text with more letters than any. -/
 theorem same_step (s : Now) (j : Junk) (good : s.Good) (some_ : 16 ≤ s.top) (left : s.left < 2 ^ 32) {n k x y : Nat} (one : s.one = slice n x) (two : s.two = slice k y)
-    (few : n < 2 ^ 32 ∧ k < 2 ^ 32) (sx : x + 4 * n < 2 ^ 32) (sy : y + 4 * k < 2 ^ 32) (rx : x + 4 * n ≤ s.mem.pages * 65536) (ry : y + 4 * k ≤ s.mem.pages * 65536)
-    (apart : x + 4 * n ≤ s.top - 16 ∨ s.top - 8 ≤ x) (apart' : y + 4 * k ≤ s.top - 16 ∨ s.top - 8 ≤ y)
+    (few : n < 2 ^ 32 ∧ k < 2 ^ 32) (places : x < 2 ^ 32 ∧ y < 2 ^ 32)
+    (lie : n = k → (x + 4 * n < 2 ^ 32 ∧ y + 4 * k < 2 ^ 32) ∧ (x + 4 * n ≤ s.mem.pages * 65536 ∧ y + 4 * k ≤ s.mem.pages * 65536) ∧
+      (x + 4 * n ≤ s.top - 16 ∨ s.top - 8 ≤ x) ∧ (y + 4 * k ≤ s.top - 16 ∨ s.top - 8 ≤ y))
     (v : UInt64) (yes : n = k ∧ Alike s.mem n x y → v = 1) (no : ¬ (n = k ∧ Alike s.mem n x y) → v = 0) :
     (∃ m, Reaches (within base s { j with op := 22 } dispatch) (gaveUp base m)) ∨
       ∃ j' left', left' ≤ s.left ∧ Reaches (within base s { j with op := 22 } dispatch) (head base { fold s v with left := left' } j') := by
@@ -130,6 +131,7 @@ theorem same_step (s : Now) (j : Junk) (good : s.Good) (some_ : 16 ≤ s.top) (l
       · exact ((keeps' _).within (by omega) (le_refl _)).at32 (by omega)
     by_cases long : n = k
     · subst long
+      obtain ⟨⟨sx, sy⟩, ⟨rx, ry⟩, apart, apart'⟩ := lie rfl
       have alike : Alike (s.mem.write64 (.ofNat (s.top - 16)) 0) n x y ↔ Alike s.mem n x y := by
         constructor
         · intro h i l; rw [← reads x n sx apart i l, ← reads y n sy apart' i l]; exact h i l
