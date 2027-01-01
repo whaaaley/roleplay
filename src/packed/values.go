@@ -7,128 +7,106 @@ import (
 	"github.com/whaaaley/roleplay/src/program"
 )
 
-// value writes the steps that put a value on the stack. It gives what kind of value that is, of which only the shape counts here: the checker has looked at the limits.
-func (w *work) value(is program.Value) program.Type {
+// value reads a value. It gives what kind of value that is, of which only the shape counts here: the checker has looked at the limits.
+func (w *work) value(is program.Value) (node, program.Type) {
 	switch is := is.(type) {
 	case program.FixedNumber:
-		w.fixed(is.Is)
-		return program.Number{Low: is.Is, High: is.Is}
+		return fixed(is.Is), program.Number{}
 	case program.FixedText:
-		w.put(workText)
-		w.put(word(is.Is)...)
-		return program.Text{}
+		return text(is.Is), program.Text{}
 	case program.FixedBoolean:
-		w.fixed(truth(is.Is))
-		return program.Boolean{}
+		if is.Is {
+			return fixed(1), program.Boolean{}
+		}
+		return fixed(0), program.Boolean{}
 	case program.FixedNothing:
-		w.fixed(nothing)
-		return program.Missing{}
+		return fixed(nothing), program.Missing{}
 	case program.FixedChoice:
-		w.fixed(int64(slices.Index(is.Of.Values, is.Is)))
-		return program.Choice{Of: is.Of}
+		return fixed(slices.Index(is.Of.Values, is.Is)), program.Choice{Of: is.Of}
 	case program.Named:
-		w.put(workName, w.places[is.Slot])
-		return w.kinds[is.Slot]
+		return name(w.places[is.Slot]), w.kinds[is.Slot]
 	case program.Math:
-		w.both(is.Left, is.Right)
-		w.put(signs[is.Sign])
-		return program.Number{}
+		return two{signs[is.Sign], w.plain(is.Left), w.plain(is.Right)}, program.Number{}
 	case program.Join:
-		w.both(is.Left, is.Right)
-		w.put(workJoin, letter)
-		return program.Text{}
+		return join{letter, w.plain(is.Left), w.plain(is.Right)}, program.Text{}
 	case program.AsText:
-		w.value(is.Of)
-		w.put(workDigits)
-		return program.Text{}
+		return one{workDigits, w.plain(is.Of)}, program.Text{}
 	case program.Length:
-		w.value(is.Of)
-		w.put(workLong)
-		return program.Number{}
+		return one{workLong, w.plain(is.Of)}, program.Number{}
 	case program.Start:
-		w.both(is.Of, is.Count)
-		w.put(workFirst)
-		return program.Text{}
-	case program.Call:
-		return w.call(is)
+		return two{workFirst, w.plain(is.Of), w.plain(is.Count)}, program.Text{}
 	case program.Compare:
-		w.compare(is)
-		return program.Boolean{}
+		return w.compare(is), program.Boolean{}
 	case program.Both:
 		// True is 1 and false is 0, so both hold when their product is 1. No side can go wrong, so the right one is worked out in any case.
-		w.both(is.Left, is.Right)
-		w.put(workMul)
-		return program.Boolean{}
+		return two{workMul, w.plain(is.Left), w.plain(is.Right)}, program.Boolean{}
 	case program.Either:
-		w.value(is.Left)
-		w.put(workNot)
-		w.value(is.Right)
-		w.put(workNot, workMul, workNot)
-		return program.Boolean{}
+		return not(two{workMul, not(w.plain(is.Left)), not(w.plain(is.Right))}), program.Boolean{}
 	case program.Not:
-		w.value(is.Of)
-		w.put(workNot)
-		return program.Boolean{}
+		return not(w.plain(is.Of)), program.Boolean{}
+	case program.Call:
+		given := make([]node, len(is.Given))
+		for i, one := range is.Given {
+			given[i] = w.plain(one)
+		}
+		return call{w.file.function(is.Function), given}, is.Function.Gives
 	}
 	return w.made(is)
 }
 
-// made writes the values that are made of several others.
-func (w *work) made(is program.Value) program.Type {
+// plain is a value of which nobody asks what kind it is.
+func (w *work) plain(is program.Value) node {
+	made, _ := w.value(is)
+	return made
+}
+
+// made reads the values that are made of several others.
+func (w *work) made(is program.Value) (node, program.Type) {
 	switch is := is.(type) {
 	case program.Fields:
 		return w.fields(is)
 	case program.FieldOf:
-		set, ours := inside(w.value(is.Of)).(program.Set)
-		if !ours {
-			w.stop("the engine doesn't know yet where %s stands", is.Name)
-		}
-		return w.field(set, is.Name)
+		of, kind := w.value(is.Of)
+		return w.field(of, w.set(kind), is.Name)
 	case program.With:
 		return w.with(is)
 	case program.Pick:
 		return w.pick(is)
 	case program.Items:
-		return w.items(is)
+		items, of := make(list, len(is.Is)), program.Type(nil)
+		for i, one := range is.Is {
+			made, kind := w.value(one)
+			items[i], of = made, wider(of, kind)
+		}
+		return items, program.List{Of: of}
 	case program.Chain:
-		left := w.value(is.Left)
-		right := w.value(is.Right)
-		w.put(workJoin, value)
-		return wider(left, right)
+		left, one := w.value(is.Left)
+		right, other := w.value(is.Right)
+		return join{value, left, right}, wider(one, other)
 	case program.First:
-		kind := w.value(is.Of)
-		w.put(workItem, 0)
-		return item(kind)
+		of, kind := w.value(is.Of)
+		return part{0, of}, item(kind)
 	case program.Rest:
-		kind := w.value(is.Of)
-		w.put(workRest)
-		return kind
+		of, kind := w.value(is.Of)
+		return one{workRest, of}, kind
 	case program.Cut:
-		kind := w.value(is.Of)
-		w.value(is.Count)
-		w.put(workFirst)
-		return kind
+		of, kind := w.value(is.Of)
+		return two{workFirst, of, w.plain(is.Count)}, kind
 	case program.Over:
 		return w.over(is)
 	case program.Where:
 		return w.where(is)
 	case program.In:
-		kind := w.value(is.Item)
-		held := w.room()
-		w.put(workSet, held)
-		w.among(held, kind, func() program.Type { return w.value(is.List) })
-		return program.Boolean{}
+		held, kind := w.value(is.Item)
+		at := w.room()
+		in, of := w.value(is.List)
+		return let{at, held, w.among(name(at), kind, in, of)}, program.Boolean{}
 	}
 	w.stop("it uses something in a calculation that the engine doesn't know yet")
-	return nil
+	return nil, nil
 }
 
-func truth(is bool) int64 {
-	if is {
-		return 1
-	}
-	return 0
-}
+func not(of node) node { return one{workNot, of} }
 
 // item gives what a list holds.
 func item(kind program.Type) program.Type {
@@ -136,6 +114,15 @@ func item(kind program.Type) program.Type {
 		return list.Of
 	}
 	return nil
+}
+
+// set gives the fields of a set, in order.
+func (w *work) set(kind program.Type) program.Set {
+	set, ours := inside(kind).(program.Set)
+	if !ours {
+		w.stop("the engine knows only the fields of a set in a calculation yet, and no row")
+	}
+	return order(set.Names, set.Kinds)
 }
 
 // wider gives the kind of the two that says more, since [ ] doesn't say what would be in it.
@@ -149,52 +136,37 @@ func wider(one, other program.Type) program.Type {
 	return one
 }
 
-func (w *work) both(left, right program.Value) {
-	w.value(left)
-	w.value(right)
-}
-
-func (w *work) call(is program.Call) program.Type {
-	for _, given := range is.Given {
-		w.value(given)
-	}
-	w.file.function(is.Function)
-	w.put(workCall, 0)
-	w.calls[len(w.code)-1] = is.Function
-	return is.Function.Gives
-}
-
 // compare knows only what less, the same number and the same text say. The rest are these with their sides or their answer turned around.
-func (w *work) compare(is program.Compare) {
-	switch is.Sign {
-	case "<":
-		w.both(is.Left, is.Right)
-		w.put(workLess)
-	case ">":
-		w.both(is.Right, is.Left)
-		w.put(workLess)
-	case "<=":
-		w.both(is.Right, is.Left)
-		w.put(workLess, workNot)
-	case ">=":
-		w.both(is.Left, is.Right)
-		w.put(workLess, workNot)
-	default:
-		if empty(is.Right) || empty(is.Left) {
-			of := is.Left
-			if empty(is.Left) {
-				of = is.Right
-			}
-			w.value(of)
-			w.put(workLong, workNot)
-		} else {
-			left := w.value(is.Left)
-			w.same(wider(left, w.value(is.Right)))
-		}
+func (w *work) compare(is program.Compare) node {
+	if is.Sign == "==" || is.Sign == "!=" {
+		made := w.alike(is.Left, is.Right)
 		if is.Sign == "!=" {
-			w.put(workNot)
+			return not(made)
 		}
+		return made
 	}
+	left, right := w.plain(is.Left), w.plain(is.Right)
+	if is.Sign == ">" || is.Sign == "<=" {
+		left, right = right, left
+	}
+	made := two{workLess, left, right}
+	if is.Sign == "<=" || is.Sign == ">=" {
+		return not(made)
+	}
+	return made
+}
+
+// alike asks whether two values are the same. Beside [ ] that is whether there is nothing in a list.
+func (w *work) alike(left, right program.Value) node {
+	if empty(left) {
+		left, right = right, left
+	}
+	if empty(right) {
+		return not(one{workLong, w.plain(left)})
+	}
+	first, kind := w.value(left)
+	second, other := w.value(right)
+	return same(first, second, wider(kind, other))
 }
 
 func empty(is program.Value) bool {
@@ -202,13 +174,12 @@ func empty(is program.Value) bool {
 	return ours && len(items.Is) == 0
 }
 
-// same asks whether the two on the stack are the same. Of a kind that is only looked at for Nothing, the number says enough.
-func (w *work) same(kind program.Type) {
+// same compares two texts letter by letter. Of every other kind the number says enough, also where it is only held against Nothing.
+func same(left, right node, kind program.Type) node {
 	if _, ours := inside(kind).(program.Text); ours {
-		w.put(workSame)
-		return
+		return two{workSame, left, right}
 	}
-	w.put(workEqual)
+	return two{workEqual, left, right}
 }
 
 // order puts the fields of every set in one order, by their names, so that two sets with the same fields look alike however they were written.
@@ -225,213 +196,111 @@ func order(names []string, kinds []program.Type) program.Set {
 	return set
 }
 
-// field takes one field of the set on the stack.
-func (w *work) field(set program.Set, name string) program.Type {
-	sorted := order(set.Names, set.Kinds)
-	at := slices.Index(sorted.Names, name)
+func (w *work) field(of node, set program.Set, name string) (node, program.Type) {
+	at := slices.Index(set.Names, name)
 	if at < 0 {
 		w.stop("the engine doesn't find %s", name)
 	}
-	w.put(workItem, number(at))
-	return sorted.Kinds[at]
+	return part{number(at), of}, set.Kinds[at]
 }
 
-// gather makes a set or a list of so many values on the stack.
-func (w *work) gather(many int) {
-	w.fixed(int64(many))
-	w.put(workList)
-}
-
-func (w *work) fields(is program.Fields) program.Type {
+func (w *work) fields(is program.Fields) (node, program.Type) {
 	pairs := slices.SortedFunc(slices.Values(is.Pairs), func(a, b program.Pair) int { return strings.Compare(a.Name, b.Name) })
-	set := program.Set{}
-	for _, pair := range pairs {
-		set.Names, set.Kinds = append(set.Names, pair.Name), append(set.Kinds, w.value(pair.Is))
+	made, set := make(list, len(pairs)), program.Set{}
+	for i, pair := range pairs {
+		is, kind := w.value(pair.Is)
+		made[i] = is
+		set.Names, set.Kinds = append(set.Names, pair.Name), append(set.Kinds, kind)
 	}
-	w.gather(len(pairs))
-	return set
+	return made, set
 }
 
-func (w *work) items(is program.Items) program.Type {
-	var of program.Type
-	for _, one := range is.Is {
-		of = wider(of, w.value(one))
-	}
-	w.gather(len(is.Is))
-	return program.List{Of: of}
-}
-
-// held gives the value on the stack a place, and its set in order.
-func (w *work) held(of program.Value) (uint32, program.Type) {
-	kind := w.value(of)
-	at := w.room()
-	w.put(workSet, at)
-	return at, kind
-}
-
-func (w *work) with(is program.With) program.Type {
-	at, kind := w.held(is.Of)
-	set, ours := inside(kind).(program.Set)
-	if !ours {
-		w.stop("the engine knows with only on a set of fields here yet")
-	}
-	set = order(set.Names, set.Kinds)
-	for i, name := range set.Names {
-		if set := slices.IndexFunc(is.Fields, func(pair program.Pair) bool { return pair.Name == name }); set >= 0 {
-			w.value(is.Fields[set].Is)
-			continue
+func (w *work) with(is program.With) (node, program.Type) {
+	of, kind := w.value(is.Of)
+	set, at := w.set(kind), w.room()
+	made := make(list, len(set.Names))
+	for i, field := range set.Names {
+		made[i] = part{number(i), name(at)}
+		if new := slices.IndexFunc(is.Fields, func(pair program.Pair) bool { return pair.Name == field }); new >= 0 {
+			made[i] = w.plain(is.Fields[new].Is)
 		}
-		w.put(workName, at, workItem, number(i))
 	}
-	w.gather(len(set.Names))
-	return set
+	return let{at, of, made}, set
 }
 
 // pick works on a set, and on a list of them.
-func (w *work) pick(is program.Pick) program.Type {
-	at, kind := w.held(is.Of)
+func (w *work) pick(is program.Pick) (node, program.Type) {
+	of, kind := w.value(is.Of)
 	if list, ours := inside(kind).(program.List); ours {
-		var made program.Type
-		w.each(at, func(one uint32, _ func()) { made = w.picks(one, list.Of, is.Fields) }, true)
-		return program.List{Of: made}
+		loop := kept{left: w.room(), item: w.room(), count: w.room(), of: of}
+		made, kind := w.picks(name(loop.item), list.Of, is.Fields)
+		loop.is = made
+		return loop, program.List{Of: kind}
 	}
-	return w.picks(at, kind, is.Fields)
+	at := w.room()
+	made, kind := w.picks(name(at), kind, is.Fields)
+	return let{at, of, made}, kind
 }
 
-func (w *work) picks(at uint32, kind program.Type, fields []program.Picked) program.Type {
-	set, ours := inside(kind).(program.Set)
-	if !ours {
-		w.stop("the engine knows pick only on a set of fields here yet")
-	}
+func (w *work) picks(from name, kind program.Type, fields []program.Picked) (node, program.Type) {
+	set := w.set(kind)
 	fields = slices.SortedFunc(slices.Values(fields), func(a, b program.Picked) int { return strings.Compare(a.Name, b.Name) })
-	made := program.Set{}
-	for _, picked := range fields {
-		w.put(workName, at)
-		kind := w.field(set, picked.Name)
+	made, gives := make(list, len(fields)), program.Set{}
+	for i, picked := range fields {
+		is, kind := w.field(from, set, picked.Name)
 		if len(picked.Open) > 0 {
-			inner := w.room()
-			w.put(workSet, inner)
-			kind = w.picks(inner, kind, picked.Open)
+			at := w.room()
+			inner, opened := w.picks(name(at), kind, picked.Open)
+			is, kind = let{at, is, inner}, opened
 		}
-		made.Names, made.Kinds = append(made.Names, picked.Name), append(made.Kinds, kind)
+		made[i] = is
+		gives.Names, gives.Kinds = append(gives.Names, picked.Name), append(gives.Kinds, kind)
 	}
-	w.gather(len(fields))
-	return made
+	return made, gives
 }
 
-// each goes through the list at a place, which is empty afterwards. does gets the place of the item, and a way to leave it out. With keeps, one value of each item stays on the stack, and they become a list.
-func (w *work) each(list uint32, does func(one uint32, leave func()), keeps bool) {
-	one, count := w.room(), w.room()
-	if keeps {
-		w.fixed(0)
-		w.put(workSet, count)
-	}
-	begins := len(w.code)
-	w.put(workName, list, workLong)
-	end := w.jump(workUnless)
-	w.put(workName, list, workItem, 0, workSet, one, workName, list, workRest, workSet, list)
-	does(one, func() { w.back(workUnless, begins) })
-	if keeps {
-		w.put(workName, count)
-		w.fixed(1)
-		w.put(workAdd, workSet, count)
-	}
-	w.back(workJump, begins)
-	w.here(end)
-	if keeps {
-		w.put(workName, count, workList)
-	}
-}
-
-func (w *work) over(is program.Over) program.Type {
-	list, kind := w.held(is.In)
-	named := func(one uint32) {
-		w.places[is.Slot], w.kinds[is.Slot] = one, item(kind)
-	}
+func (w *work) over(is program.Over) (node, program.Type) {
+	of, kind := w.value(is.In)
+	left := w.room()
+	at := w.place(is.Slot, item(kind))
 	switch is.How {
 	case "sum":
-		w.fixed(0)
-		w.each(list, func(one uint32, _ func()) {
-			named(one)
-			w.value(is.Is)
-			w.put(workAdd)
-		}, false)
-		return program.Number{}
+		return sum{left, at, of, w.plain(is.Is)}, program.Number{}
 	case "every":
-		w.any(list, func(one uint32) {
-			named(one)
-			w.value(is.Is)
-			w.put(workNot)
-		})
-		w.put(workNot)
-		return program.Boolean{}
+		// It holds for each when there is none for which it doesn't.
+		return not(some{left, at, of, not(w.plain(is.Is))}), program.Boolean{}
 	}
-	var of program.Type
-	w.each(list, func(one uint32, _ func()) {
-		named(one)
-		of = w.value(is.Is)
-	}, true)
-	return program.List{Of: of}
+	made, gives := w.value(is.Is)
+	return kept{left: left, item: at, count: w.room(), of: of, is: made}, program.List{Of: gives}
 }
 
-// any asks whether something is true of one item at least, and looks no further once it is.
-func (w *work) any(list uint32, holds func(one uint32)) {
-	found := w.room()
-	w.fixed(0)
-	w.put(workSet, found)
-	w.each(list, func(one uint32, leave func()) {
-		holds(one)
-		leave()
-		// The list is as good as empty now, so the loop ends by itself.
-		w.fixed(1)
-		w.put(workSet, found)
-		w.fixed(0)
-		w.put(workSet, list)
-	}, false)
-	w.put(workName, found)
+// among asks whether a value is in a list.
+func (w *work) among(held node, kind program.Type, in node, of program.Type) node {
+	left, at := w.room(), w.room()
+	return some{left, at, in, same(held, name(at), wider(kind, item(of)))}
 }
 
-// among asks whether the value at a place is in a list.
-func (w *work) among(held uint32, kind program.Type, list func() program.Type) {
-	of := list()
-	at := w.room()
-	w.put(workSet, at)
-	w.any(at, func(one uint32) {
-		w.put(workName, held, workName, one)
-		w.same(wider(kind, item(of)))
-	})
-}
-
-func (w *work) where(is program.Where) program.Type {
-	list, kind := w.held(is.Of)
-	set, ours := inside(item(kind)).(program.Set)
-	if !ours {
-		w.stop("the engine knows where only on a list of sets of fields here yet")
-	}
-	// What the fields are held against is the same for each item.
-	against := make([]uint32, len(is.Pairs))
-	kinds := make([]program.Type, len(is.Pairs))
+func (w *work) where(is program.Where) (node, program.Type) {
+	of, kind := w.value(is.Of)
+	set := w.set(item(kind))
+	loop := kept{left: w.room(), item: w.room(), count: w.room(), of: of}
+	loop.is = name(loop.item)
+	// What the fields are held against is the same for each item, so it is worked out once, in front.
+	against := make([]let, len(is.Pairs))
 	for i, pair := range is.Pairs {
-		against[i], kinds[i] = w.held(pair.Is)
-	}
-	w.each(list, func(one uint32, leave func()) {
-		for i, pair := range is.Pairs {
-			w.put(workName, one)
-			kind := w.field(set, pair.Name)
-			if pair.In {
-				held := w.room()
-				w.put(workSet, held)
-				w.among(held, kind, func() program.Type {
-					w.put(workName, against[i])
-					return kinds[i]
-				})
-			} else {
-				w.put(workName, against[i])
-				w.same(wider(kind, kinds[i]))
-			}
-			leave()
+		to, other := w.value(pair.Is)
+		against[i] = let{at: w.room(), is: to}
+		held, kind := w.field(name(loop.item), set, pair.Name)
+		if pair.In {
+			loop.only = append(loop.only, w.among(held, kind, name(against[i].at), other))
+		} else {
+			loop.only = append(loop.only, same(held, name(against[i].at), wider(kind, other)))
 		}
-		w.put(workName, one)
-	}, true)
-	return kind
+	}
+	made := node(loop)
+	for _, one := range slices.Backward(against) {
+		one.then = made
+		made = one
+	}
+	return made, kind
 }

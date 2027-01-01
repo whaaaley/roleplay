@@ -17,26 +17,21 @@ const (
 	kindSet
 )
 
-// function writes the steps of a function once. It is known before they are written, since it can call itself.
-func (f *file) function(is *program.Function) {
-	if slices.Contains(f.functions, is) {
-		return
+// function gives the place of a function among those that are called, and reads it when it is new. It gets its place before it is read, since it can call itself.
+func (f *file) function(is *program.Function) uint32 {
+	if at := slices.Index(f.functions, is); at >= 0 {
+		return number(at)
 	}
 	at := len(f.functions)
 	f.functions, f.works = append(f.functions, is), append(f.works, nil)
-	if len(is.Steps) == 0 {
-		stop("%s is written by hand, and the engine doesn't call on other code yet", is.Name)
-	}
 	f.works[at] = f.worked(is.Name, is.Takes, is.Steps)
+	return number(at)
 }
 
-// reckoned writes the procedures that touch no table, and behind them the steps of these and of all functions. before is how many numbers stand in front.
+// reckoned writes the procedures that touch no table, the functions they call, and behind them the steps of all. before is how many numbers stand in front.
 func (f *file) reckoned(procedures []*program.Procedure, before int) []uint32 {
-	made := make([]*work, len(procedures))
-	heads := make([][]uint32, len(procedures))
-	long := 1
+	made, heads := make([]*work, len(procedures)), make([][]uint32, len(procedures))
 	for i, one := range procedures {
-		short(one.Name, one.Name)
 		if len(one.Who.Checks) != 0 {
 			stop("%s: the engine knows only who: anyone for a procedure without a table yet", one.Name)
 		}
@@ -44,35 +39,51 @@ func (f *file) reckoned(procedures []*program.Procedure, before int) []uint32 {
 			stop("%s: the engine doesn't know atMost yet", one.Name)
 		}
 		made[i] = f.worked(one.Name, one.Takes, one.Steps)
-		heads[i] = slices.Concat(word(one.Name), word(one.Fails),
-			many(one.Takes, func(takes program.Parameter) []uint32 {
-				short(takes.Name, one.Name+": "+takes.Name)
-				return slices.Concat(word(takes.Name), f.shape(one.Name+": "+takes.Name, takes.Kind))
-			}),
-			f.shape(one.Name, one.Gives))
-		// Behind each head stands where its steps begin.
-		long += len(heads[i]) + 1
+		heads[i] = slices.Concat(word(one.Fails), f.head(made[i], one.Takes, one.Gives))
 	}
+	// Reading the procedures has found the functions.
+	functions := make([][]uint32, len(f.works))
+	for i, one := range f.works {
+		functions[i] = f.head(one, f.functions[i].Takes, f.functions[i].Gives)
+	}
+	// Behind each head stands the byte where its steps begin. Three lists have their length in front.
+	at := before + 3
+	for _, head := range slices.Concat(heads, functions) {
+		at += len(head) + 1
+	}
+	begins := make([]uint32, 0, len(made)+len(f.works))
 	all := slices.Concat(made, f.works)
-	// The steps are one list, and its length stands in front.
-	at := before + long + 1
-	places := map[*work]int{}
 	for _, one := range all {
-		places[one] = at
+		begins = append(begins, number(4*at))
 		at += len(one.code)
 	}
-	wrote := []uint32{number(len(procedures))}
+	wrote := []uint32{number(len(heads))}
 	for i, head := range heads {
-		wrote = append(append(wrote, head...), number(4*places[made[i]]))
+		wrote = append(append(wrote, head...), begins[i])
 	}
-	wrote = append(wrote, number(at-before-long-1))
+	wrote = append(wrote, number(len(functions)))
+	for i, head := range functions {
+		wrote = append(append(wrote, head...), begins[len(made)+i])
+	}
+	var steps []uint32
 	for _, one := range all {
 		for call, function := range one.calls {
-			one.code[call] = number(4 * places[f.works[slices.Index(f.functions, function)]])
+			one.code[call] = begins[len(made)+int(function)]
 		}
-		wrote = append(wrote, one.code...)
+		steps = append(steps, one.code...)
 	}
-	return wrote
+	return slices.Concat(wrote, []uint32{number(len(steps))}, steps)
+}
+
+// head writes what goes in and out, how many names there are, and the lines. How many numbers these take stands in front of them, so that the glue can pass them by.
+func (f *file) head(w *work, takes []program.Parameter, gives program.Type) []uint32 {
+	short(w.name, w.name)
+	return slices.Concat(word(w.name),
+		many(takes, func(takes program.Parameter) []uint32 {
+			short(takes.Name, w.name+": "+takes.Name)
+			return slices.Concat(word(takes.Name), f.shape(w.name+": "+takes.Name, takes.Kind))
+		}),
+		f.shape(w.name, gives), []uint32{w.names}, each(many(w.lines, line.words)))
 }
 
 // shape writes what a value is that goes in or out, with its limits.

@@ -2,7 +2,8 @@
 import type { Reader } from './file.ts'
 
 export type Shape = Readonly<{ optional: boolean }> & (
-  | Readonly<{ of: 'text' | 'number'; low: number; high: number }>
+  | Readonly<{ of: 'text'; low: number; high: number }>
+  | Readonly<{ of: 'number'; low: number; high: number }>
   | Readonly<{ of: 'boolean' }>
   | Readonly<{ of: 'choice'; names: readonly string[] }>
   | Readonly<{ of: 'list'; low: number; high: number; item: Shape }>
@@ -34,7 +35,13 @@ const shape = (read: Reader): Shape => {
 }
 const field = (read: Reader): Field => ({ name: read.word(), shape: shape(read) })
 
-export const reckon = (read: Reader): Reckon => ({ name: read.word(), fails: read.word(), takes: read.many(() => field(read)), gives: shape(read), code: read.next() })
+// Its lines are for Lean, and so are the functions it calls: the engine has the steps of both.
+export const reckon = (read: Reader): Reckon => {
+  const [fails, name, takes, gives] = [read.word(), read.word(), read.many(() => field(read)), shape(read)]
+  read.next()
+  read.many(read.next)
+  return { name, fails, takes, gives, code: read.next() }
+}
 
 const within = (long: number, { low, high }: { low: number; high: number }, name: string) => {
   if (long < low || long > high) throw new RangeError(`${name} is out of its limits`)

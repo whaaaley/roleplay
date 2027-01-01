@@ -55,31 +55,24 @@ type work struct {
 	kinds  map[program.Slot]program.Type
 	// names is how many places there are, also those that only a loop needs.
 	names uint32
+	lines []line
 	code  []uint32
-	// calls are the places in code where the place of a function has to go.
-	calls map[int]*program.Function
-	// backs are the places where the number of names has to go, which is known only at the end.
-	backs []int
-	gives program.Type
+	// calls are the places in code where the byte has to go at which a function begins, each with its place among the functions.
+	calls map[int]uint32
 }
 
 // worked writes the steps of something that takes these and does those.
 func (f *file) worked(name string, takes []program.Parameter, steps []program.Step) *work {
-	w := &work{file: f, name: name, places: map[program.Slot]uint32{}, kinds: map[program.Slot]program.Type{}, calls: map[int]*program.Function{}}
+	w := &work{file: f, name: name, places: map[program.Slot]uint32{}, kinds: map[program.Slot]program.Type{}, calls: map[int]uint32{}}
 	for _, one := range takes {
 		w.place(one.Slot, one.Kind)
 	}
-	w.steps(steps)
-	for _, at := range w.backs {
-		w.code[at] = w.names
+	w.lines = w.read(steps)
+	// How many names there are is known only now, and it stands in front.
+	w.put(number(len(takes)), w.names)
+	for _, line := range w.lines {
+		line.steps(w)
 	}
-	w.code = append([]uint32{number(len(takes)), w.names}, w.code...)
-	// The two numbers in front move all calls.
-	moved := map[int]*program.Function{}
-	for at, function := range w.calls {
-		moved[at+2] = function
-	}
-	w.calls = moved
 	return w
 }
 
@@ -125,23 +118,23 @@ func (w *work) back(how uint32, to int) {
 	w.code[at] = number(4 * (to - at - 1))
 }
 
-func (w *work) steps(steps []program.Step) {
-	for _, step := range steps {
+// read makes the lines of a function out of its steps.
+func (w *work) read(steps []program.Step) []line {
+	lines := make([]line, len(steps))
+	for i, step := range steps {
 		switch step := step.(type) {
 		case program.Const:
-			kind := w.value(step.Is)
-			w.put(workSet, w.place(step.Slot, kind))
+			is, kind := w.value(step.Is)
+			lines[i] = sets{w.place(step.Slot, kind), is}
 		case program.If:
-			w.value(step.Holds)
-			past := w.jump(workUnless)
-			w.steps(step.Steps)
-			w.here(past)
+			holds, _ := w.value(step.Holds)
+			lines[i] = ifs{holds, w.read(step.Steps)}
 		case program.Return:
-			w.gives = w.value(step.Is)
-			w.put(workBack, 0)
-			w.backs = append(w.backs, len(w.code)-1)
+			is, _ := w.value(step.Is)
+			lines[i] = gives{is}
 		default:
 			w.stop("the engine knows only const, if and return there yet")
 		}
 	}
+	return lines
 }
