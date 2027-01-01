@@ -31,7 +31,7 @@ A reason is never made up afterwards. Where none was written down, the line says
 | A name or word has no space in it | What belongs together is seen together, also without colors | built |
 | What compares or combines is a symbol | A condition can be read without colors. [Dictionary](dictionary.md#symbols) | built |
 | Blocks go by indentation | Braces hold names only, so a block and a set of fields can't be mixed up | built |
-| A tab doesn't compile, but for one inside a text in quotes | None found | open |
+| A tab doesn't compile in front of a line or between its words, and can stand in a text in quotes and in a comment | None found | open |
 | Curly braces hold names and fields, and never a step | `where` in parentheses would look like a function call | built |
 | A line that begins with a word and a colon describes, and never does anything | The form of a line tells what kind it is, to a person and to the reader | built |
 | Two or more promises under `only:` stand one on each line | The same program always looks the same. [Backend](backend.md#promises-and-steps) | built |
@@ -150,8 +150,8 @@ A reason is never made up afterwards. Where none was written down, the line says
 | A case that can't happen needs no test, and a person lists those the checker can't see | No test could ever reach it. [Tests](tests.md#what-cant-happen) | built |
 | The clock stands still, and ids are counted | The test comes out the same on each run. [Tests](tests.md#time-and-tools) | built |
 | A test about every case is tried with 500 made-up ones, and proven from the same lines where the proof can do it yet | Nobody writes the same thing twice, or a proof beside the program. [Proof](proof.md#tests-about-every-case-proven) | built |
-| `roleplay test` says only how many cases were tried, and `scripts/proven` says which tests are proven | Having tried it is not the same. [Tests](tests.md#what-the-compiler-says) | built |
-| A test counts as proven when Lean proves it and the made-up cases reach each `expect` | One that never looks at anything is always true. [Tests](tests.md#what-the-compiler-says) | built |
+| `roleplay test` says how many cases were tried and how many reached an `expect`, and `scripts/proven` says which tests are proven | Having tried it is not the same. [Tests](tests.md#what-the-compiler-says) | built |
+| A test counts as proven when Lean proves it, and `roleplay test` passes it with each `expect` reached | One that never looks at anything is always true. [Tests](tests.md#what-the-compiler-says) | built |
 | An `if` in a test with its own rows has to hold | Nothing below it is left out without a word. [Tests](tests.md#what-a-test-may-do-that-a-procedure-cant) | built |
 | `always` is about one row | Two requests at once could break a rule about several. [Tests](tests.md#what-always-can-say) | built |
 
