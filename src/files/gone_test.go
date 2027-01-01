@@ -68,22 +68,23 @@ func refused(t *testing.T, old, with string) (says, line string) {
 func TestWordsThatWent(t *testing.T) {
 	const save = "  save found with { label: label }\n"
 	for _, one := range []struct{ word, old, with, line, says string }{
-		{"adds", "only: edit Door where { id }", "only: adds Door", "only: adds Door", `"Door" can't stand here`},
-		{"edits", "only: edit Door where { id }", "only: edits Door where { id }", "only: edits Door where { id }", `"Door" can't stand here`},
-		{"removes", "only: edit Door where { id }", "only: removes Door where { id }", "only: removes Door where { id }", `"Door" can't stand here`},
+		{"adds", "only: edit Door where { id }", "only: adds Door", "only: adds Door", "a promise begins with add, edit or remove"},
+		{"edits", "only: edit Door where { id }", "only: edits Door where { id }", "only: edits Door where { id }", "a promise begins with add, edit or remove"},
+		{"removes", "only: edit Door where { id }", "only: removes Door where { id }", "only: removes Door where { id }", "a promise begins with add, edit or remove"},
+		{"adds in a list", "only: edit Door where { id }", "only:\n    edit Door where { id }\n    adds Door", "adds Door", "a promise begins with add, edit or remove"},
 		{"together", save, "  together\n    save found with { label: label }\n", "save found with { label: label }", "nothing can stand further in below the line before"},
 		{"newSecret", save, "  save new Door { owner: me, label, token: newSecret }\n", "save new Door { owner: me, label, token: newSecret }", "token is a secret, which the language makes by itself, so nobody names it"},
 		{"start", save, "  const short = start(label, 5)\n" + save, "const short = start(label, 5)", "nothing is called start"},
 		{"about", save, save + "  notify friends about { id }\n", "notify friends about { id }", `"about" can't stand here`},
-		{"log", save, "  log \"painted\"\n" + save, "log \"painted\"", `"painted" can't stand here`},
-		{"cache", save, "  cache found\n" + save, "cache found", `"found" can't stand here`},
-		{"change", "role opens", "change Door(old: Door)\n  return old with { label: \"\" }\n\nrole opens", "change Door(old: Door)", `"Door" can't stand here`},
-		{"loses in a change", "role opens", "change Door(old: Door)\n  loses: label\n\n  return old with { label: \"\" }\n\nrole opens", "change Door(old: Door)", `"Door" can't stand here`},
-		{"keeps in a change", "role opens", "change Door(old: Door)\n  loses: rows\n  keeps: newest\n\n  return old\n\nrole opens", "change Door(old: Door)", `"Door" can't stand here`},
+		{"log", save, "  log \"painted\"\n" + save, "log \"painted\"", `log begins no line, so "painted" can't stand behind it`},
+		{"cache", save, "  cache found\n" + save, "cache found", `cache begins no line, so "found" can't stand behind it`},
+		{"change", "role opens", "change Door(old: Door)\n  return old with { label: \"\" }\n\nrole opens", "change Door(old: Door)", `change begins no line, so "Door" can't stand behind it`},
+		{"loses in a change", "role opens", "change Door(old: Door)\n  loses: label\n\n  return old with { label: \"\" }\n\nrole opens", "change Door(old: Door)", `change begins no line, so "Door" can't stand behind it`},
+		{"keeps in a change", "role opens", "change Door(old: Door)\n  loses: rows\n  keeps: newest\n\n  return old\n\nrole opens", "change Door(old: Door)", `change begins no line, so "Door" can't stand behind it`},
 		// Inside a change the first line is refused already, so these two stand by themselves as well.
 		{"loses", "  fails: \"Failed.\"\n", "  fails: \"Failed.\"\n  loses: label\n", "loses: label", "above its steps a procedure has only who:, fails:, atMost: and only:, and loses: is none of them"},
 		{"keeps", "  fails: \"Failed.\"\n", "  fails: \"Failed.\"\n  keeps: newest\n", "keeps: newest", "above its steps a procedure has only who:, fails:, atMost: and only:, and keeps: is none of them"},
-		{"holder in a right", "read: owner, token", "read: owner, holder", "read: owner, holder", "a field that holds a user has to stand here, or anyone or signedIn"},
+		{"holder in a right", "read: owner, token", "read: owner, holder", "read: owner, holder", "a field that holds a user has to stand here, or anyone or signedIn, or token, which is the secret of Door"},
 		{"holder in a role", "take token", "take holder", "role opens(d: Door.id) from Door where { id: d } take holder", "Door has no field holder"},
 	} {
 		t.Run(one.word, func(t *testing.T) {
@@ -122,5 +123,32 @@ func TestARightSaysWhoItMeans(t *testing.T) {
 	}
 	if says, _ := refused(t, "table User\n", "caller label { knownUser }\n\ntable User\n"); says != "" {
 		t.Errorf("a field that nobody can be has the name of a caller, and it says %q", says)
+	}
+}
+
+// TestRemoveTakesAValue removes what stands in parentheses, and promises it on a line of its own.
+func TestRemoveTakesAValue(t *testing.T) {
+	const old, save = "  only: edit Door where { id }\n", "  save found with { label: label }\n"
+	for _, promise := range []string{"  only: remove Door where { id }\n", "  only:\n    edit Door where { id }\n    remove Door where { id }\n"} {
+		for _, step := range []string{"  remove found\n", "  remove (found)\n"} {
+			text := strings.Replace(strings.Replace(door, old, promise, 1), save, step, 1)
+			if _, _, mistake := check([]string{"x.rp"}, []string{text}); mistake != nil {
+				t.Errorf("%q and %q: it says %q", promise, step, mistake.Says)
+			}
+		}
+	}
+}
+
+// TestLimitsInLimits checks a list with many limits, each of them once. Twice each would be a million times.
+func TestLimitsInLimits(t *testing.T) {
+	const times = 20
+	text := "function few()\n  return " + strings.Repeat("(", times) + "[1, 2]" + strings.Repeat(" limit 2)", times) + "\n\ntest \"Few\"\n  expect few() == [1, 2]\n"
+	allowed := testing.AllocsPerRun(1, func() {
+		if _, _, mistake := check([]string{"x.rp"}, []string{text}); mistake != nil {
+			t.Errorf("it says %q", mistake.Says)
+		}
+	})
+	if allowed > 100_000 {
+		t.Errorf("checking it took %.0f pieces of memory", allowed)
 	}
 }

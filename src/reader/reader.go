@@ -122,6 +122,8 @@ type reader struct {
 	next  int // the line to read next
 	line  []token
 	at    int // the token to read next
+	// promises says that the lines to read next stand below only:.
+	promises bool
 }
 
 // block reads the lines that stand at this indent.
@@ -153,7 +155,9 @@ func (r *reader) block(indent int, open *bool) []*tree.Node {
 		if indent/2 == deepest {
 			fail(first.tokens[0].place, "this is too deep inside other blocks")
 		}
+		r.promises = begins(r.line, "only")
 		node.Block = r.block(indent+2, open)
+		r.promises = false
 		if r.next < len(r.lines) && r.lines[r.next].indent > indent {
 			fail(r.lines[r.next].tokens[0].place, "this line stands at no block that is open")
 		}
@@ -193,6 +197,27 @@ func (r *reader) done() {
 	}
 }
 
+// known ends a line like done. When only the first word of it could be read, that word is what is wrong, and not the one behind it.
+func (r *reader) known() {
+	first, promised := 0, r.promises
+	if begins(r.line, "only") {
+		promised, first = true, 2
+	}
+	t := r.peek()
+	if r.at == first+1 && r.line[first].sort == word && t.sort != end && t.sort != sign {
+		if promised {
+			fail(r.line[first].place, "a promise begins with add, edit or remove")
+		}
+		fail(r.line[first].place, "%s begins no line, so %s can't stand behind it", r.line[first].text, shown(t))
+	}
+	r.done()
+}
+
+// begins says whether a line has this name and a colon in front.
+func begins(line []token, name string) bool {
+	return len(line) > 1 && line[0].text == name && line[0].sort == word && line[1].sort == sign && line[1].text == ":"
+}
+
 func shown(t token) string {
 	if t.sort == end {
 		return "the end of the line"
@@ -203,16 +228,16 @@ func shown(t token) string {
 // wholeLine reads one line and says whether a block belongs to it.
 func (r *reader) wholeLine() (*tree.Node, tree.Under) {
 	if label := r.label(true); label != nil {
-		r.done()
+		r.known()
 		if len(label.Parts) == 0 {
 			return label, tree.Something
 		}
 		return label, tree.Nothing
 	}
 	row, ours := r.rows[stand{r.peek().text, tree.Begins}]
-	if !ours || r.peek().sort != word || len(row.Takes) > 0 && r.at+1 < len(r.line) && r.bare(1) && !r.isNext("-", "!") {
+	if r.promises || !ours || r.peek().sort != word || len(row.Takes) > 0 && r.at+1 < len(r.line) && r.bare(1) && !r.isNext("-", "!") {
 		value := r.value(loosest)
-		r.done()
+		r.known()
 		return value, tree.Nothing
 	}
 	node := r.phrase(row)

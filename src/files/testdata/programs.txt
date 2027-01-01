@@ -1315,7 +1315,7 @@ for (n of 1 to 3)
   print n
 =   line 24
 =     print n
-=           ^ "n" can't stand here
+=     ^ print begins no line, so "n" can't stand behind it
 = 0 passed, 1 failed
 # A tab
 table Note

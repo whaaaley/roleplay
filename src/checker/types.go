@@ -553,7 +553,11 @@ func (s *scope) who(node *tree.Node, table *program.Table) []program.Who {
 	}
 	holdsUser := func(at *tree.Node, field *program.Field) *program.Table {
 		if field == nil {
-			fail(at, "a field that holds a user has to stand here, or anyone or signedIn%s", s.elsewhere(at.Word))
+			with := s.elsewhere(at.Word)
+			if secret := table.Secret(); with == "" && secret != "" && at == node {
+				with = fmt.Sprintf(", or %s, which is the secret of %s", secret, table.Name)
+			}
+			fail(at, "a field that holds a user has to stand here, or anyone or signedIn%s", with)
 		}
 		return pointsTo(sure(field.Kind))
 	}

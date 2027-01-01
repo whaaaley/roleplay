@@ -24,10 +24,16 @@ func listed(kind program.Type) (of program.Type, low, high int64, ours bool) {
 // list checks a list that a word stands before or behind.
 func (s *scope) list(node *tree.Node, word string) (value program.Value, kind, of program.Type, low, high int64) {
 	value, kind = s.value(node)
+	of, low, high = s.lists(node, word, kind)
+	return value, kind, of, low, high
+}
+
+// lists gives what is in a list that is worked out already, so nothing inside it is checked twice.
+func (s *scope) lists(node *tree.Node, word string, kind program.Type) (of program.Type, low, high int64) {
 	of, low, high, ours := listed(kind)
 	if !ours {
 		if span, both := kind.(program.Span); both && slices.Contains(goers, word) {
-			return value, kind, span.Of, span.Low, span.High
+			return span.Of, span.Low, span.High
 		}
 		with := "a list"
 		if word == "limit" {
@@ -35,7 +41,7 @@ func (s *scope) list(node *tree.Node, word string) (value program.Value, kind, o
 		}
 		fail(node, "%s goes with %s, and this is %s", word, with, called(kind))
 	}
-	return value, kind, of, low, high
+	return of, low, high
 }
 
 // goers are the words that go over the items of a list.
@@ -203,7 +209,7 @@ func (s *scope) cut(node *tree.Node) (program.Value, program.Type) {
 	text, letters := kind.(program.Text)
 	var low, high int64
 	if !letters {
-		value, kind, _, low, high = s.list(node.Of, "limit")
+		_, low, high = s.lists(node.Of, "limit", kind)
 	}
 	count, is := s.value(node.Parts[0])
 	number, ours := is.(program.Number)
