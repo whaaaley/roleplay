@@ -1,14 +1,13 @@
 import Engine.Lists
+import Roleplay.Worth
 
 /-! A number becomes a text. Its last digit is written first. -/
 
 namespace Engine
 open Wasm Wasm.SmallStep
+open Roleplay.File (digits written)
 
 variable {α : Type} (base : MachineStore α)
-
-/-- The digits of a number, as letters. 48 is the letter 0. -/
-def digits (n : Nat) : List Nat := if n < 10 then [48 + n] else digits (n / 10) ++ [48 + n % 10]
 
 /-- These letters stand there. -/
 def Letters (m : Mem) (p : Nat) (l : List Nat) : Prop := ∀ i (h : i < l.length), at32 m (p + 4 * i) = .ofNat l[i]
@@ -111,9 +110,6 @@ theorem digits_loop (after : Wasm.Program) (c : ControlFrame) : ∀ (v : Nat) (s
         have more_ : UInt64.ofNat (v / 10) ≠ 0 := fun z => by have := congrArg UInt64.toNat z; rw [UInt64.toNat_ofNat'] at this; simp at this; omega
         rw [ite_eq_right more_]
         exact Reaches.head (Step.brIf (by decide) rfl) (Reaches.of_eq rfl)
-
-/-- A number as it is written, with 45, the minus, before one below zero. -/
-def written (a : UInt64) : List Nat := if a.toInt64 < 0 then 45 :: digits (0 - a).toNat else digits a.toNat
 
 theorem written_few (a : UInt64) : (written a).length ≤ 21 := by
   have h : ∀ v : UInt64, (digits v.toNat).length ≤ 20 := fun v => digits_few 19 _ (lt_trans v.toNat_lt (by decide))

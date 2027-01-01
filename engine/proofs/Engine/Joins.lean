@@ -127,7 +127,7 @@ theorem join_step (s : Now) (j : Junk) (good : s.Good) (some_ : 16 ≤ s.top) (c
     have place : (UInt32.ofNat s.heap - (UInt32.ofNat q + UInt32.ofNat p) <<< ((2 : UInt32) % 32)) &&& 4294967288 = .ofNat (joinAt s.heap (p + q)) := by
       rw [add_ofNat, times4, sub_ofNat (by omega), evens (by omega)]; rfl
     have starts : joinAt s.heap (p + q) + 4 * p + 4 * q ≤ s.heap := by unfold joinAt; omega
-    rw [place, slice_low (by omega) few.1]
+    rw [four_on, place, slice_low (by omega) few.1]
     refine Reaches.head Step.loop ?_
     refine Reaches.trans (copy_left base _ _ p { s with next := s.next + 4, top := s.top - 8, heap := joinAt s.heap (p + q) } { j with op := .ofNat q, a := slice n x, b := slice k y }
       x (joinAt s.heap (p + q)) (by omega) (by omega) rx (by dsimp only; omega)) ?_
