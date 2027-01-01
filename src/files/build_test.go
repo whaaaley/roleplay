@@ -91,7 +91,7 @@ func TestBuildWritesWhatTheDocsSay(t *testing.T) {
 		t.Fatal(wrong)
 	}
 	want := slices.Concat(
-		[]uint32{1},
+		[]uint32{2},
 		// The tables of the program.
 		[]uint32{2}, said("User"), said("Note"),
 		// Which of their fields hold a person: none, and the owner.
@@ -108,6 +108,8 @@ func TestBuildWritesWhatTheDocsSay(t *testing.T) {
 		[]uint32{0}, []uint32{1, 0, 1, 2, 1}, []uint32{2, 1}, []uint32{1, 0, 1, 2},
 		// The code: the rights of each field behind pick, if, save with its one field, and the answer.
 		[]uint32{2, 1, 1}, []uint32{1}, []uint32{2, 1, 1, 2, 1}, []uint32{3, 1, 2, 0},
+		// No calculation, and no steps of one.
+		[]uint32{0, 0},
 	)
 	if !slices.Equal(got, want) {
 		t.Errorf("got  %v\nwant %v", got, want)

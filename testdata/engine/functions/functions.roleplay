@@ -1,0 +1,60 @@
+// functions, with numbers, texts and lists, asked for by procedures that touch no table
+
+function initials(given: text(1 to 100), family: text(1 to 100))
+  return start(given, 1) + start(family, 1)
+
+function greeting(name: text(1 to 200))
+  return "Hello " + name + "!"
+
+function countdown(from: number(0 to 20)) gives number(0 to 0)
+  if (from == 0) return 0
+
+  return countdown(from - 1)
+
+function total(items: { price: number(0 to 1000000), amount: number(1 to 100) }[0 to 100])
+  return sum (item of items, item.price * item.amount)
+
+function largest(numbers: number(0 to 100)[0 to 50]) gives number(0 to 100)
+  if (numbers == []) return 0
+
+  const other = largest(rest(numbers))
+  if (first(numbers) > other) return first(numbers)
+  return other
+
+procedure greet(given: text(1 to 100), family: text(1 to 100))
+  who: anyone
+  fails: "Failed to greet."
+
+  return { hello: greeting(given), short: initials(given, family) }
+
+procedure countDown(from: number(0 to 20))
+  who: anyone
+  fails: "Failed to count down."
+
+  return { left: countdown(from) }
+
+procedure addUp(items: { price: number(0 to 1000000), amount: number(1 to 100) }[0 to 100])
+  who: anyone
+  fails: "Failed to add it up."
+
+  return { total: total(items) }
+
+procedure findLargest(numbers: number(0 to 100)[0 to 50])
+  who: anyone
+  fails: "Failed to find the largest."
+
+  return { largest: largest(numbers) }
+
+test "A greeting has the whole name, and the initials two letters"
+  expect visitor asks greet("Mia", "Berg") == { hello: "Hello Mia!", short: "MB" }
+
+test "Counting down ends at zero"
+  expect visitor asks countDown(20) == { left: 0 }
+
+test "Each price counts as often as there are items"
+  expect visitor asks addUp([{ price: 250, amount: 2 }, { price: 99, amount: 1 }]) == { total: 599 }
+  expect visitor asks addUp([]) == { total: 0 }
+
+test "The largest number is found"
+  expect visitor asks findLargest([3, 9, 4]) == { largest: 9 }
+  expect visitor asks findLargest([]) == { largest: 0 }

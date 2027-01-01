@@ -1,0 +1,129 @@
+// Calculations through the engine. What it gives is written as tests in roleplay, and the runner has to pass them all.
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { ask, start } from '../hooks/drive.ts'
+import type { Hooks } from '../hooks/interface.ts'
+import { type Field, type Reckoned, reckons, type Shape, type Work } from '../hooks/reckon.ts'
+import { safe } from '../hooks/safe.ts'
+import { built, engine } from './requests.ts'
+
+const here = (path: string) => new URL(path, import.meta.url)
+// How many inputs are made up for each procedure.
+const CASES = 60
+const PAGE = 65536
+
+// The same numbers in each run, so that what fails once can be looked at again.
+const dice = (seed: number) => (below: number): number => {
+  seed = (Math.imul(seed, 1103515245) + 12345) >>> 0
+  return Math.floor((seed / 2 ** 32) * below)
+}
+
+// Each limit comes up often, since that is where mistakes are.
+const between = (roll: (below: number) => number, low: number, high: number): number => [low, high, low + roll(high - low + 1), low + roll(Math.min(3, high - low + 1))][roll(4)]
+const LETTERS = ['a', 'B', 'é', '-', '😀', '漢']
+
+const invent = (roll: (below: number) => number, kind: Shape): Reckoned => {
+  if (kind.optional && roll(3) === 0) return null
+  if (kind.of === 'number') return between(roll, kind.low, kind.high)
+  if (kind.of === 'boolean') return roll(2) === 1
+  if (kind.of === 'choice') return kind.names[roll(kind.names.length)]
+  if (kind.of === 'text') return Array.from({ length: between(roll, kind.low, Math.min(kind.high, 12)) }, () => LETTERS[roll(LETTERS.length)]).join('')
+  if (kind.of === 'list') return Array.from({ length: between(roll, kind.low, Math.min(kind.high, 9)) }, () => invent(roll, kind.item))
+  return Object.fromEntries(kind.fields.map(({ name, shape }) => [name, invent(roll, shape)]))
+}
+
+// How a value is written in roleplay. The one enum there is has this name.
+const literal = (kind: Shape, value: Reckoned): string => {
+  if (value === null) return 'Nothing'
+  if (kind.of === 'choice') return `Size.${value}`
+  if (kind.of === 'list') return `[${(value as Reckoned[]).map((one) => literal(kind.item, one)).join(', ')}]`
+  if (kind.of === 'set') return `{ ${kind.fields.map(({ name, shape }) => `${name}: ${literal(shape, (value as Record<string, Reckoned>)[name])}`).join(', ')} }`
+  return JSON.stringify(value)
+}
+
+const hooks: Hooks = { read: () => assert.fail('it read a row'), save: () => assert.fail('it saved a row') }
+const roleplay = (...words: string[]) => spawnSync(here('../../build/roleplay').pathname, words, { encoding: 'utf8', maxBuffer: 1 << 28 })
+const given = (takes: readonly Field[], roll: (below: number) => number) => Object.fromEntries(takes.map(({ name, shape }) => [name, invent(roll, shape)]))
+
+// Each procedure of a program, asked with made-up inputs.
+const agrees = (program: string, cases = CASES) => async () => {
+  const app = start(engine(), built(program))
+  const folder = here(`../build/agree/${program}/`)
+  rmSync(folder, { recursive: true, force: true })
+  mkdirSync(folder, { recursive: true })
+  const source = here(`../../testdata/engine/${program}/`)
+  cpSync(source, folder, { recursive: true })
+  let asked = 0
+  for (const file of readdirSync(source)) {
+    const text = readFileSync(new URL(file, source), 'utf8')
+    const wrote: string[] = []
+    for (const [, name] of text.matchAll(/^procedure (\w+)/gm)) {
+      const one = app.file.reckon(name)
+      assert.ok(one, `${name} is no calculation in the file`)
+      const roll = dice(name.length)
+      for (let i = 0; i < cases; i++) {
+        const inputs = given(one.takes, roll)
+        const answer = await ask(app, hooks, name, 0, inputs, 'r')
+        assert.equal(answer.kind, 'Worked', `${name} with ${JSON.stringify(inputs)}`)
+        if (answer.kind !== 'Worked') return
+        wrote.push(`test "${name} ${i}"`, `  expect visitor asks ${name}(${one.takes.map(({ name, shape }) => literal(shape, inputs[name])).join(', ')}) == ${literal(one.gives, answer.fields)}`, '')
+        asked++
+      }
+    }
+    writeFileSync(new URL(file, folder), `${text}\n${wrote.join('\n')}`)
+  }
+  const { status, stdout, stderr } = roleplay('test', folder.pathname)
+  assert.equal(status, 0, `${stdout}${stderr}`.split('\n').filter((line) => !line.startsWith('  passed')).slice(0, 40).join('\n'))
+  assert.ok(asked > 0, 'nothing was asked')
+}
+
+const broken = async () => {
+  const bytes = built('functions')
+  const app = start(engine(), bytes)
+  const asks = (name: string, given: Record<string, unknown>) => ask(app, hooks, name, 0, given, 'r')
+  const failed = { kind: 'Failed', says: 'Failed to greet.' }
+  for (const wrong of [{}, { given: 'Mia' }, { given: '', family: 'B' }, { given: 'M'.repeat(101), family: 'B' }, { given: 7, family: 'B' }, { given: null, family: 'B' }]) assert.deepEqual(await asks('greet', wrong), failed)
+  const count = { kind: 'Failed', says: 'Failed to count down.' }
+  for (const from of [-1, 21, 1.5, '3', NaN, null]) assert.deepEqual(await asks('countDown', { from }), count)
+}
+
+// With too little of it, a calculation ends without a result, and never with a wrong one or a trap. With enough it gives what it always does.
+const runsOut = async () => {
+  const bytes = built('functions')
+  const app = start(engine(), bytes)
+  const one = app.file.reckon('changesList')!
+  const roll = dice(5)
+  const { memory, work } = new WebAssembly.Instance(engine(), {}).exports as unknown as { memory: WebAssembly.Memory; work: Work }
+  new Uint8Array(memory.buffer).set(new Uint8Array(bytes))
+  const from = bytes.byteLength
+  const inputs = given(one.takes, roll)
+  const whole = app.reckons(one, inputs)
+  assert.ok(whole)
+  let [without, withIt] = [0, 0]
+  const tries = (room: number, steps: number) => {
+    // What an earlier one left is wiped away, so that what stands behind the room now comes from this one.
+    new Uint8Array(memory.buffer, from).fill(0)
+    // What goes in has to fit as well, and the driver says so itself.
+    const { data: came, error } = safe(() => reckons(memory, work, from, one, inputs, { steps, until: room }))
+    if (error) assert.ok(error instanceof RangeError, String(error))
+    if (came == null) without++
+    else { withIt++; assert.deepEqual(came, whole) }
+    assert.deepEqual(new Uint8Array(memory.buffer, 0, from), new Uint8Array(bytes), 'the file was changed')
+    assert.ok(new Uint8Array(memory.buffer, room).every((byte) => byte === 0), 'it wrote behind its room')
+  }
+  const both = (says: string) => {
+    assert.ok(without > 50 && withIt > 50, `${says}: ${without} without a result, ${withIt} with one`)
+    without = withIt = 0
+  }
+  for (let steps = 0; steps < 2000; steps++) tries(PAGE, steps)
+  both('steps')
+  for (let room = Math.ceil(from / 8) * 8; room < from + 8000; room += 8) tries(room, 1_000_000)
+  both('room')
+}
+
+export const reckoned: [string, () => Promise<void>][] = [
+  ['the runner and the engine agree on functions, numbers, texts and lists', agrees('functions')],
+  ['an input that its type doesn\'t allow is refused before it is worked with', broken],
+  ['a calculation that runs out of room or time has no result, and never a wrong one', runsOut],
+]

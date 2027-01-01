@@ -1,0 +1,71 @@
+// each word of a calculation at least once, asked for by procedures that touch no table
+
+enum Size { small, medium, large }
+
+function sizeOf(weight: number(-1000 to 1000))
+  if (weight < 0) return Nothing
+  if (weight < 10) return Size.small
+  if (weight <= 100) return Size.medium
+  return Size.large
+
+function share(whole: number(-1000 to 1000), parts: number(-5 to 5)) gives number(-1000 to 1000)
+  if (parts == 0) return 0
+  if (whole / parts > 100 && parts != 1) return 100
+
+  return whole / parts
+
+procedure countsWith(a: number(-1000 to 1000), b: number(-5 to 5), c: number(1 to 9))
+  who: anyone
+  fails: "Failed to count."
+
+  return { sum: a + b * c, less: a - b, over: a / c, left: a % c, part: share(a, b), digits: asText(a), size: sizeOf(a) }
+
+procedure comparesWith(a: number(-3 to 3), b: number(-3 to 3), one: text(0 to 3), two: optional text(0 to 3), yes: boolean)
+  who: anyone
+  fails: "Failed to compare."
+
+  const both = a < b && yes
+  const either = a > b || yes
+  const order = { less: a <= b, more: a >= b, same: a == b, other: a != b }
+  return { both, either, order, not: !yes, alike: one == two, long: length(one) }
+
+procedure changesList(items: { name: text(0 to 3), amount: number(-9 to 9), size: Size, tag: optional text(1 to 2) }[0 to 6], others: number(0 to 9)[0 to 4], tags: text(1 to 2)[0 to 3], most: number(0 to 7))
+  who: anyone
+  fails: "Failed to change the list."
+
+  const few = items limit most
+  const named = items pick { name, tag }
+  const small = items where { size: Size.small }
+  const plain = items where { tag: Nothing, size: Size.large }
+  const double = each (item of items, item with { amount: item.amount * 2 })
+  const tagged = items where { amount: in others }
+  const all = every (item of items, item.amount > -5)
+  const known = most in others
+  const sums = each (n of others, sum (item of items, item.amount * n))
+  return { few, named, small, plain, double, tagged, all, known, sums, more: others + [most, 1] + others, none: tags == [], joined: each (tag of tags, tag + "-" + tag) }
+
+procedure pairsUp(one: { a: number(0 to 5), inside: { b: text(0 to 2), c: boolean } }, maybe: optional number(0 to 5))
+  who: anyone
+  fails: "Failed to pair up."
+
+  if (maybe == Nothing) return { first: one.a, second: one.inside.b, whole: [one.inside] }
+  return { first: one.a + maybe, second: "got " + asText(maybe), whole: [one.inside, { c: true, b: "x" }] }
+
+test "It counts toward zero"
+  expect visitor asks countsWith(-7, 2, 2) == { sum: -3, less: -9, over: -3, left: -1, part: -3, digits: "-7", size: Nothing }
+
+test "Two numbers and two texts are compared"
+  expect visitor asks comparesWith(1, 2, "a", Nothing, true) == { both: true, either: true, order: { less: true, more: false, same: false, other: true }, not: false, alike: false, long: 1 }
+
+test "A list keeps its order through all changes"
+  const answer = visitor asks changesList([{ name: "a", amount: 1, size: Size.small, tag: "x" }, { name: "b", amount: -9, size: Size.large, tag: Nothing }], [1, 2], ["t"], 1)
+  expect answer.few == [{ name: "a", amount: 1, size: Size.small, tag: "x" }]
+  expect answer.named == [{ name: "a", tag: "x" }, { name: "b", tag: Nothing }]
+  expect answer.small == answer.few && answer.tagged == answer.few
+  expect answer.plain == [{ name: "b", amount: -9, size: Size.large, tag: Nothing }]
+  expect answer.sums == [-8, -16] && answer.more == [1, 2, 1, 1, 1, 2]
+  expect answer.joined == ["t-t"]
+
+test "What may be missing is looked at first"
+  expect visitor asks pairsUp({ a: 1, inside: { b: "q", c: false } }, Nothing) == { first: 1, second: "q", whole: [{ b: "q", c: false }] }
+  expect visitor asks pairsUp({ a: 1, inside: { b: "q", c: false } }, 4) == { first: 5, second: "got 4", whole: [{ b: "q", c: false }, { b: "x", c: true }] }

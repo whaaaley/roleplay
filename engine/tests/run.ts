@@ -8,6 +8,7 @@ import { FAILED, type Hooks, SAVED } from '../hooks/interface.ts'
 import { counted } from './counted.ts'
 import { faults, memory } from './memory.ts'
 import { promises } from './promises.ts'
+import { reckoned } from './reckoned.ts'
 import { built, comparesRightly, engine, home, type Place, requests } from './requests.ts'
 
 const [mia, article, draft] = [1, 20, 40]
@@ -28,6 +29,7 @@ const inMemory = (): Place => {
 }
 
 for (const [says, holds] of promises) test(`in memory: ${says}`, () => holds(memory(), files))
+for (const [says, holds] of reckoned) test(says, holds)
 for (const [says, holds] of requests) test(says, () => holds(inMemory()))
 test('a wrong id, answer or row is noticed when both are compared', comparesRightly)
 

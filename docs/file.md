@@ -29,7 +29,7 @@ The file is a row of whole numbers of 32 bits, the smallest byte first. Nothing 
 
 | Part | What stands there |
 | --- | --- |
-| file | the version of this layout, which is 1, the list of all names of tables, for each of them the list of its fields that hold a person, the list of tables, the list of procedures |
+| file | the version of this layout, which is 2, the list of all names of tables, for each of them the list of its fields that hold a person, the list of tables, the list of procedures that read a row, the list of [calculations](#calculations), the list of all their steps |
 | table | the place of its name, the list of its fields, the list of its facts, a list with the rights to read each field, a list with the rights to edit each field |
 | field or input | its name, 1 if it is `optional` and else 0, and then 0 with the shortest and longest length of a text, or 1 with the place of a table's name and a 0 |
 | fact | what it is, the place of a field, a name |
@@ -76,6 +76,70 @@ The code says the same for the engine, with no name to look up. It begins with t
 | 0 | gives `NotFound` | nothing |
 
 The engine never looks at a value. It says where in the file the list stands, and the glue takes the values.
+
+### Calculations
+
+A procedure with `who: anyone` touches no table, so all it does is work something out. Each of these has a part of its own, and all steps of them and of the functions they call stand in one list at the end.
+
+| Part | What stands there |
+| --- | --- |
+| calculation | its name, the text of `fails`, the list of what goes in with a name and a shape each, the shape of what comes out, the byte where its steps begin |
+| shape | 1 if it is `optional` and else 0, and then what it is |
+| steps of one function | how many values go in, how many names it has with these, the steps |
+
+#### Shapes
+
+The fields of a set stand in the order of their names, however the program writes them. A whole number that can be below zero takes two numbers, the lower half first.
+
+| Number | What it is | What follows |
+| --- | --- | --- |
+| 0 | a text | its shortest and longest length |
+| 2 | a number | the smallest and the largest, two numbers each |
+| 3 | `true` or `false` | nothing |
+| 4 | a value of an `enum` | the list of their names |
+| 5 | a list | the fewest and the most items, and the shape of one |
+| 6 | a set of fields | a list of names with a shape each |
+
+#### Values
+
+While it is worked with, each value is one number of 64 bits. A number is itself, `true` is 1 and `false` is 0, and a value of an `enum` is its place. `Nothing` is the smallest number there is, which no number of the language gets near.
+
+A text, a list and a set say how many parts they have in the upper half, and where these stand in the lower one. So `rest`, `start` and `limit` make a new number and copy nothing.
+
+#### Steps
+
+The steps work on a stack. Each takes its values from the top and puts there what comes out. How far to go is counted in bytes, from behind the step.
+
+| Number | What it does | What follows |
+| --- | --- | --- |
+| 0 | a fixed value | its two halves |
+| 1, 2 | takes the value of a name, or gives it one | which name |
+| 3, 4 | goes on somewhere else, always or only on `false` | how far |
+| 5 | a fixed text | the text |
+| 6 | calls a function | the byte where its steps begin |
+| 7 | goes back with the value | how many names there are |
+| 8 | makes a list of so many values | nothing |
+| 9, 10 | `!`, and how many parts there are | nothing |
+| 11 | one part of a list or a set | which one |
+
+##### Signs and words
+
+Each of the others stands for one sign or word:
+
+| Number | Sign or word |
+| --- | --- |
+| 12, 13 | `rest`, `asText` |
+| 14 to 18 | `+`, `-`, `*`, `/`, `%` for numbers |
+| 19, 20 | the same number, `<` |
+| 21 | `start` and `limit` |
+| 22 | the same text |
+| 23 | `+` for texts and lists, with 1 behind it for a text and 2 for a list |
+
+Everything else is made of these. `each`, `sum`, `every`, `where` and `in` are loops, and `a > b` is `b < a`.
+
+#### When it takes too much
+
+The engine never calls itself, so a function that calls itself can't use up a stack it doesn't see. It counts its steps and looks at its room before each of them. When either is used up it says so, and the procedure answers `Failed`. The runner has limits of its own, and both don't stop at the same point.
 
 ### The file of the tests
 

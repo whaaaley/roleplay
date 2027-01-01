@@ -1,4 +1,8 @@
 // Reads the file of a checked program, as docs/file.md lays it out. Lean has checked it when the app was built, so only its size is looked at here.
+import { type Reckon, reckon } from './reckon.ts'
+
+// Goes through the numbers of a file from front to back.
+export type Reader = Readonly<{ next: () => number; many: <T>(one: () => T) => T[]; word: () => string }>
 export type Kind = Readonly<{ optional: boolean; of: 'text' | 'row'; low: number; high: number; table: number }>
 export type Column = Readonly<{ name: string; kind: Kind }>
 export type Fact = Readonly<{ of: 'holds' | 'through' | 'role'; field: number; name: string }>
@@ -8,6 +12,9 @@ export type Procedure = Readonly<{ name: string; fails: string; takes: readonly 
 export type File = Readonly<{
   names: readonly string[]
   procedure: (name: string) => Procedure | undefined
+  // Says whether anything in it is a calculation, which takes more memory.
+  reckoning: boolean
+  reckon: (name: string) => Reckon | undefined
   number: (place: number) => number
   list: (byte: number, width: number) => { all: number[][]; end: number }
 }>
@@ -75,10 +82,13 @@ export const readFile = (bytes: ArrayBuffer): File => {
     code()
     return [name, fixed({ name, fails, takes, table, id, pick, code: begins })]
   })
+  const reckons = new Map(many(() => reckon({ next, many, word })).map((one) => [one.name, fixed(one)]))
   const called = new Map(procedures)
   return fixed({
     names,
     procedure: (name: string) => called.get(name),
+    reckoning: reckons.size > 0,
+    reckon: (name: string) => reckons.get(name),
     number: (place: number) => numbers[place],
     list: (byte: number, width: number) => {
       const begins = byte / 4 + 1

@@ -2,7 +2,8 @@
 // It decides one thing by itself, what an error comes to. Before a save nothing was written, so the answer is Failed. An error of a save itself says nothing about what is stored, so it isn't known.
 import { type File, type Procedure, readFile } from './file.ts'
 import { exact, FAILED, held, type Hooks, typed, UNKNOWN, type Value } from './interface.ts'
-import { safeAsync } from './safe.ts'
+import { type Reckon, type Reckoned, reckons, ROOM, type Work } from './reckon.ts'
+import { safe, safeAsync } from './safe.ts'
 
 type Calls = {
   begin: (me: bigint) => number
@@ -10,21 +11,21 @@ type Calls = {
   saved: (outcome: number, tries: number) => number
 }
 
-export type Engine = Readonly<{ engine: Readonly<Calls>; file: File }>
-export type Answer = { kind: 'SignedOut' | 'NotFound' | 'NotKnown' } | { kind: 'Refused' | 'Failed'; says: string } | { kind: 'Worked'; fields: Record<string, Value> }
+export type Engine = Readonly<{ engine: Readonly<Calls>; file: File; reckons: (one: Reckon, given: Record<string, unknown>) => Reckoned | undefined }>
+export type Answer = { kind: 'SignedOut' | 'NotFound' | 'NotKnown' } | { kind: 'Refused' | 'Failed'; says: string } | { kind: 'Worked'; fields: Record<string, Reckoned> }
 
 const PAGE = 65536
 // The same in every program. The runner and Lean have it too.
 const REFUSED = 'You may not do this.'
 
-// The file goes into the memory once, and nothing writes there again: the engine can't, and its memory stays in here.
+// The file goes into the memory once, and nothing writes there again: the engine writes only behind it, and its memory stays in here.
 export const start = (module: WebAssembly.Module, bytes: ArrayBuffer): Engine => {
   const file = readFile(bytes)
-  const { memory, begin, found, saved } = new WebAssembly.Instance(module, {}).exports as unknown as Calls & { memory: WebAssembly.Memory }
-  const more = Math.ceil(bytes.byteLength / PAGE) - memory.buffer.byteLength / PAGE
+  const { memory, begin, found, saved, work } = new WebAssembly.Instance(module, {}).exports as unknown as Calls & { memory: WebAssembly.Memory; work: Work }
+  const more = Math.ceil((bytes.byteLength + (file.reckoning ? ROOM : 0)) / PAGE) - memory.buffer.byteLength / PAGE
   if (more > 0) memory.grow(more)
   new Uint8Array(memory.buffer).set(new Uint8Array(bytes))
-  return Object.freeze({ engine: Object.freeze({ begin, found, saved }), file })
+  return Object.freeze({ engine: Object.freeze({ begin, found, saved }), file, reckons: (one, given) => reckons(memory, work, bytes.byteLength, one, given) })
 }
 
 const saved = async (hooks: Hooks, ...given: Parameters<Hooks['save']>): Promise<number> => {
@@ -62,6 +63,11 @@ const drive = async ({ engine, file }: Engine, hooks: Hooks, procedure: Procedur
 
 // `me` is 0 for a visitor.
 export const ask = async (app: Engine, hooks: Hooks, name: string, me: number, given: Record<string, unknown>, request: unknown): Promise<Answer> => {
+  const one = app.file.reckon(name)
+  if (one !== undefined) {
+    const { data } = safe(() => app.reckons(one, given))
+    return data == null ? { kind: 'Failed', says: one.fails } : { kind: 'Worked', fields: data as Record<string, Reckoned> }
+  }
   const procedure = app.file.procedure(name)
   if (procedure === undefined) throw new Error(`there is no ${name}`)
   const { data, error } = await safeAsync(async (): Promise<Answer> => {

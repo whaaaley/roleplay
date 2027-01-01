@@ -11,7 +11,7 @@ import (
 )
 
 // version is the number a file begins with. It changes with each change of the layout.
-const version = 1
+const version = 2
 
 // largest is how many numbers a file has at most, which makes one megabyte. Lean and the glue hold it to the same.
 const largest = 262144
@@ -39,11 +39,20 @@ func Program(tables []*program.Table, procedures []*program.Procedure) (numbers 
 	}()
 	clear(tables)
 	file := &file{all: tables}
-	wrote := many(procedures, file.procedure)
+	var asks, reckons []*program.Procedure
+	for _, one := range procedures {
+		if one.Who == nil {
+			asks = append(asks, one)
+		} else {
+			reckons = append(reckons, one)
+		}
+	}
+	wrote := many(asks, file.procedure)
 	names := many(tables, func(t *program.Table) []uint32 { return word(t.Name) })
 	people := many(tables, func(t *program.Table) []uint32 { return many(holding(t), word) })
 	rights := many(file.read, func(t *table) []uint32 { return t.numbers() })
 	all := slices.Concat([]uint32{version}, names, people, rights, wrote)
+	all = append(all, file.reckoned(reckons, len(all))...)
 	if len(all) > largest {
 		stop("this program takes %d numbers, and a file for the engine has %d at most", len(all), largest)
 	}
@@ -132,6 +141,9 @@ func each(all []uint32) []uint32 {
 type file struct {
 	all  []*program.Table
 	read []*table
+	// functions are those that were called so far, each with its steps.
+	functions []*program.Function
+	works     []*work
 }
 
 func (f *file) table(of *program.Table) int {
