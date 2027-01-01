@@ -148,7 +148,7 @@ test "No number is larger than the largest"
 
 The first is about these numbers, the second about every list. Both work as in [tests.md](tests.md), with these differences:
 
-- **It holds only** `const`, `expect`, `if`, and `given` with a type. There are no rows, no requests, no tools and no time, since a function knows none of them. An `if` stands only in a test about every case, as elsewhere. No condition has a `true` or `false` of its own, as in `if (true)` or `… || true`, since it would be settled before the test runs. Comparing with one is fine: `isOld(then, later) == true`.
+- **It holds only** `const`, `expect`, `if`, and `given` with a type. There are no rows, no requests, no tools and no time, since a function knows none of them. In a test with fixed values an `if` has to hold, as [elsewhere](tests.md). No condition has a `true` or `false` of its own, as in `if (true)` or `… || true`, since it would be settled before the test runs. Comparing with one is fine: `isOld(then, later) == true`.
 - **At least one `expect` compares what a function gives** with something that didn't come from a function: a fixed value, a `given` or one worked out from them. Each `expect` has to be reached. The comparison stands in the `expect` itself, alone or with `&&`, `||`, `!`, `every`, or in front of `==`, `!=` and `in`. One inside a list or behind a name doesn't count, so such a test is refused, and is written plainly instead.
 - **It stands in the file of the function,** like every test.
 - **A function by hand** runs for real in a test with fixed values. A test about every case can't use one, since nothing is known of it but its type.

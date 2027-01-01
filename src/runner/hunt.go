@@ -22,7 +22,9 @@ type (
 		shows bool
 		// failed says that an expect wasn't true. Which way an if goes from there on may be part of the mistake.
 		failed bool
-		trail  []program.Step
+		// ended says that working out a condition failed, so that nothing below it is known.
+		ended bool
+		trail []program.Step
 	}
 	// Case is a made-up case, as a test with rows of its own.
 	Case struct{ lines []line }
@@ -30,6 +32,9 @@ type (
 	line struct {
 		text string
 		from program.Lines
+		// below is the line that a text stands as far in as, and last says that an if ends the test, so that it becomes an expect.
+		below int
+		last  bool
 	}
 )
 
@@ -45,8 +50,10 @@ func (r *Runner) hunts(step program.Step) {
 		h.at = step.At.From
 	case program.If:
 		h.at = step.Line
-		if !h.failed {
+		if !h.shows {
 			r.step(step)
+		} else if !h.failed && !h.ended {
+			r.branch(step)
 		}
 		return
 	default:
@@ -56,6 +63,9 @@ func (r *Runner) hunts(step program.Step) {
 	}
 	if !h.shows {
 		r.step(step)
+		return
+	}
+	if h.ended {
 		return
 	}
 	h.trail = append(h.trail, step)
@@ -68,6 +78,24 @@ func (r *Runner) hunts(step program.Step) {
 		return
 	}
 	h.failed = true
+}
+
+// branch writes down an if that holds, together with what stands below it.
+func (r *Runner) branch(step program.If) {
+	h, holds := r.hunt, false
+	above := len(h.trail)
+	h.trail = append(h.trail, program.If{Holds: step.Holds, Line: step.Line, At: step.At})
+	if !r.survives(func() { holds = r.value(step.Holds).(bool) }) {
+		// Without anything below it, it is written as an expect.
+		h.ended = true
+		return
+	}
+	if holds {
+		r.steps(step.Steps)
+	}
+	if len(h.trail) == above+1 {
+		h.trail = h.trail[:above]
+	}
 }
 
 // survives says whether this comes to its end.

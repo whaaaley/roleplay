@@ -227,6 +227,11 @@ func (r *Runner) step(step program.Step) {
 	case program.Clock:
 		r.now = moment(step.At)
 	case program.If:
+		if step.Must {
+			r.expect(program.Expect{Holds: step.Holds, Line: step.Line})
+			r.steps(step.Steps)
+			break
+		}
 		if r.value(step.Holds).(bool) {
 			r.steps(step.Steps)
 		}

@@ -125,13 +125,12 @@ func within(node *tree.Node, names map[string]bool) {
 	}
 }
 
-// forks reads an if of a test. Nothing ends there, so below it all goes on as above.
+// forks reads an if of a test. Nothing ends there, so below it all goes on as above. In a test with rows of its own it has to hold, since it is clear what happens there.
 func (s *scope) forks(line, head *tree.Node) program.Step {
-	if !s.trial.every {
-		fail(line, "a test with rows of its own has no if, since it is clear what happens there")
-	}
 	s.settled(head)
+	s.trial.expecting = !s.trial.every
 	holds, name, nothing := s.holds(head)
+	s.trial.expecting = false
 	inner, last := s.block(), s.trial.last
 	if name != "" && !nothing {
 		inner.ruleOut(name)
@@ -140,7 +139,7 @@ func (s *scope) forks(line, head *tree.Node) program.Step {
 	steps := inner.steps(line.Block, false)
 	// Whether anybody has asked in there isn't known below it.
 	s.trial.last = last
-	return program.If{Holds: holds, Steps: steps, Line: line.Place.Line}
+	return program.If{Holds: holds, Steps: steps, Line: line.Place.Line, At: lines(line), Must: !s.trial.every}
 }
 
 // plays reads a role behind in, such as asker.id in editor(design.id), or says that there is none.

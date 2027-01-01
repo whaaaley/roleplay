@@ -195,7 +195,8 @@ func (s *scope) holds(node *tree.Node) (holds program.Value, about string, nothi
 			}
 			with := bare(node.Parts[1-i])
 			other, kind := s.value(with)
-			if _, ours := kind.(program.Optional); !ours {
+			// A test with rows gives a name its value right there, so one can see whether that is Nothing.
+			if _, ours := kind.(program.Optional); !ours && (s.trial == nil || s.trial.every || with.Kind != tree.Name) {
 				fail(node, "this is never Nothing")
 			}
 			if about = s.path(with); about != "" {

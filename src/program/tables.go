@@ -256,6 +256,9 @@ type (
 		Holds Value
 		Steps []Step
 		Line  int
+		// At has the lines of the condition. Must says that it has to hold, in a test with rows of its own.
+		At   Lines
+		Must bool
 	}
 	Return struct {
 		Is Value

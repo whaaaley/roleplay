@@ -32,14 +32,19 @@ func (c *Case) Show(source []string) []string {
 	var made []string
 	for _, one := range c.lines {
 		if one.from.From == 0 {
+			if one.below > 0 {
+				above := source[one.below-1]
+				one.text = above[:len(above)-len(strings.TrimLeft(above, " "))] + one.text
+			}
 			made = append(made, one.text)
 			continue
 		}
 		for at := one.from.From; at <= one.from.To && at <= len(source); at++ {
-			first := source[one.from.From-1]
-			indent := len(first) - len(strings.TrimLeft(first, " "))
-			text := source[at-1]
-			made = append(made, strings.TrimRight("  "+text[min(indent, len(text)-len(strings.TrimLeft(text, " "))):], " \r"))
+			text := strings.TrimRight(source[at-1], " \r")
+			if one.last && at == one.from.From {
+				text = strings.Replace(text, "if", "expect", 1)
+			}
+			made = append(made, text)
 		}
 	}
 	return made
@@ -82,11 +87,13 @@ func (r *Runner) written(test program.Test, one example) *Case {
 	}
 	w.add("")
 	about := tested(trail)
-	for _, step := range trail {
-		w.lines = append(w.lines, line{from: stands(step)})
+	for i, step := range trail {
+		_, ours := step.(program.If)
+		w.lines = append(w.lines, line{from: stands(step), last: ours && i == len(trail)-1})
 		if step, ours := step.(program.Const); ours {
 			if number := asked(step.Is); number > 0 && !slices.Contains(about, number) {
-				w.add("  expect %s == %s", step.Name, answered(r.values[step.Slot]))
+				w.add("expect %s == %s", step.Name, answered(r.values[step.Slot]))
+				w.lines[len(w.lines)-1].below = step.At.From
 			}
 		}
 	}
@@ -140,6 +147,8 @@ func stands(step program.Step) program.Lines {
 	case program.Expect:
 		return step.At
 	case program.Several:
+		return step.At
+	case program.If:
 		return step.At
 	}
 	return program.Lines{}

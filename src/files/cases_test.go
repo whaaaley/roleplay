@@ -7,6 +7,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -203,24 +204,23 @@ func TestEveryCaseRefused(t *testing.T) {
 	given := begins + "  given board: Board, asker: User\n"
 	asks := "  const answer = asker asks rename(board.id, \"b\")\n"
 	for name, one := range map[string]struct{ test, says string }{
-		"a new row":             {given + "  const made = new User { name: \"a\" }\n", "its rows are made up"},
-		"somebody of a table":   {given + "  expect someone asks rename(board.id, \"b\")\n    asker: Done\n", "someone asks"},
-		"no expect":             {given + asks, "needs an expect"},
-		"nothing known":         {given + asks + "  expect answer == answer\n", "needs an expect"},
-		"only what was there":   {given + asks + "  expect board.title == board.title\n", "needs an expect"},
-		"nobody asks":           {given + "  expect board.title == \"b\"\n", "nobody asks"},
-		"given below a const":   {begins + "  const one = 1\n  given board: Board\n", "stands on top"},
-		"a word as a name":      {begins + "  given title: Board.title, read: User\n", "read"},
-		"twice":                 {begins + "  given board: Board, board: User\n", "has a value already"},
-		"no such type":          {begins + "  given board: Bord\n", "no table or enum is called Bord"},
-		"with the time":         {begins + "  given board: Board, now = \"2030-02-01\"\n", "a line of its own"},
-		"a return":              {given + asks + "  if (asker.id == board.owner)\n    return Done\n", "return"},
-		"an if of its own rows": {begins + "  const ana = new User { name: \"a\" }\n  save ana\n  if (ana.name == \"a\")\n    expect ana.name == \"a\"\n", "rows of its own has no if"},
-		"no such role":          {given + asks + "  if (asker.id in reader(board.id))\n    expect answer == Done\n", "reader"},
-		"a role of another":     {given + asks + "  if (asker.id in writer(asker.id))\n    expect answer == Done\n", "writer takes the id of a Board"},
-		"no person":             {given + asks + "  if (board.id in writer(board.id))\n    expect answer == Done\n", "a user"},
-		"a name from an if":     {given + asks + "  if (asker.id == board.owner)\n    const one = 1\n    expect answer == Done\n  expect one == 1\n", "nothing is called one"},
-		"again below an if":     {given + "  if (asker.id == board.owner)\n    const one = asker asks rename(board.id, \"b\")\n    expect one == Done\n  const two = again\n  expect two == Done\n", "nobody has asked for anything yet"},
+		"a new row":           {given + "  const made = new User { name: \"a\" }\n", "its rows are made up"},
+		"somebody of a table": {given + "  expect someone asks rename(board.id, \"b\")\n    asker: Done\n", "someone asks"},
+		"no expect":           {given + asks, "needs an expect"},
+		"nothing known":       {given + asks + "  expect answer == answer\n", "needs an expect"},
+		"only what was there": {given + asks + "  expect board.title == board.title\n", "needs an expect"},
+		"nobody asks":         {given + "  expect board.title == \"b\"\n", "nobody asks"},
+		"given below a const": {begins + "  const one = 1\n  given board: Board\n", "stands on top"},
+		"a word as a name":    {begins + "  given title: Board.title, read: User\n", "read"},
+		"twice":               {begins + "  given board: Board, board: User\n", "has a value already"},
+		"no such type":        {begins + "  given board: Bord\n", "no table or enum is called Bord"},
+		"with the time":       {begins + "  given board: Board, now = \"2030-02-01\"\n", "a line of its own"},
+		"a return":            {given + asks + "  if (asker.id == board.owner)\n    return Done\n", "return"},
+		"no such role":        {given + asks + "  if (asker.id in reader(board.id))\n    expect answer == Done\n", "reader"},
+		"a role of another":   {given + asks + "  if (asker.id in writer(asker.id))\n    expect answer == Done\n", "writer takes the id of a Board"},
+		"no person":           {given + asks + "  if (board.id in writer(board.id))\n    expect answer == Done\n", "a user"},
+		"a name from an if":   {given + asks + "  if (asker.id == board.owner)\n    const one = 1\n    expect answer == Done\n  expect one == 1\n", "nothing is called one"},
+		"again below an if":   {given + "  if (asker.id == board.owner)\n    const one = asker asks rename(board.id, \"b\")\n    expect one == Done\n  const two = again\n  expect two == Done\n", "nobody has asked for anything yet"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			got, err := run(t, map[string]string{"x.roleplay": boards + one.test}, "x.roleplay")
@@ -313,6 +313,7 @@ func TestShownCases(t *testing.T) {
 		"boards": {boards},
 		"domain": {read("../../testdata/domain/teams.roleplay"), read("../../testdata/domain/people.roleplay")},
 		"links":  {links},
+		"labels": {labels},
 	} {
 		t.Run(name, func(t *testing.T) {
 			paths := []string{"teams", "people"}[:len(texts)]
@@ -347,8 +348,13 @@ func TestShownCases(t *testing.T) {
 						continue
 					}
 					slices.Concat(breaks.Of(parts(again))...)[at].Put()
-					if err := alone(t, again[0].Tests[0]); err == nil {
-						t.Errorf("when %s, this is shown, and it passes\n%s", one.Says, shown)
+					var replayed runner.Failed
+					if err := alone(t, again[0].Tests[0]); !errors.As(err, &replayed) || replayed.Cut() {
+						t.Errorf("when %s, this is shown, and it ends with %v\n%s", one.Says, err, shown)
+						continue
+					}
+					if before, after := place(shownBy.ReplaceAllString(failed.Says, ""), texts[0]), place(replayed.Says, other[0]); before != after {
+						t.Errorf("when %s, it fails with\n%s\nand what is shown with\n%s\n%s", one.Says, before, after, shown)
 					}
 				}
 			}
@@ -463,6 +469,85 @@ func TestCaseWithLittleWork(t *testing.T) {
 	}
 }
 
+// shownBy is the line that says which case is shown.
+var shownBy = regexp.MustCompile(`\n  case \d+ of \d+ shows it.*`)
+
+var rowNumber = regexp.MustCompile(`\b([A-Z]\w*) \d+`)
+
+// place gives what a failure says, with the line of the program in place of its number.
+func place(says, source string) string {
+	lines := strings.Split(source, "\n")
+	says = regexp.MustCompile(`line \d+`).ReplaceAllStringFunc(says, func(is string) string {
+		at, _ := strconv.Atoi(strings.TrimPrefix(is, "line "))
+		return "'" + strings.TrimSpace(lines[at-1]) + "'"
+	})
+	// The rows are numbered anew.
+	return rowNumber.ReplaceAllString(says, "$1")
+}
+
+// labels has values that can be Nothing, conditions that rule that out, and one name in two of them.
+const labels = `use memory for read, save
+use login for knownUser
+
+caller signedIn { knownUser }
+
+table Note
+  owner: User
+  label: optional text(1 to 20)
+
+  can
+    read: owner
+    edit(label): owner
+
+function size(label: optional text(1 to 20))
+  if (label == Nothing) return 0
+  return length(label)
+
+procedure tag(id: Note.id, newLabel: Note.label)
+  fails: "Failed to save the note."
+  only: edits Note where { id }
+
+  const found = read Note where { id } pick { label }
+  if (found == Nothing) return NotFound
+  save found with { label: newLabel }
+  return Done
+
+test "A label is changed by its owner"
+  given note: Note, asker: User, newLabel: optional text(1 to 20)
+
+  const answer = asker asks tag(note.id, newLabel)
+
+  if (asker.id == note.owner)
+    const now2 = read Note where { id: note.id }
+    expect answer == Done
+    if (now2 != Nothing)
+      const long = size(now2.label)
+      if (newLabel != Nothing) // it has one now
+        expect long == length(newLabel)
+      if (newLabel == Nothing)
+        expect long == 0
+      expect now2.label == newLabel
+  if (asker.id != note.owner)
+    const now2 = read Note where { id: note.id }
+    expect answer == NotFound
+    expect now2 == note
+`
+
+// TestIfWithRows looks at an if in a test with rows of its own. It has to hold, so that nothing below it is left out without a word.
+func TestIfWithRows(t *testing.T) {
+	for condition, want := range map[string]string{
+		"size(label) == 3": "passed: It is three long",
+		"size(label) == 4": "line 7 isn't true: it is 3, and not 4",
+		"label != Nothing": "passed: It is three long",
+		"label == Nothing": "line 7 isn't true",
+	} {
+		program := "function size(label: optional text(1 to 20))\n  if (label == Nothing) return 0\n  return length(label)\n\ntest \"It is three long\"\n  const label = \"abc\"\n  if (" + condition + ")\n    expect size(label) < 9\n"
+		if got, _ := runs(t, map[string]string{"x.roleplay": program}, looks{}, "x.roleplay"); !strings.Contains(got, want) {
+			t.Errorf("if (%s) gives\n%s", condition, got)
+		}
+	}
+}
+
 func alone(t *testing.T, test program.Step) (err error) {
 	defer func() {
 		if caught := recover(); caught != nil {
@@ -492,6 +577,10 @@ func asked(procedures []*program.Procedure) string {
 				kind = fmt.Sprintf("number(%d to %d)", is.Low, is.High)
 			case program.Boolean:
 				kind = "boolean"
+			case program.Optional:
+				if text, ours := is.Of.(program.Text); ours {
+					kind = fmt.Sprintf("optional text(%d to %d)", text.Low, text.High)
+				}
 			case program.Secret:
 				kind = is.Of.Name + "." + is.Of.Secret()
 			}
@@ -650,8 +739,9 @@ test "Nobody looks without paying"
 
         given !paid(asker)
         const answer = asker asks look(note.id)
-        expect answer == Refused
-        expect note.madeAt == now
+        if (asker.id == note.owner)
+          expect answer == Refused
+          expect note.madeAt == now
 `
 	if !strings.Contains(got, want) {
 		t.Errorf("it shows\n%s", got)
