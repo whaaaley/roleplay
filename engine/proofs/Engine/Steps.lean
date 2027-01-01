@@ -52,10 +52,18 @@ theorem reads64 {m : Mem} {a : Nat} (small : a < 2 ^ 32) (room : a + 8 ≤ m.pag
     (UInt32.ofNat a).toNat + (0 : UInt32).toNat + 8 ≤ m.pages * 65536 := by
   rw [small32 small]; simpa using room
 
+theorem extend_is (x : UInt32) : evalScalarInt1? .extendUI32 (.i32 x) = some (.i64 x.toUInt64) := by
+  simp [evalScalarInt1?, extendUnsigned32To64_eq]
+theorem wrap_is (x : UInt64) : evalScalarInt1? .wrapI64 (.i64 x) = some (.i32 x.toUInt32) := by
+  simp only [evalScalarInt1?, wrap64To32_eq, Option.some.injEq, Value.i32.injEq]
+  apply UInt32.toNat_inj.mp
+  simp
+
 /-- One instruction after the other, as long as none of them needs to know anything. -/
 macro "walks" : tactic => `(tactic| repeat (first
   | refine Reaches.head Step.const ?_ | refine Reaches.head Step.constI64 ?_ | refine Reaches.head (Step.localGet rfl) ?_
-  | refine Reaches.head (Step.localSet rfl) ?_ | refine Reaches.head (Step.scalarInt1 rfl) ?_ | refine Reaches.head (Step.scalarInt2 rfl rfl) ?_
+  | refine Reaches.head (Step.localSet rfl) ?_ | refine Reaches.head (Step.scalarInt1 (extend_is _)) ?_ | refine Reaches.head (Step.scalarInt1 (wrap_is _)) ?_
+  | refine Reaches.head (Step.scalarInt1 rfl) ?_ | refine Reaches.head (Step.scalarInt2 rfl rfl) ?_
   | refine Reaches.head (Step.exitControl rfl) ?_))
 
 theorem add_ofNat (a b : Nat) : UInt32.ofNat b + UInt32.ofNat a = UInt32.ofNat (a + b) := onward_toNat a b
@@ -307,10 +315,7 @@ theorem text_step (s : Now) (j : Junk) (good : s.Good) {n : Nat} (code : s.code 
   stores64 (by omega) (show _ ≤ s.mem.pages * 65536 by omega)
   walks
   refine Reaches.head (Step.br rfl) (Reaches.of_eq ?_)
-  rw [four_on, eight_on, times4, add_ofNat]
-  have v := slice_is (many := n) (place := s.next + 4) (by omega) (by omega)
-  unfold push
-  rw [← v]
+  rw [four_on, eight_on, times4, add_ofNat, slice_is (by omega) (by omega)]
   rfl
 
 end Engine
