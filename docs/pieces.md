@@ -153,7 +153,7 @@ Neither app needs these. Each piece brings its words into the runner, the engine
 
 - **Needs:** piece 15.
 - **Words:** `query`, `reads`, a `function` without a body, and `given` with `=` or `!` for what a query gives, or that it fails.
-- **Shown by:** a query that counts what somebody has stored, over a table without files, and `pageKey` by hand. A query or function that gives something that doesn't fit its type makes the procedure fail, before anything is written. A test in Roleplay can't show that for a query, since it uses what a `given` says and never runs the query. So it is a test of the glue, in roleplay-cloudflare: a query and a function written wrong on purpose are built in and run for real, on D1. The request fails, and the database is as it was. That a `given` which doesn't fit the type is refused is a test of the checker.
+- **Shown by:** a query that counts what somebody has stored, over a table without files, and `pageKey` by hand. A query or function that gives something that doesn't fit its type makes the procedure fail, before anything is written. A test in roleplay can't show that for a query, since it uses what a `given` says and never runs the query. So it is a test of the glue, in roleplay-cloudflare: a query and a function written wrong on purpose are built in and run for real, on D1. The request fails, and the database is as it was. That a `given` which doesn't fit the type is refused is a test of the checker.
 
 ### Piece 20: files
 

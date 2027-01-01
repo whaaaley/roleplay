@@ -243,7 +243,7 @@ A formatter and colors for an editor can use the tree too. They come when somebo
 - **WebAssembly, by hand,** for the engine. It is the form that runs, so nothing between it and the proof has to be trusted.
 - **Lean** for what a program means, for the check of its file and for the proof of the engine, in `proofs/`.
 - **TypeScript** for the hooks to Cloudflare, as today in `core/hooks`.
-- **Not in Roleplay itself.** A compiler takes texts apart and builds trees, and that is programming of the kind the language [isn't for](backend.md#what-it-is-for).
+- **Not in roleplay itself.** A compiler takes texts apart and builds trees, and that is programming of the kind the language [isn't for](backend.md#what-it-is-for).
 
 ## What was looked at and left out
 

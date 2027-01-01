@@ -16,7 +16,7 @@ import (
 	"golang.org/x/term"
 )
 
-const welcome = `Roleplay. Type a line, or a loop such as
+const welcome = `roleplay. Type a line, or a loop such as
   for (n of 1 to 5)
     print "Line " + asText(n)
 An empty line ends a block. Ctrl+C stops, Ctrl+D leaves.

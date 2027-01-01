@@ -1,6 +1,6 @@
 # A chat room, as a draft
 
-The second app for Roleplay, after the [to-do app](todo.md). It is on paper only. People register, make friends, make chats, join those of others and write to each other.
+The second app for roleplay, after the [to-do app](todo.md). It is on paper only. People register, make friends, make chats, join those of others and write to each other.
 
 ## Who may do what
 

@@ -1,6 +1,6 @@
 # A to-do app, as a draft
 
-What the first app in Roleplay could look like. It is a draft, so nothing of it is decided. Teams and their roles come from [domain.md](domain.md).
+What the first app in roleplay could look like. It is a draft, so nothing of it is decided. Teams and their roles come from [domain.md](domain.md).
 
 There are three layers: a team has lists, and a list has to-dos. A list without a team is its owner's alone.
 

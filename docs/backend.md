@@ -1,4 +1,4 @@
-# Roleplay, the language for back ends
+# roleplay, the language for back ends
 
 The tenth draft, after nine reviews. The words are in [dictionary.md](dictionary.md). [teams.md](teams.md) shows permissions, and [shares.md](shares.md) tries it on a hard case.
 

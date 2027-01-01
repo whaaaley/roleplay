@@ -104,7 +104,7 @@ The compiler writes a folder for each release that changes tables:
 migrations/20270114093000_shorter_titles/
   migration.sql    what the database does, for a person to read
   snapshot.json    Drizzle's own note of the tables
-  tables           the tables as they are after it, in Roleplay
+  tables           the tables as they are after it, in roleplay
 ```
 
 Three different things can be true of such a folder:

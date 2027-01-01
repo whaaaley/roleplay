@@ -24,7 +24,7 @@ core:   saved  -> answer, start again, give up, or say that it isn't known
 
 ## What is proven
 
-About one call of `found` and the write that follows it: for everything stored, everyone who asks, every id and every title, the WebAssembly ends, never traps, gives the same answer as the program in Roleplay and leaves the same behind. `does_what_the_program_says` in `core/proofs/Core/Theorems.lean` says so. It is about the text of the file and the same `updateBookmark` as in [proof.md](proof.md), so what is proven there for every program holds for this step as well.
+About one call of `found` and the write that follows it: for everything stored, everyone who asks, every id and every title, the WebAssembly ends, never traps, gives the same answer as the program in roleplay and leaves the same behind. `does_what_the_program_says` in `core/proofs/Core/Theorems.lean` says so. It is about the text of the file and the same `updateBookmark` as in [proof.md](proof.md), so what is proven there for every program holds for this step as well.
 
 **The save comes later than the read,** and in between somebody may have changed something. `a_save_is_what_the_program_says_then` is about that. If the row still has the address that was read, and the caller may change its title at the moment of the save, then what is saved and answered is what the program would do if it ran at that very moment. The right may hold for another reason by then. An editor may have become the owner.
 
