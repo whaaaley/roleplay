@@ -201,7 +201,7 @@ Each word has one meaning. A word that can stand in several blocks means the sam
 | --- | --- | --- | --- | --- |
 | `can` | Each right, and who has it | table | Rights have one place. [Backend](backend.md#who-may-do-what) | built |
 | `always` | What is true for each row | table | It holds for each row, whatever wrote it. [Tests](tests.md#assertions) | built |
-| `partOf` | Points to a row and is removed with it | table | It changes rows without a right, so it stands where a person sees it. [Backend](backend.md#rows-that-point-to-rows) Its name is still being decided | open |
+| `partOf` | Points to a row and is removed with it | table | It changes rows without a right, so it stands where a person sees it. [Backend](backend.md#rows-that-point-to-rows) | built |
 | `optional` | The value, or nothing | table, procedure, function, test, query | A bookmark outlives its team. [Backend](backend.md#rows-that-point-to-rows) | built |
 | `private` | It gets into no log and no message, and goes out only where a return names it | table | What is private is decided once, and sticks to all that is made of it. [Functions](functions.md#private-values-and-secrets) | built |
 
@@ -299,7 +299,7 @@ These are no words to the reader, only names that the checker knows. So none of 
 | `boolean` | True or false | TypeScript has it, so it is known | built |
 | `time` | A moment | None found | open |
 | `file` | A stored file | It lives outside the database, so it is no part of all or none. [Backend](backend.md#files) | proposed |
-| `secret` | A text that opens its row, drawn by itself for each new row | A public link works for somebody without an account. [Backend](backend.md#callers) | built |
+| `secret` | A text that opens its row, drawn by itself for each new row. Its name in a right is whoever sent it | A public link works for somebody without an account. [Backend](backend.md#callers) | built |
 | `User` | The table of everyone with an account | Every domain uses it. [Domain](domain.md) | built |
 
 ### Values and functions
@@ -307,7 +307,6 @@ These are no words to the reader, only names that the checker knows. So none of 
 | Name | Meaning | Reason | State |
 | --- | --- | --- | --- |
 | `me` | Who asks | None found | open |
-| `holder` | Whoever sent the secret of a row | They have a right without being signed in. [Backend](backend.md#callers) Its name is still being decided | open |
 | `now` | When the request came in | It is the same everywhere in a request. [Dictionary](dictionary.md#everything-else-outside) | built |
 | `Nothing` | No value | There is no null, and it has to be ruled out before use. [Dictionary](dictionary.md#values-that-are-always-there) | built |
 | `true`, `false` | Yes and no | TypeScript has it, so it is known | built |

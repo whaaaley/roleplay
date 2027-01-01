@@ -135,13 +135,10 @@ func (r *role) beside(node *tree.Node) program.Beside {
 // people reads what stands behind take.
 func (r *role) people(node *tree.Node) string {
 	if node.Kind != tree.Name {
-		fail(node, "behind take stands a field that holds a user")
+		fail(node, "behind take stands a field that holds a user, or the secret of the table")
 	}
-	if node.Word == "holder" {
-		if secret := r.From.Secret(); secret == "" {
-			fail(node, "%s has no secret, so nobody holds one", r.From.Name)
-		}
-		return "holder"
+	if node.Word == r.From.Secret() {
+		return node.Word
 	}
 	kind := field(node, r.From, node.Word)
 	if optional, ours := kind.(program.Optional); ours {

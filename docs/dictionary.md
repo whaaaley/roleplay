@@ -135,7 +135,7 @@ A list of ids that comes in as a parameter is counted first and then holds each 
 | `partOf` | Points to a row and is removed with it. |
 | `unique` | No two rows have the same in these fields together. |
 | `private` | It can't be logged or sent in a message, and only goes out where a return names it. Sticks to what is made from it. |
-| `secret` | 32 random bytes as text, drawn by itself for each new row, so nobody names it. A text no other row has, and that is never given to anyone. Whoever sends it is a `holder` of the row and can read the row by it. Doesn't count as a `unique` for saveOnce. A table has one at most, and a row keeps its own. |
+| `secret` | 32 random bytes as text, drawn by itself for each new row, so nobody names it. A text no other row has, and that is never given to anyone. Its name in a right or behind `take` stands for whoever sent it, with or without an account. They can read the row by it. Doesn't count as a `unique` for saveOnce. A table has one at most, and a row keeps its own. |
 
 ### What a text is
 
@@ -147,7 +147,6 @@ Half a surrogate pair is no text, and neither is one with the character U+0000, 
 
 | Word | What it means |
 | --- | --- |
-| `holder` | Whoever sent the secret of a row with this request, whether or not they have an account |
 | `User` | The table of everyone with an account. |
 | `me` | The caller, if they are signedIn. |
 | `rows` | What a `list` or a `stream` found, as a list. |

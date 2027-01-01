@@ -562,11 +562,8 @@ func (s *scope) who(node *tree.Node, table *program.Table) []program.Who {
 		return pointsTo(kind)
 	}
 	if node.Kind == tree.Name {
-		if node.Word == "holder" {
-			if secret := table.Secret(); secret == "" {
-				fail(node, "%s has no secret, so nobody holds one", table.Name)
-			}
-			return []program.Who{{Holder: true}}
+		if node.Word == table.Secret() {
+			return []program.Who{{Holder: true, Path: []string{node.Word}}}
 		}
 		if caller := s.asker(node.Word); caller != nil {
 			return []program.Who{{Caller: caller}}

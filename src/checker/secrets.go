@@ -49,7 +49,7 @@ func (s *scope) visitors(who program.Who, table *program.Table, secrets bool) bo
 	if who.Caller != nil {
 		return who.Caller.Open()
 	}
-	if who.Role != nil && who.Role.Take == "holder" {
+	if who.Role != nil && who.Role.Holder() {
 		table = who.Role.From
 	} else if !who.Holder {
 		return false

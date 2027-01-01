@@ -217,8 +217,6 @@ func People(all []program.Who) string {
 		switch {
 		case who.Caller != nil:
 			names[i] = who.Caller.Name
-		case who.Holder:
-			names[i] = "holder"
 		case who.Role != nil:
 			names[i] = who.Role.Name + "(" + strings.Join(who.Path, ".") + ")"
 		default:

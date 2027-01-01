@@ -84,7 +84,7 @@ func (w *walk) ways(table *program.Table, all []program.Who, name string) either
 // never says whether this is somebody who sends a secret, and the procedure takes none for this table.
 func (w *walk) never(table *program.Table, who program.Who) bool {
 	of := who.Holder
-	if who.Role != nil && who.Role.Take == "holder" {
+	if who.Role != nil && who.Role.Holder() {
 		of, table = true, who.Role.From
 	}
 	return of && !slices.ContainsFunc(w.procedure.Takes, func(one program.Parameter) bool {

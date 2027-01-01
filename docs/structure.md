@@ -135,7 +135,7 @@ A word is no part of the reader. It is a row in one table, which says where the 
 **Read as names,** since nothing special belongs to them. They mean something only to the checker:
 
 - types: `text`, `number`, `boolean`, `time`, `file`, `secret`, `User`
-- values: `me`, `now`, `Nothing`, `true`, `false`, `Done`, `NotFound`, `SignedOut`, `Worked`, `again`, `visitor`, `holder`, `minute`, `hour`, `day`
+- values: `me`, `now`, `Nothing`, `true`, `false`, `Done`, `NotFound`, `SignedOut`, `Worked`, `again`, `visitor`, `minute`, `hour`, `day`
 - functions that are there already: `sum`, `each`, `every`, `first`, `rest`, `length`, `asText`
 - parts of a list: `rows`, `next`, and what one asks a list with: `after`, `steps`
 - a line in a table: `unique`

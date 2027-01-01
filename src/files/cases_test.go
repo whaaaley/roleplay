@@ -737,7 +737,7 @@ table Page
   ends: optional time
 
   can
-    read: owner, holder2(id)
+    read: owner, linkedTo(id)
     edit(words, front): owner
 
 table Link
@@ -745,11 +745,11 @@ table Link
   token: secret
 
   can
-    read: holder, page.owner
+    read: token, page.owner
     attach: signedIn
     remove: page.owner
 
-role holder2(p: Page.id) from Link where { page: p } take holder
+role linkedTo(p: Page.id) from Link where { page: p } take token
 
 procedure openPage(token: Link.token)
   fails: "Failed to open the page."

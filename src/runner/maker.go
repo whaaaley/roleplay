@@ -350,7 +350,7 @@ func (c *making) owns(who key, one row) {
 
 // plays adds the rows that give somebody a role.
 func (c *making) plays(role *program.Role, of, who key) {
-	if role.Take == "holder" {
+	if role.Holder() {
 		return
 	}
 	set := c.matches(role.Where, role.From, row{}, of)

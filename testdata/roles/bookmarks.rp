@@ -2,7 +2,7 @@
 
 from teams take { Team, TeamMember, TeamRole, reader, editor }
 
-role linked(b: Bookmark.id) from ShareLink where { bookmark: b } take holder
+role linked(b: Bookmark.id) from ShareLink where { bookmark: b } take token
 
 table Bookmark
   owner: User
@@ -27,7 +27,7 @@ table ShareLink
   unique(bookmark)
 
   can
-    read(bookmark, owner): owner, holder
+    read(bookmark, owner): owner, token
     read(note): owner
     add: owner
     remove: owner

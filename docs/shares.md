@@ -18,10 +18,10 @@ function linkAddress(token: ShareLink.token) gives text(1 to 2048)
 role self(u: User.id) from User where { id: u } take id
 role friendOf(u: User.id) from Friend where { other: u } take owner
 role sharer(u: User.id) from Share where { receiver: u } take sender
-role linkedTo(u: User.id) from ShareLink where { owner: u } take holder
+role linkedTo(u: User.id) from ShareLink where { owner: u } take token
 
 role receiver(b: Bookmark.id) from Share where { bookmark: b } && Friend where { owner: receiver, other: sender } != Nothing take receiver
-role linked(b: Bookmark.id) from ShareLink where { bookmark: b } take holder
+role linked(b: Bookmark.id) from ShareLink where { bookmark: b } take token
 role reader(s: Share.id) from Share where { id: s } && Friend where { owner: receiver, other: sender } != Nothing take receiver
 
 table User
@@ -101,7 +101,7 @@ table ShareLink
   can
     read(bookmark): owner
     read(url): owner && session
-    read(bookmark, owner): holder
+    read(bookmark, owner): token
     add: owner && sessionMember
     remove: owner && session
 ```

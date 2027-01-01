@@ -157,7 +157,7 @@ func (s *scope) plays(node *tree.Node) (program.Value, bool) {
 	}
 	role := s.roles[of.Of.Word]
 	s.home(of.Of.Word)
-	if role.Take == "holder" {
+	if role.Holder() {
 		fail(of, "%s is whoever sends a secret, and no person has it for good", role.Name)
 	}
 	who, kind := s.value(node.Parts[0])

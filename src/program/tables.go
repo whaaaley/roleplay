@@ -391,10 +391,13 @@ type Role struct {
 	Where    []Match
 	// Also are further tables, in each of which a row has to be, or with Not must not be.
 	Also []Beside
-	// Take is the field that holds the people, or holder for whoever sent the secret of the row.
+	// Take is the field that holds the people, or the secret, for whoever sent it.
 	Take string
 	Size int
 }
+
+// Holder says that the role is about whoever sent the secret of the row.
+func (r *Role) Holder() bool { return r.Take == r.From.Secret() }
 
 // Match compares a field of a row with what went into the role, with another field of the row in From, or with a fixed value.
 type Match struct {

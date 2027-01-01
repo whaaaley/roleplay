@@ -210,7 +210,7 @@ func (s *store) has(role *program.Role, given any, by asker) bool {
 
 // among says whether this is the person, or one of them, that a role takes from the row it has found.
 func (a asker) among(role *program.Role, one row) bool {
-	if role.Take == "holder" {
+	if role.Holder() {
 		return a.holds[one.key]
 	}
 	return a.me != nil && one.field(role.Take) == a.me

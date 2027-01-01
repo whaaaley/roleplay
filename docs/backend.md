@@ -201,7 +201,7 @@ A role is a lookup. The id of a row goes in, and people come out. `editor(t: Tea
 
 - `where { team: t }` compares: before the colon always a field of the table behind `from`, behind it the parameter, a value of an enum, or another such field. After it can come more conditions, each with `&&`: `Friend where { owner: receiver, other: sender } != Nothing` asks whether a row is there. Each asks one table, and none stands inside another: before each colon a field of `Friend`, behind it the same as above.
 - The parameter has a name that no field of the table has. It holds an id.
-- `take` names a field that holds a user, `id` in the table `User`, or `holder` in a table with a secret.
+- `take` names a field that holds a user, `id` in the table `User`, or the secret of the table, which stands for whoever sent it.
 - A role reads fields and never asks for rights, and no role uses another. So looking it up always ends.
 - If what goes in is nothing, nobody comes out.
 - Under `can`, what goes in is a field of the row or its `id`, or a field one dot away: `editor(inside.team)` takes the `team` of the row that `inside` points to. In front of the dot stands a field that points to another row, and behind it a field of that row. Neither is `id`: where the role takes the id of the row that `inside` points to, it is `editor(inside)`. There is no second dot. Getting there asks for no right, as in `team.owner`.
@@ -216,7 +216,9 @@ The compiler knows from the tables which ones a procedure can need, and asks onl
 
 `me` is the user who asks. There is one only for somebody who passes `signedIn`. If a table's rules can't be met without it, a stranger gets `SignedOut` before anything is read.
 
-Someone can also come with a secret, such as the end of a public link. They are a `holder` of that row, signed in or not, for as long as the request runs.
+Someone can also come with a secret, such as the end of a public link.
+
+The name of that field stands for them under `can`, as `owner` stands for the person in `owner`: `read(bookmark): owner, token`. It holds for this row alone, whether they are signed in or not, for as long as the request runs.
 
 A procedure that touches no table has no rule to follow. Only such a one has a `who` line, naming a caller, and it doesn't compile without.
 
@@ -261,7 +263,7 @@ Behind it stands a number from 1 to 1000, then `each`, and `minute`, `hour` or `
 
 ### Who it counts, and while two versions run
 
-- **Who somebody is:** the user, however they came in, with a session or a token, also when they bring a link as well. A `holder` who isn't signed in is counted by the row their secret belongs to, so all who have the same link share one count. Nothing says which one it would be with two secrets, so a procedure with `atMost` that somebody without an account can use takes only one. Somebody with an account and a link has both counts, one signed in and one signed out. Whoever is neither can't be told from anybody else. So a procedure that lets such a visitor write doesn't compile with `atMost`.
+- **Who somebody is:** the user, however they came in, with a session or a token, also when they bring a link as well. Whoever sent a secret and isn't signed in is counted by the row their secret belongs to, so all who have the same link share one count. Nothing says which one it would be with two secrets, so a procedure with `atMost` that somebody without an account can use takes only one. Somebody with an account and a link has both counts, one signed in and one signed out. Whoever is neither can't be told from anybody else. So a procedure that lets such a visitor write doesn't compile with `atMost`.
 - **While two versions run,** as in a [release without other tables](migrations.md#a-release-without-other-tables), a request has to keep to the `atMost` of both. The release writes these numbers beside each version under "serves", and both places that ask, before the first step and in the write, go by all that stand there and never by the version's own. If only one of the two versions has `atMost` for a procedure, that holds for both. The other one may still let in a visitor who is nobody, and then that visitor gets `SignedOut` as long as both run. A procedure keeps its count from one version to the next as long as it keeps its name.
 
 ### Going back, and several procedures

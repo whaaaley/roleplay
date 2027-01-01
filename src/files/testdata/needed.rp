@@ -8,7 +8,7 @@ caller signedIn { knownUser }
 enum State { open, closed }
 
 role helper(r: Room.id) from Help where { room: r } take user
-role guest(r: Room.id) from Pass where { room: r } take holder
+role guest(r: Room.id) from Pass where { room: r } take token
 
 table User
   name: text(1 to 50)
@@ -47,7 +47,7 @@ table Pass
   token: secret
 
   can
-    read: holder, room.owner
+    read: token, room.owner
 
 procedure addRoom(owner: User.id, keeper: User.id, state: State, clean: boolean)
   fails: "Failed to add the room."

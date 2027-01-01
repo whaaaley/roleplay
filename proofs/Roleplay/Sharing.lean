@@ -11,7 +11,7 @@ def isFriend (w : World) (owner other : Val) : Bool := (w.find "friend" [("owner
 def friendOf : Who := .role (fun w u => (rowsWith w "friend" "other" u).map (· "owner")) "receiver"
 /-- `role receiver(b) from share where { bookmark: b } && friend where { owner: receiver, other: sender } != Nothing take receiver` -/
 def receiverOf : Who := .role (fun w b => ((rowsWith w "share" "bookmark" b).filter fun s => isFriend w (s "receiver") (s "sender")).map (· "receiver")) "id"
-/-- `role linked(b) from shareLink where { bookmark: b } take holder` -/
+/-- `role linked(b) from shareLink where { bookmark: b } take token` -/
 def linkedTo : Who := .role (fun w b => (rowsWith w "shareLink" "bookmark" b).map (· "holder")) "id"
 /-- `role reader(s) from share where { id: s } && friend where { owner: receiver, other: sender } != Nothing take receiver` -/
 def readerOf : Who := .role (fun w s => ((rowsWith w "share" "id" s).filter fun s => isFriend w (s "receiver") (s "sender")).map (· "receiver")) "id"

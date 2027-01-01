@@ -46,7 +46,7 @@ One question, asked by six people. `someone` is each of them in turn, always sta
 - **Each check passes for each person,** unless a line such as `given !fullAccount(dan)` says otherwise. Only a check with a tool behind it can be set, so one from a `use` line. What is made of several, such as `member`, is always worked out from them, as in the app.
 - **Dan** is in no other row, so Dan has an account and nothing to do with this bookmark.
 - **`visitor`** is somebody without an account. Which checks they pass is part of each check's contract. `noToken` passes, `knownUser` doesn't.
-- **A `holder`** is whoever sends the secret, as in the app: `visitor asks readLinkedArchive(link.token)`.
+- **Whoever has a secret** sends it, as in the app: `visitor asks readLinkedArchive(link.token)`.
 
 ### What came of it
 
@@ -281,7 +281,7 @@ The first says who has to succeed, the second that everyone else changes nothing
 
 - **Rows and values are any, and tools do their work.** What else is stored is any too. Tools, checks and the time are as in every test: each tool works, each check passes, and it is January 1, 2030, unless a line such as `given !copyFiles` says otherwise. So a test can say that something has to work. A query or a `call` without such a line gives any value of its type, and within one case the same for the same input. With such a line it gives what the line says for this input, and any value for others. Such a line has to be used in at least one case.
 
-- **`asker.id in editor(article.team)`** asks whether somebody has a role. Only a test can use a role like this, and it asks for no right. If what goes in is nothing, nobody has it. Like a `read`, it looks at the rows as they are after the last `asks` above it. A role that takes its `holder` can't stand here, since nobody has it for good.
+- **`asker.id in editor(article.team)`** asks whether somebody has a role. Only a test can use a role like this, and it asks for no right. If what goes in is nothing, nobody has it. Like a `read`, it looks at the rows as they are after the last `asks` above it. A role that takes a secret can't stand here, since nobody has it for good.
 
 - **The `given` lines stand on top,** before every `const` and `asks`. A `where { id: article.team }` with nothing in it finds nothing.
 
