@@ -6,7 +6,7 @@ The tenth draft, after nine reviews. The words are in [dictionary.md](dictionary
 
 Most applications do the same things: people sign up and sign in, have roles, and create, read, change and delete rows they have a right to. Each app builds that again, with a library for each part and checks to hold them together. Roleplay is there to take that complexity away.
 
-**The logic of an app is proven, and stands apart from what it runs on.** A program says who may do what and what happens. Which database, which login and which way of sending does the work is named in a few lines with `use`. A tool can be swapped, and the program and its proofs stay as they are.
+**An app should outlive the tools it runs on.** So its logic is proven, and stands apart from them. A program says who may do what and what happens. Which database, which login and which way of sending does the work is named in a few lines with `use`. A tool can be swapped, and the program and its proofs stay as they are.
 
 Roleplay is a domain-specific language. It stands at the front of an application, as a router to procedures: each request goes to one of them, and the tables say who may do what. A procedure can hand what is more complex to code elsewhere. Many applications need no more than this, and can be written in it alone: signing in, roles, teams, sharing, messages between people, and creating, reading, changing and deleting rows.
 

@@ -7,9 +7,15 @@
 
 **Stay in character.**
 
+**An app should outlive the tools it runs on.** Roleplay keeps the two apart: what your app means on one side, and the database, the login and the platform that carry it out on the other. What it means is written once, and can be proven once. What it runs on can come and go.
+
 Roleplay is a domain-specific language for back ends, made to be easy to verify formally.
+A program says who may do what and what happens then. An engine runs it, and asks for everything else through a few hooks, such as read this row or save that one. Whatever answers a hook can be replaced, and your program stays as it is.
+
 It stands at the front of your application and routes each request to a procedure, which reads and changes only what the person asking has a right to.
 You can write a whole application in it, or let its procedures call on more complex code elsewhere.
+
+It does for back ends what [cosplay](https://github.com/whaaaley/cosplay) does for front ends, and works with it.
 
 <img src="assets/example.svg?v=e6f47863" alt="A program in roleplay: a note that only its owner can rename, with the test that shows it">
 
